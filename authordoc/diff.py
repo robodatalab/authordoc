@@ -92,12 +92,6 @@ class AuthorDocDiff:
         return inverted
 
     def apply_the_diff(self, document: Document) -> Document:
-        """The document with the changes made. This does NOT trigger the
-        synchronizers: nothing that points at the story's words is kept in step.
-        Use it only when applying the diff GUARANTEES the document stays
-        consistent, as undoing or redoing a diff taken between two consistent
-        documents does. Change a document otherwise with `Document.with_cells` or
-        `Document.with_cell`."""
         cells: list[Cell] = document.cells
         suggestions: list[Suggestion] = document.suggestions
         for change in self.changes:
