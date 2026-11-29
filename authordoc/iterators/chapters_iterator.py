@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
 
+from authordoc.cells.cell import Cell
 from authordoc.cells.chapter_cell import ChapterCell
 from authordoc.iterators.chapter_lines_iterator import ChapterLinesIterator
-
-if TYPE_CHECKING:
-    from authordoc.cells.cell import Cell
-    from authordoc.storydoc import Document
+from authordoc.storydoc import Document
 
 
 class ChaptersIterator:

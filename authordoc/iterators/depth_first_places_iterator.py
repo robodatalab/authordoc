@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from authordoc.cells.place_cell import PlaceCell
-    from authordoc.storydoc import Document
+from authordoc.cells.place_cell import PlaceCell
+from authordoc.storydoc import Document
 
 
 class DepthFirstPlacesIterator:

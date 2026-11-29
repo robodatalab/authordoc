@@ -2,14 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from authordoc.cells.story_word_range import StoryWordRange
 from authordoc.iterators.story_words_iterator import StoryWordsIterator
+from authordoc.storydoc import Document
 from authordoc.visitors.annotated_passages_of import AnnotatedPassagesOf
-
-if TYPE_CHECKING:
-    from authordoc.storydoc import Document
 
 
 @dataclass(frozen=True)
