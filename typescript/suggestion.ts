@@ -1,4 +1,5 @@
 import type { AuthorDocDiff } from "./diff";
+import { serialize } from "./parser";
 
 export class Suggestion {
     constructor(
@@ -13,5 +14,10 @@ export class Suggestion {
     withTheDiff(diff: AuthorDocDiff): Suggestion {
         const suggestion = new Suggestion(this.cellId, diff);
         return suggestion;
+    }
+
+    toString(): string {
+        const text = serialize([], [this]);
+        return text;
     }
 }

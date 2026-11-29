@@ -215,6 +215,8 @@ class PassagesSynchronizer(AuthorDocSynchronizer):
         where_the_words_went = _where_the_story_words_went(before, after)
         passages_kept_in_step = _PassagesKeptInStep(before, where_the_words_went)
         cells_with_their_passages_in_step = [cell.accept(passages_kept_in_step) for cell in after.cells]
-        document_with_its_passages_in_step = Document.from_cells(cells_with_their_passages_in_step, after.path)
+        document_with_its_passages_in_step = Document.from_cells(
+            cells_with_their_passages_in_step, after.path, after.suggestions
+        )
         passages_moved = AuthorDocDiff.diff(after, document_with_its_passages_in_step)
         return passages_moved

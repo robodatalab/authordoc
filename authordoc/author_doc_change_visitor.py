@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from authordoc.changes.cell_added import CellAdded
     from authordoc.changes.cell_header_changed import CellHeaderChanged
     from authordoc.changes.cell_removed import CellRemoved
+    from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
     from authordoc.changes.cell_text_changed import CellTextChanged
     from authordoc.changes.cells_moved import CellsMoved
 
@@ -28,3 +29,6 @@ class AuthorDocChangeVisitor(ABC, Generic[_Result]):
 
     @abstractmethod
     def visit_cell_text_changed(self, cell_text_changed: CellTextChanged) -> _Result: ...
+
+    @abstractmethod
+    def visit_cell_suggestion_changed(self, cell_suggestion_changed: CellSuggestionChanged) -> _Result: ...

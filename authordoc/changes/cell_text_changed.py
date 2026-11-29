@@ -9,6 +9,7 @@ from authordoc.author_doc_change import AuthorDocChange
 if TYPE_CHECKING:
     from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
     from authordoc.cells.cell import Cell
+    from authordoc.suggestion import Suggestion
 
 _Result = TypeVar("_Result")
 
@@ -54,7 +55,7 @@ class CellTextChanged(AuthorDocChange):
         text_behind = text_before[self.from_character + len(self.text_removed) :]
         return text_ahead + self.text_written + text_behind
 
-    def apply_to(self, cells: Sequence[Cell]) -> list[Cell]:
+    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]:
         changed: list[Cell] = []
         for cell in cells:
             if cell.unique_id != self.cell_id:
@@ -64,3 +65,6 @@ class CellTextChanged(AuthorDocChange):
             rewritten = cell.with_source(text_after)
             changed.append(rewritten)
         return changed
+
+    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]:
+        return list(suggestions)

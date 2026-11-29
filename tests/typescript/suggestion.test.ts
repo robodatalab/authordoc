@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { ChapterCell } from "../../typescript/cells/chapter_cell";
+import { CellHeaderChanged } from "../../typescript/changes/cell_header_changed";
 import { CellRemoved } from "../../typescript/changes/cell_removed";
+import { CellTextChanged } from "../../typescript/changes/cell_text_changed";
 import { AuthorDocDiff } from "../../typescript/diff";
 import { Document } from "../../typescript/storydoc";
 import { Suggestion } from "../../typescript/suggestion";
@@ -150,5 +153,47 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
 
         expect([suggestion.diff(), updated.cellId, updated.diff()]).toEqual([diff, "c1", otherDiff]);
         expect(updated.diff()).toBe(otherDiff);
+    });
+});
+
+describe("Suggestion — as a string", () => {
+    it("is its marker followed by a change to the markdown of its cell", () => {
+        const suggestion = new Suggestion(
+            "c1",
+            new AuthorDocDiff([new CellTextChanged("c1", 16, "", " at last")]),
+        );
+
+        const text = suggestion.toString();
+
+        expect(text).toBe(`<!-- suggestion: id="c1" -->
+<!-- change: text from="16" removed="" written=" at last" -->
+`);
+    });
+
+    it("is its marker followed by a change to the title of a chapter", () => {
+        const suggestion = new Suggestion(
+            "h1",
+            new AuthorDocDiff([
+                new CellHeaderChanged(
+                    new ChapterCell("Bell", "", false, null, "h1"),
+                    new ChapterCell("The bell tolls", "", false, null, "h1"),
+                ),
+            ]),
+        );
+
+        const text = suggestion.toString();
+
+        expect(text).toBe(`<!-- suggestion: id="h1" -->
+<!-- change: header kind="chapter" before-title="Bell" after-title="The bell tolls" -->
+`);
+    });
+
+    it("is only its marker when it changes nothing", () => {
+        const suggestion = new Suggestion("c1", new AuthorDocDiff([]));
+
+        const text = suggestion.toString();
+
+        expect(text).toBe(`<!-- suggestion: id="c1" -->
+`);
     });
 });

@@ -1,6 +1,9 @@
 import unittest
 
+from authordoc.cells.chapter_cell import ChapterCell
+from authordoc.changes.cell_header_changed import CellHeaderChanged
 from authordoc.changes.cell_removed import CellRemoved
+from authordoc.changes.cell_text_changed import CellTextChanged
 from authordoc.diff import AuthorDocDiff
 from authordoc.storydoc import Document
 from authordoc.suggestion import Suggestion
@@ -155,3 +158,43 @@ class SuggestionsDiff(unittest.TestCase):
 
         self.assertEqual([suggestion.diff(), updated.cell_id], [diff, "c1"])
         self.assertIs(updated.diff(), other_diff)
+
+
+class SuggestionAsAString(unittest.TestCase):
+    def test_is_its_marker_followed_by_a_change_to_the_markdown_of_its_cell(self) -> None:
+        suggestion = Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]))
+
+        text = str(suggestion)
+
+        self.assertEqual(
+            text,
+            '<!-- suggestion: id="c1" -->\n<!-- change: text from="16" removed="" written=" at last" -->\n',
+        )
+
+    def test_is_its_marker_followed_by_a_change_to_the_title_of_a_chapter(self) -> None:
+        suggestion = Suggestion(
+            "h1",
+            AuthorDocDiff(
+                [
+                    CellHeaderChanged(
+                        ChapterCell("Bell", "", False, None, "h1"),
+                        ChapterCell("The bell tolls", "", False, None, "h1"),
+                    )
+                ]
+            ),
+        )
+
+        text = str(suggestion)
+
+        self.assertEqual(
+            text,
+            '<!-- suggestion: id="h1" -->\n'
+            '<!-- change: header kind="chapter" before-title="Bell" after-title="The bell tolls" -->\n',
+        )
+
+    def test_is_only_its_marker_when_it_changes_nothing(self) -> None:
+        suggestion = Suggestion("c1", AuthorDocDiff([]))
+
+        text = str(suggestion)
+
+        self.assertEqual(text, '<!-- suggestion: id="c1" -->\n')

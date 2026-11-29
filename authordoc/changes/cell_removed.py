@@ -10,6 +10,7 @@ from authordoc.changes import cell_added
 if TYPE_CHECKING:
     from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
     from authordoc.cells.cell import Cell
+    from authordoc.suggestion import Suggestion
 
 _Result = TypeVar("_Result")
 
@@ -26,7 +27,10 @@ class CellRemoved(AuthorDocChange):
         inverted = cell_added.CellAdded(self.cell_index, self.cell)
         return inverted
 
-    def apply_to(self, cells: Sequence[Cell]) -> list[Cell]:
+    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]:
         cells_above = cells[: self.cell_index]
         cells_below = cells[self.cell_index + 1 :]
         return [*cells_above, *cells_below]
+
+    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]:
+        return list(suggestions)

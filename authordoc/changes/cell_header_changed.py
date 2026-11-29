@@ -9,6 +9,7 @@ from authordoc.author_doc_change import AuthorDocChange
 if TYPE_CHECKING:
     from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
     from authordoc.cells.cell import Cell
+    from authordoc.suggestion import Suggestion
 
 _Result = TypeVar("_Result")
 
@@ -25,9 +26,12 @@ class CellHeaderChanged(AuthorDocChange):
         inverted = CellHeaderChanged(self.header_after, self.header_before)
         return inverted
 
-    def apply_to(self, cells: Sequence[Cell]) -> list[Cell]:
+    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]:
         changed = [
             self.header_after.with_source(cell.source) if cell.unique_id == self.header_after.unique_id else cell
             for cell in cells
         ]
         return changed
+
+    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]:
+        return list(suggestions)
