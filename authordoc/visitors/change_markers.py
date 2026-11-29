@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from authordoc.changes.cell_added import CellAdded
     from authordoc.changes.cell_header_changed import CellHeaderChanged
     from authordoc.changes.cell_removed import CellRemoved
+    from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
     from authordoc.changes.cell_text_changed import CellTextChanged
     from authordoc.changes.cells_moved import CellsMoved
 
@@ -90,6 +91,10 @@ class ChangeMarkers(AuthorDocChangeVisitor[str]):
         }
         marker = _change_marker(CELL_TEXT_CHANGED, attributes)
         return marker
+
+    def visit_cell_suggestion_changed(self, cell_suggestion_changed: CellSuggestionChanged) -> str:
+        message = f"A suggestion cannot carry a change to the suggestion for cell {cell_suggestion_changed.cell_id}"
+        raise ValueError(message)
 
     def _header_of(self, cell: Cell) -> dict[str, str]:
         attributes_of_the_kind = cell.accept(self._marker_attributes)

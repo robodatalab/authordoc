@@ -8,10 +8,12 @@ from authordoc.cells.cell import Cell
 from authordoc.changes.cell_added import CellAdded
 from authordoc.changes.cell_header_changed import CellHeaderChanged
 from authordoc.changes.cell_removed import CellRemoved
+from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
 from authordoc.changes.cell_text_changed import CellTextChanged
 from authordoc.changes.cells_moved import CellsMoved
 from authordoc.parser import marker_for
 from authordoc.storydoc import Document
+from authordoc.suggestion import Suggestion
 from authordoc.visitors.marker_attributes import MarkerAttributes
 
 
@@ -55,6 +57,23 @@ class AuthorDocDiff:
                 text_changed = CellTextChanged.between(cell_in_rhs.unique_id, cell_in_lhs.source, cell_in_rhs.source)
                 changes.append(text_changed)
 
+        cell_ids_suggested = list(
+            dict.fromkeys(
+                [
+                    *(suggestion.cell_id for suggestion in lhs.suggestions),
+                    *(suggestion.cell_id for suggestion in rhs.suggestions),
+                ]
+            )
+        )
+        for cell_id in cell_ids_suggested:
+            lhs_suggestion = lhs.suggestion_for(cell_id)
+            rhs_suggestion = rhs.suggestion_for(cell_id)
+            lhs_suggestion_str = None if lhs_suggestion is None else str(lhs_suggestion)
+            rhs_suggestion_str = None if rhs_suggestion is None else str(rhs_suggestion)
+            if lhs_suggestion_str != rhs_suggestion_str:
+                cell_suggestion_changed = CellSuggestionChanged(cell_id, lhs_suggestion, rhs_suggestion)
+                changes.append(cell_suggestion_changed)
+
         difference = cls(changes)
         return difference
 
@@ -80,11 +99,11 @@ class AuthorDocDiff:
         documents does. Change a document otherwise with `Document.with_cells` or
         `Document.with_cell`."""
         cells: list[Cell] = document.cells
+        suggestions: list[Suggestion] = document.suggestions
         for change in self.changes:
-            cells = change.apply_to(cells)
+            cells = change.apply_to_cells(cells)
+            suggestions = change.apply_to_suggestions(suggestions)
         cell_ids_kept = {cell.unique_id for cell in cells}
-        suggestions_of_the_cells_kept = [
-            suggestion for suggestion in document.suggestions if suggestion.cell_id in cell_ids_kept
-        ]
+        suggestions_of_the_cells_kept = [suggestion for suggestion in suggestions if suggestion.cell_id in cell_ids_kept]
         applied = Document.from_cells(cells, document.path, suggestions_of_the_cells_kept)
         return applied

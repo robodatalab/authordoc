@@ -5,8 +5,10 @@ import type { Cell } from "./cells/cell";
 import { CellAdded } from "./changes/cell_added";
 import { CellHeaderChanged } from "./changes/cell_header_changed";
 import { CellRemoved } from "./changes/cell_removed";
+import { CellSuggestionChanged } from "./changes/cell_suggestion_changed";
 import { CellTextChanged } from "./changes/cell_text_changed";
 import { CellsMoved } from "./changes/cells_moved";
+import type { Suggestion } from "./suggestion";
 import { MarkerAttributes } from "./visitors/marker_attributes";
 
 export class AuthorDocDiff {
@@ -17,7 +19,11 @@ export class AuthorDocDiff {
         const cellIdsInLhs = lhs.cells.map((cell) => cell.uniqueId);
         const cellIdsInRhs = rhs.cells.map((cell) => cell.uniqueId);
 
-        for (let cellIndex = lhs.cells.length - 1; cellIndex >= 0; cellIndex--) {
+        for (
+            let cellIndex = lhs.cells.length - 1;
+            cellIndex >= 0;
+            cellIndex--
+        ) {
             const cellInLhs = lhs.cells[cellIndex];
             if (!cellIdsInRhs.includes(cellInLhs.uniqueId)) {
                 changes.push(new CellRemoved(cellIndex, cellInLhs));
@@ -61,6 +67,25 @@ export class AuthorDocDiff {
             }
         }
 
+        const cellIdsSuggested = new Set([
+            ...lhs.suggestions.map((suggestion) => suggestion.cellId),
+            ...rhs.suggestions.map((suggestion) => suggestion.cellId),
+        ]);
+        for (const cellId of cellIdsSuggested) {
+            const lhsSuggestion = lhs.suggestionFor(cellId);
+            const rhsSuggestion = rhs.suggestionFor(cellId);
+            const lhsSuggestionStr = lhsSuggestion?.toString();
+            const rhsSuggestionStr = rhsSuggestion?.toString();
+            if (lhsSuggestionStr !== rhsSuggestionStr) {
+                const cellSuggestionChanged = new CellSuggestionChanged(
+                    cellId,
+                    lhsSuggestion,
+                    rhsSuggestion,
+                );
+                changes.push(cellSuggestionChanged);
+            }
+        }
+
         return new AuthorDocDiff(changes);
     }
 
@@ -89,13 +114,19 @@ export class AuthorDocDiff {
      */
     applyTheDiff(document: Document): Document {
         let cells: readonly Cell[] = document.cells;
+        let suggestions: readonly Suggestion[] = document.suggestions;
         for (const change of this.changes) {
-            cells = change.applyTo(cells);
+            cells = change.applyToCells(cells);
+            suggestions = change.applyToSuggestions(suggestions);
         }
-        const suggestionsOfTheCellsKept = document.suggestions.filter((suggestion) =>
+        const suggestionsOfTheCellsKept = suggestions.filter((suggestion) =>
             cells.some((cell) => cell.uniqueId === suggestion.cellId),
         );
-        const applied = Document.fromCells(cells, document.path, suggestionsOfTheCellsKept);
+        const applied = Document.fromCells(
+            cells,
+            document.path,
+            suggestionsOfTheCellsKept,
+        );
         return applied;
     }
 }

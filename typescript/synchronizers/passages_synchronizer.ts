@@ -317,6 +317,7 @@ export class PassagesSynchronizer implements AuthorDocSynchronizer {
         const documentWithItsPassagesInStep = Document.fromCells(
             cellsWithTheirPassagesInStep,
             after.path,
+            after.suggestions,
         );
         return AuthorDocDiff.diff(after, documentWithItsPassagesInStep);
     }

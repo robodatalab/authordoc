@@ -3,6 +3,7 @@ import type { Cell } from "../cells/cell";
 import type { CellAdded } from "../changes/cell_added";
 import type { CellHeaderChanged } from "../changes/cell_header_changed";
 import type { CellRemoved } from "../changes/cell_removed";
+import type { CellSuggestionChanged } from "../changes/cell_suggestion_changed";
 import type { CellTextChanged } from "../changes/cell_text_changed";
 import type { CellsMoved } from "../changes/cells_moved";
 import { writtenAttributeValue } from "../written_attributes";
@@ -110,6 +111,14 @@ export class ChangeMarkers implements AuthorDocChangeVisitor<string> {
             [TEXT_WRITTEN]: cellTextChanged.textWritten,
         });
         return marker;
+    }
+
+    visitCellSuggestionChanged(
+        cellSuggestionChanged: CellSuggestionChanged,
+    ): string {
+        throw new Error(
+            `A suggestion cannot carry a change to the suggestion for cell ${cellSuggestionChanged.cellId}`,
+        );
     }
 
     private headerOf(cell: Cell): Record<string, string> {

@@ -4,6 +4,7 @@ import type { Document } from "../storydoc";
 import type { AuthorDocSynchronizer } from "../author_doc_synchronizer";
 import type { CellAdded } from "../changes/cell_added";
 import type { CellHeaderChanged } from "../changes/cell_header_changed";
+import type { CellSuggestionChanged } from "../changes/cell_suggestion_changed";
 import type { CellRemoved } from "../changes/cell_removed";
 import type { CellTextChanged } from "../changes/cell_text_changed";
 import type { CellsMoved } from "../changes/cells_moved";
@@ -58,6 +59,10 @@ class CharacterRangesFollowingTheChanges<
     visitCellsMoved(_cellsMoved: CellsMoved): void {}
 
     visitCellHeaderChanged(_cellHeaderChanged: CellHeaderChanged): void {}
+
+    visitCellSuggestionChanged(
+        _cellSuggestionChanged: CellSuggestionChanged,
+    ): void {}
 
     visitCellTextChanged(cellTextChanged: CellTextChanged): void {
         const cellBefore = this.before.cellWithId(cellTextChanged.cellId);

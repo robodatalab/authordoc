@@ -18,3 +18,9 @@ class Suggestion:
     def with_the_diff(self, diff: AuthorDocDiff) -> Suggestion:
         suggestion = Suggestion(self.cell_id, diff)
         return suggestion
+
+    def __str__(self) -> str:
+        from authordoc.parser import serialize
+
+        text = serialize([], [self])
+        return text

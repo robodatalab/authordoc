@@ -1,6 +1,7 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import type { Cell } from "../cells/cell";
+import type { Suggestion } from "../suggestion";
 
 export class CellsMoved implements AuthorDocChange {
     constructor(
@@ -16,7 +17,7 @@ export class CellsMoved implements AuthorDocChange {
         return new CellsMoved(this.cellIdsAfter, this.cellIdsBefore);
     }
 
-    applyTo(cells: readonly Cell[]): Cell[] {
+    applyToCells(cells: readonly Cell[]): Cell[] {
         return this.cellIdsAfter.map((cellId) => {
             const cellMoved = cells.find((cell) => cell.uniqueId === cellId);
             if (cellMoved === undefined) {
@@ -24,5 +25,9 @@ export class CellsMoved implements AuthorDocChange {
             }
             return cellMoved;
         });
+    }
+
+    applyToSuggestions(suggestions: readonly Suggestion[]): Suggestion[] {
+        return [...suggestions];
     }
 }
