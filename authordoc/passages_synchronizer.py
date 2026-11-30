@@ -3,9 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from authordoc import cells
-from authordoc.changes.cell_removed import CellRemoved
-from authordoc.changes.cell_text_changed import CellTextChanged
-from authordoc.diff import AuthorDocDiff
+from authordoc.diff import AuthorDocDiff, CellRemoved, CellTextChanged
 from authordoc.storydoc import Document
 
 

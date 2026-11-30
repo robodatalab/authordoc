@@ -9,6 +9,7 @@ from uuid import UUID
 from parameterized import parameterized
 
 from authordoc import storydoc
+from authordoc.diff import AuthorDocDiff
 from authordoc.parser import parse, parse_suggestions
 from authordoc.iterators.chapters_iterator import ChaptersIterator
 from authordoc.iterators.breadth_first_places_iterator import BreadthFirstPlacesIterator
@@ -115,7 +116,7 @@ class Corpus(unittest.TestCase):
             with self.subTest(case=case["name"]):
                 expected = [(s["id"], s["changes"]) for s in case["suggestions"]]
                 parsed = [
-                    (suggestion.cell_id, [type(change).__name__ for change in suggestion.diff().changes])
+                    (suggestion.cell_id, [type(change).__name__ for change in AuthorDocDiff.from_suggestion(suggestion).changes])
                     for suggestion in parse_suggestions(case["text"])
                 ]
                 self.assertEqual(parsed, expected)

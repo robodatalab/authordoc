@@ -11,6 +11,10 @@
         "lib"
     ],
     "exports": {
+        "./diff": {
+            "types": "./lib/diff/index.d.ts",
+            "default": "./lib/diff/index.js"
+        },
         "./*": {
             "types": "./lib/*.d.ts",
             "default": "./lib/*.js"

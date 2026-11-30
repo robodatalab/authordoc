@@ -1,6 +1,6 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import { Document } from "../storydoc";
+import { Document } from "../../storydoc";
 
 export class CellsMoved implements AuthorDocChange {
     constructor(

@@ -2,9 +2,7 @@ import type { Cell } from "./cells/cell";
 import { PlotCell } from "./cells/plot_cell";
 import { SalientConceptCell, SalientConceptReference } from "./cells/salient_concept_cell";
 import { StoryWordRange } from "./cells/story_word_range";
-import { CellRemoved } from "./changes/cell_removed";
-import { CellTextChanged } from "./changes/cell_text_changed";
-import { AuthorDocDiff } from "./diff";
+import { AuthorDocDiff, CellRemoved, CellTextChanged } from "./diff";
 import { Document } from "./storydoc";
 
 interface PassageShift {

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ChapterCell } from "../../typescript/cells/chapter_cell";
-import { CellHeaderChanged } from "../../typescript/changes/cell_header_changed";
-import { CellRemoved } from "../../typescript/changes/cell_removed";
-import { CellTextChanged } from "../../typescript/changes/cell_text_changed";
-import { AuthorDocDiff } from "../../typescript/diff";
+import { AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged } from "../../typescript/diff";
 import { Document } from "../../typescript/storydoc";
-import { Suggestion } from "../../typescript/suggestion";
 
 const WITH_A_SUGGESTION =
     '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n\n' +
@@ -37,7 +33,8 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const document = new Document(WITH_A_SUGGESTION);
         const suggestion = document.suggestionFor("c1")!;
 
-        const patched = suggestion.diff().applyTheDiff(document);
+        const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestion);
+        const patched = diffOfTheSuggestion.applyTheDiff(document);
 
         expect(patched.cellWithId("c1")?.source).toBe("She saw the door at last.");
     });
@@ -58,11 +55,13 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const before = new Document(THE_CHAPTER_BEFORE);
         const after = new Document(THE_CHAPTER_AFTER);
         const diff = AuthorDocDiff.diff(before, after);
-        const suggestion = new Suggestion("h1", diff);
+        const suggestion = diff.toSuggestion("h1");
         const suggested = before.withSuggestion(suggestion);
 
         const readBack = new Document(suggested.serialize());
-        const patched = readBack.suggestionFor("h1")!.diff().applyTheDiff(readBack);
+        const suggestionReadBack = readBack.suggestionFor("h1")!;
+        const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestionReadBack);
+        const patched = diffOfTheSuggestion.applyTheDiff(readBack);
         const patchedWritten = Document.fromCells(patched.cells).serialize();
 
         expect(patchedWritten).toBe(THE_CHAPTER_AFTER);
@@ -71,7 +70,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     it("is refused for a cell the document does not have, when added to it", () => {
         const document = new Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
         const emptyDiff = new AuthorDocDiff([]);
-        const suggestion = new Suggestion("c9", emptyDiff);
+        const suggestion = emptyDiff.toSuggestion("c9");
 
         expect(() => document.withSuggestion(suggestion)).toThrow(
             "The suggestion is for cell c9, which the document does not have",
@@ -81,7 +80,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     it("is refused for a cell the document does not have, when the document is built with it", () => {
         const document = new Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
         const emptyDiff = new AuthorDocDiff([]);
-        const suggestion = new Suggestion("c9", emptyDiff);
+        const suggestion = emptyDiff.toSuggestion("c9");
 
         expect(() => Document.fromCells(document.cells, null, [suggestion])).toThrow(
             "The suggestion is for cell c9, which the document does not have",
@@ -103,11 +102,11 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const document = new Document(WITH_A_SUGGESTION);
         const emptyDiff = new AuthorDocDiff([]);
 
-        const suggestion = new Suggestion("c1", emptyDiff);
+        const suggestion = emptyDiff.toSuggestion("c1");
 
         const resuggested = document.withSuggestion(suggestion);
 
-        expect([resuggested.suggestions.length, resuggested.suggestionFor("c1")?.diff()]).toEqual([1, emptyDiff]);
+        expect(resuggested.suggestions).toEqual([suggestion]);
     });
 
     it("can be taken off its cell", () => {
@@ -144,24 +143,19 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         expect([deletedWithCells.suggestions, deletedWithADiff.suggestions]).toEqual([[], []]);
     });
 
-    it("gives its diff, and a suggestion with another diff in its place", () => {
-        const diff = new AuthorDocDiff([]);
-        const otherDiff = new AuthorDocDiff([]);
-        const suggestion = new Suggestion("c1", diff);
+    it("is the diff the suggestion was made of", () => {
+        const diff = new AuthorDocDiff([new CellTextChanged("c1", 16, "", " at last")]);
+        const suggestion = diff.toSuggestion("c1");
 
-        const updated = suggestion.withTheDiff(otherDiff);
+        const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestion);
 
-        expect([suggestion.diff(), updated.cellId, updated.diff()]).toEqual([diff, "c1", otherDiff]);
-        expect(updated.diff()).toBe(otherDiff);
+        expect([suggestion.cellId, diffOfTheSuggestion]).toEqual(["c1", diff]);
     });
 });
 
 describe("Suggestion — as a string", () => {
     it("is its marker followed by a change to the markdown of its cell", () => {
-        const suggestion = new Suggestion(
-            "c1",
-            new AuthorDocDiff([new CellTextChanged("c1", 16, "", " at last")]),
-        );
+        const suggestion = new AuthorDocDiff([new CellTextChanged("c1", 16, "", " at last")]).toSuggestion("c1");
 
         const text = suggestion.toString();
 
@@ -171,15 +165,12 @@ describe("Suggestion — as a string", () => {
     });
 
     it("is its marker followed by a change to the title of a chapter", () => {
-        const suggestion = new Suggestion(
-            "h1",
-            new AuthorDocDiff([
-                new CellHeaderChanged(
-                    new ChapterCell("Bell", "", false, null, "h1"),
-                    new ChapterCell("The bell tolls", "", false, null, "h1"),
-                ),
-            ]),
-        );
+        const suggestion = new AuthorDocDiff([
+            new CellHeaderChanged(
+                new ChapterCell("Bell", "", false, null, "h1"),
+                new ChapterCell("The bell tolls", "", false, null, "h1"),
+            ),
+        ]).toSuggestion("h1");
 
         const text = suggestion.toString();
 
@@ -189,7 +180,7 @@ describe("Suggestion — as a string", () => {
     });
 
     it("is only its marker when it changes nothing", () => {
-        const suggestion = new Suggestion("c1", new AuthorDocDiff([]));
+        const suggestion = new AuthorDocDiff([]).toSuggestion("c1");
 
         const text = suggestion.toString();
 

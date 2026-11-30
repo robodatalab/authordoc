@@ -1,7 +1,7 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import type { Cell } from "../cells/cell";
-import { Document } from "../storydoc";
+import type { Cell } from "../../cells/cell";
+import { Document } from "../../storydoc";
 
 export class CellHeaderChanged implements AuthorDocChange {
     constructor(

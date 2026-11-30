@@ -1,12 +1,8 @@
 import unittest
 
 from authordoc.cells.chapter_cell import ChapterCell
-from authordoc.changes.cell_header_changed import CellHeaderChanged
-from authordoc.changes.cell_removed import CellRemoved
-from authordoc.changes.cell_text_changed import CellTextChanged
-from authordoc.diff import AuthorDocDiff
+from authordoc.diff import AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged
 from authordoc.storydoc import Document
-from authordoc.suggestion import Suggestion
 
 WITH_A_SUGGESTION = (
     '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n\n'
@@ -36,7 +32,8 @@ class SuggestionInADocument(unittest.TestCase):
         suggestion = document.suggestion_for("c1")
         assert suggestion is not None
 
-        patched = suggestion.diff().apply_the_diff(document)
+        diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
+        patched = diff_of_the_suggestion.apply_the_diff(document)
 
         patched_cell = patched.cell_with_id("c1")
         assert patched_cell is not None
@@ -59,13 +56,14 @@ class SuggestionInADocument(unittest.TestCase):
         before = Document(THE_CHAPTER_BEFORE)
         after = Document(THE_CHAPTER_AFTER)
         diff = AuthorDocDiff.diff(before, after)
-        suggestion_made = Suggestion("h1", diff)
+        suggestion_made = diff.to_suggestion("h1")
         suggested = before.with_suggestion(suggestion_made)
 
         read_back = Document(suggested.serialize())
         suggestion = read_back.suggestion_for("h1")
         assert suggestion is not None
-        patched = suggestion.diff().apply_the_diff(read_back)
+        diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
+        patched = diff_of_the_suggestion.apply_the_diff(read_back)
         patched_written = Document.from_cells(patched.cells).serialize()
 
         self.assertEqual(patched_written, THE_CHAPTER_AFTER)
@@ -73,7 +71,7 @@ class SuggestionInADocument(unittest.TestCase):
     def test_is_refused_for_a_cell_the_document_does_not_have_when_added_to_it(self) -> None:
         document = Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
         empty_diff = AuthorDocDiff([])
-        suggestion = Suggestion("c9", empty_diff)
+        suggestion = empty_diff.to_suggestion("c9")
 
         with self.assertRaises(ValueError) as refused:
             document.with_suggestion(suggestion)
@@ -83,7 +81,7 @@ class SuggestionInADocument(unittest.TestCase):
     def test_is_refused_for_a_cell_the_document_does_not_have_when_the_document_is_built_with_it(self) -> None:
         document = Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
         empty_diff = AuthorDocDiff([])
-        suggestion = Suggestion("c9", empty_diff)
+        suggestion = empty_diff.to_suggestion("c9")
 
         with self.assertRaises(ValueError) as refused:
             Document.from_cells(document.cells, None, [suggestion])
@@ -106,11 +104,11 @@ class SuggestionInADocument(unittest.TestCase):
         document = Document(WITH_A_SUGGESTION)
         empty_diff = AuthorDocDiff([])
 
-        suggestion = Suggestion("c1", empty_diff)
+        suggestion = empty_diff.to_suggestion("c1")
 
         resuggested = document.with_suggestion(suggestion)
 
-        self.assertEqual(resuggested.suggestions, [Suggestion("c1", empty_diff)])
+        self.assertEqual(resuggested.suggestions, [empty_diff.to_suggestion("c1")])
 
     def test_can_be_taken_off_its_cell(self) -> None:
         document = Document(WITH_A_SUGGESTION)
@@ -149,20 +147,18 @@ class SuggestionInADocument(unittest.TestCase):
 
 
 class SuggestionsDiff(unittest.TestCase):
-    def test_gives_its_diff_and_a_suggestion_with_another_diff_in_its_place(self) -> None:
-        diff = AuthorDocDiff([])
-        other_diff = AuthorDocDiff([])
-        suggestion = Suggestion("c1", diff)
+    def test_is_the_diff_the_suggestion_was_made_of(self) -> None:
+        diff = AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])
+        suggestion = diff.to_suggestion("c1")
 
-        updated = suggestion.with_the_diff(other_diff)
+        diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
 
-        self.assertEqual([suggestion.diff(), updated.cell_id], [diff, "c1"])
-        self.assertIs(updated.diff(), other_diff)
+        self.assertEqual([suggestion.cell_id, diff_of_the_suggestion], ["c1", diff])
 
 
 class SuggestionAsAString(unittest.TestCase):
     def test_is_its_marker_followed_by_a_change_to_the_markdown_of_its_cell(self) -> None:
-        suggestion = Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]))
+        suggestion = AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1")
 
         text = str(suggestion)
 
@@ -172,17 +168,14 @@ class SuggestionAsAString(unittest.TestCase):
         )
 
     def test_is_its_marker_followed_by_a_change_to_the_title_of_a_chapter(self) -> None:
-        suggestion = Suggestion(
-            "h1",
-            AuthorDocDiff(
-                [
-                    CellHeaderChanged(
-                        ChapterCell("Bell", "", False, None, "h1"),
-                        ChapterCell("The bell tolls", "", False, None, "h1"),
-                    )
-                ]
-            ),
-        )
+        suggestion = AuthorDocDiff(
+            [
+                CellHeaderChanged(
+                    ChapterCell("Bell", "", False, None, "h1"),
+                    ChapterCell("The bell tolls", "", False, None, "h1"),
+                )
+            ]
+        ).to_suggestion("h1")
 
         text = str(suggestion)
 
@@ -193,7 +186,7 @@ class SuggestionAsAString(unittest.TestCase):
         )
 
     def test_is_only_its_marker_when_it_changes_nothing(self) -> None:
-        suggestion = Suggestion("c1", AuthorDocDiff([]))
+        suggestion = AuthorDocDiff([]).to_suggestion("c1")
 
         text = str(suggestion)
 

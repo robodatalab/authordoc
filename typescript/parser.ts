@@ -55,33 +55,7 @@ import {
     MarkerAttributes,
 } from "./visitors/marker_attributes";
 import { attributesIn, writtenAttributeValue } from "./written_attributes";
-import type { AuthorDocChange } from "./author_doc_change";
-import { CellAdded } from "./changes/cell_added";
-import { CellHeaderChanged } from "./changes/cell_header_changed";
-import { CellRemoved } from "./changes/cell_removed";
-import { CellTextChanged } from "./changes/cell_text_changed";
-import { CellsMoved } from "./changes/cells_moved";
-import { AuthorDocDiff } from "./diff";
-import { Suggestion } from "./suggestion";
-import {
-    AFTER,
-    AT,
-    BEFORE,
-    CELL_ADDED,
-    CELL_HEADER_CHANGED,
-    CELL_IDS_AFTER,
-    CELL_IDS_BEFORE,
-    CELL_IDS_SEPARATOR,
-    CELL_REMOVED,
-    CELL_TEXT_CHANGED,
-    CELLS_MOVED,
-    ChangeMarkers,
-    FROM,
-    KIND,
-    TEXT,
-    TEXT_REMOVED,
-    TEXT_WRITTEN,
-} from "./visitors/change_markers";
+import { ChangeMarker, Suggestion } from "./suggestion";
 
 const MARKER = /^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$/;
 
@@ -165,16 +139,15 @@ export function parse(text: string): Cell[] {
 export function parseSuggestions(text: string): Suggestion[] {
     const suggestions: Suggestion[] = [];
     let cellId: string | null = null;
-    let changes: AuthorDocChange[] = [];
+    let changeMarkers: ChangeMarker[] = [];
 
     function close(): void {
         if (cellId !== null) {
-            const diff = new AuthorDocDiff(changes);
-            const suggestion = new Suggestion(cellId, diff);
+            const suggestion = new Suggestion(cellId, changeMarkers);
             suggestions.push(suggestion);
         }
         cellId = null;
-        changes = [];
+        changeMarkers = [];
     }
 
     for (const line of text.split("\n")) {
@@ -185,11 +158,11 @@ export function parseSuggestions(text: string): Suggestion[] {
             cellId = attrs[UNIQUE_ID] ?? "";
             continue;
         }
-        const changeMarker = CHANGE_MARKER.exec(line);
-        if (changeMarker && cellId !== null) {
-            const attrs = attributesIn(changeMarker[2]);
-            const change = changeFromMarker(changeMarker[1], attrs, cellId);
-            changes.push(change);
+        const changeMarkerRead = CHANGE_MARKER.exec(line);
+        if (changeMarkerRead && cellId !== null) {
+            const attrs = attributesIn(changeMarkerRead[2]);
+            const changeMarker = new ChangeMarker(changeMarkerRead[1], attrs);
+            changeMarkers.push(changeMarker);
             continue;
         }
         if (line.trim() !== "") {
@@ -198,75 +171,6 @@ export function parseSuggestions(text: string): Suggestion[] {
     }
     close();
     return suggestions;
-}
-
-function attributesPrefixed(
-    prefix: string,
-    attrs: Record<string, string>,
-): Record<string, string> {
-    const named = Object.entries(attrs).flatMap(([name, value]) =>
-        name.startsWith(prefix) ? [[name.slice(prefix.length), value]] : [],
-    );
-    const attributes = Object.fromEntries(named);
-    return attributes;
-}
-
-function cellOfTheChange(
-    kind: string,
-    header: Record<string, string>,
-    source: string,
-    cellId: string,
-): Cell {
-    const folded = header[FOLDED] === TRUE;
-    const attrs = { ...header };
-    delete attrs[FOLDED];
-    const cell = cellFromMarker(kind, attrs, source, folded, null, cellId);
-    return cell;
-}
-
-function changeFromMarker(
-    change: string,
-    attrs: Record<string, string>,
-    cellId: string,
-): AuthorDocChange {
-    const kind = attrs[KIND] ?? MARKDOWN;
-    const headerBefore = attributesPrefixed(BEFORE, attrs);
-    const headerAfter = attributesPrefixed(AFTER, attrs);
-    switch (change) {
-        case CELL_ADDED: {
-            const cellIndex = Number(attrs[AT]);
-            const cell = cellOfTheChange(kind, headerAfter, attrs[TEXT] ?? "", cellId);
-            return new CellAdded(cellIndex, cell);
-        }
-        case CELL_REMOVED: {
-            const cellIndex = Number(attrs[AT]);
-            const cell = cellOfTheChange(kind, headerBefore, attrs[TEXT] ?? "", cellId);
-            return new CellRemoved(cellIndex, cell);
-        }
-        case CELLS_MOVED: {
-            const cellIdsWrittenBefore = attrs[CELL_IDS_BEFORE] ?? "";
-            const cellIdsWrittenAfter = attrs[CELL_IDS_AFTER] ?? "";
-            const cellIdsBefore = cellIdsWrittenBefore.split(CELL_IDS_SEPARATOR);
-            const cellIdsAfter = cellIdsWrittenAfter.split(CELL_IDS_SEPARATOR);
-            return new CellsMoved(cellIdsBefore, cellIdsAfter);
-        }
-        case CELL_HEADER_CHANGED: {
-            const before = cellOfTheChange(kind, headerBefore, "", cellId);
-            const after = cellOfTheChange(kind, headerAfter, "", cellId);
-            return new CellHeaderChanged(before, after);
-        }
-        case CELL_TEXT_CHANGED: {
-            const fromCharacter = Number(attrs[FROM]);
-            return new CellTextChanged(
-                cellId,
-                fromCharacter,
-                attrs[TEXT_REMOVED] ?? "",
-                attrs[TEXT_WRITTEN] ?? "",
-            );
-        }
-        default:
-            throw new Error(`No change is written as "${change}"`);
-    }
 }
 
 export function serialize(
@@ -287,7 +191,7 @@ export function serialize(
             (held) => held.cellId === cell.uniqueId,
         );
         if (suggestion !== undefined) {
-            const suggestionLines = suggestionWritten(suggestion);
+            const suggestionLines = suggestion.lines();
             out.push(...suggestionLines);
             out.push("");
         }
@@ -297,22 +201,12 @@ export function serialize(
         (suggestion) => !cellIds.includes(suggestion.cellId),
     );
     for (const suggestion of suggestionsForNoCell) {
-        const suggestionLines = suggestionWritten(suggestion);
+        const suggestionLines = suggestion.lines();
         out.push(...suggestionLines);
         out.push("");
     }
     const serialized = out.join("\n");
     return serialized;
-}
-
-function suggestionWritten(suggestion: Suggestion): string[] {
-    const cellIdWritten = writtenAttributeValue(suggestion.cellId);
-    const marker = `<!-- suggestion: ${UNIQUE_ID}="${cellIdWritten}" -->`;
-    const changeMarkers = new ChangeMarkers();
-    const diff = suggestion.diff();
-    const changesWritten = diff.changes.map((change) => change.accept(changeMarkers));
-    const written = [marker, ...changesWritten];
-    return written;
 }
 
 export function cellOfKind(kind: string): Cell {
@@ -381,7 +275,7 @@ function cellIdsIn(written: string): string[] {
     return concepts;
 }
 
-function cellFromMarker(
+export function cellFromMarker(
     kind: string,
     attrs: Record<string, string>,
     source: string,

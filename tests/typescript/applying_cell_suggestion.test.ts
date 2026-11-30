@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { ChapterCell } from "../../typescript/cells/chapter_cell";
 import { CharacterCell } from "../../typescript/cells/character_cell";
-import { CellHeaderChanged } from "../../typescript/changes/cell_header_changed";
-import { CellSuggestionChanged } from "../../typescript/changes/cell_suggestion_changed";
-import { CellTextChanged } from "../../typescript/changes/cell_text_changed";
-import { AuthorDocDiff } from "../../typescript/diff";
+import { AuthorDocDiff, CellHeaderChanged, CellSuggestionChanged, CellTextChanged } from "../../typescript/diff";
 import { Document } from "../../typescript/storydoc";
-import { Suggestion } from "../../typescript/suggestion";
 
 describe("CellSuggestionChanged — a change to the suggestion for a cell", () => {
     it("changes the suggestion for the markdown of a cell", () => {
@@ -25,18 +21,12 @@ He heard the bell.
         const diff = new AuthorDocDiff([
             new CellSuggestionChanged(
                 "c1",
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last"),
-                    ]),
-                ),
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last, slowly"),
-                    ]),
-                ),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last"),
+                ]).toSuggestion("c1"),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last, slowly"),
+                ]).toSuggestion("c1"),
             ),
         ]);
 
@@ -67,36 +57,30 @@ The bell rings.
         const diff = new AuthorDocDiff([
             new CellSuggestionChanged(
                 "h1",
-                new Suggestion(
-                    "h1",
-                    new AuthorDocDiff([
-                        new CellHeaderChanged(
-                            new ChapterCell("Bell", "", false, null, "h1"),
-                            new ChapterCell(
-                                "The bell tolls",
-                                "",
-                                false,
-                                null,
-                                "h1",
-                            ),
+                new AuthorDocDiff([
+                    new CellHeaderChanged(
+                        new ChapterCell("Bell", "", false, null, "h1"),
+                        new ChapterCell(
+                            "The bell tolls",
+                            "",
+                            false,
+                            null,
+                            "h1",
                         ),
-                    ]),
-                ),
-                new Suggestion(
-                    "h1",
-                    new AuthorDocDiff([
-                        new CellHeaderChanged(
-                            new ChapterCell("Bell", "", false, null, "h1"),
-                            new ChapterCell(
-                                "Night bell",
-                                "",
-                                false,
-                                null,
-                                "h1",
-                            ),
+                    ),
+                ]).toSuggestion("h1"),
+                new AuthorDocDiff([
+                    new CellHeaderChanged(
+                        new ChapterCell("Bell", "", false, null, "h1"),
+                        new ChapterCell(
+                            "Night bell",
+                            "",
+                            false,
+                            null,
+                            "h1",
                         ),
-                    ]),
-                ),
+                    ),
+                ]).toSuggestion("h1"),
             ),
         ]);
 
@@ -123,36 +107,30 @@ A quiet man.
         const diff = new AuthorDocDiff([
             new CellSuggestionChanged(
                 "v1",
-                new Suggestion(
-                    "v1",
-                    new AuthorDocDiff([
-                        new CellHeaderChanged(
-                            new CharacterCell("Varn", "", false, null, "v1"),
-                            new CharacterCell(
-                                "Varn the Quiet",
-                                "",
-                                false,
-                                null,
-                                "v1",
-                            ),
+                new AuthorDocDiff([
+                    new CellHeaderChanged(
+                        new CharacterCell("Varn", "", false, null, "v1"),
+                        new CharacterCell(
+                            "Varn the Quiet",
+                            "",
+                            false,
+                            null,
+                            "v1",
                         ),
-                    ]),
-                ),
-                new Suggestion(
-                    "v1",
-                    new AuthorDocDiff([
-                        new CellHeaderChanged(
-                            new CharacterCell("Varn", "", false, null, "v1"),
-                            new CharacterCell(
-                                "Varn of the Hill",
-                                "",
-                                false,
-                                null,
-                                "v1",
-                            ),
+                    ),
+                ]).toSuggestion("v1"),
+                new AuthorDocDiff([
+                    new CellHeaderChanged(
+                        new CharacterCell("Varn", "", false, null, "v1"),
+                        new CharacterCell(
+                            "Varn of the Hill",
+                            "",
+                            false,
+                            null,
+                            "v1",
                         ),
-                    ]),
-                ),
+                    ),
+                ]).toSuggestion("v1"),
             ),
         ]);
 
@@ -181,12 +159,9 @@ He heard the bell.
             new CellSuggestionChanged(
                 "c1",
                 undefined,
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last"),
-                    ]),
-                ),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last"),
+                ]).toSuggestion("c1"),
             ),
         ]);
 
@@ -221,12 +196,9 @@ He heard the bell.
         const diff = new AuthorDocDiff([
             new CellSuggestionChanged(
                 "c1",
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last"),
-                    ]),
-                ),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last"),
+                ]).toSuggestion("c1"),
                 undefined,
             ),
         ]);
@@ -259,18 +231,12 @@ He heard the bell.
         const diff = new AuthorDocDiff([
             new CellSuggestionChanged(
                 "c1",
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last"),
-                    ]),
-                ),
-                new Suggestion(
-                    "c1",
-                    new AuthorDocDiff([
-                        new CellTextChanged("c1", 16, "", " at last, slowly"),
-                    ]),
-                ),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last"),
+                ]).toSuggestion("c1"),
+                new AuthorDocDiff([
+                    new CellTextChanged("c1", 16, "", " at last, slowly"),
+                ]).toSuggestion("c1"),
             ),
         ]);
 
@@ -324,23 +290,17 @@ He heard the bell.
             new AuthorDocDiff([
                 new CellSuggestionChanged(
                     "c1",
-                    new Suggestion(
-                        "c1",
-                        new AuthorDocDiff([
-                            new CellTextChanged("c1", 16, "", " at last"),
-                        ]),
-                    ),
-                    new Suggestion(
-                        "c1",
-                        new AuthorDocDiff([
-                            new CellTextChanged(
-                                "c1",
-                                16,
-                                "",
-                                " at last, slowly",
-                            ),
-                        ]),
-                    ),
+                    new AuthorDocDiff([
+                        new CellTextChanged("c1", 16, "", " at last"),
+                    ]).toSuggestion("c1"),
+                    new AuthorDocDiff([
+                        new CellTextChanged(
+                            "c1",
+                            16,
+                            "",
+                            " at last, slowly",
+                        ),
+                    ]).toSuggestion("c1"),
                 ),
             ]),
         );

@@ -4,12 +4,12 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 if TYPE_CHECKING:
-    from authordoc.changes.cell_added import CellAdded
-    from authordoc.changes.cell_header_changed import CellHeaderChanged
-    from authordoc.changes.cell_removed import CellRemoved
-    from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
-    from authordoc.changes.cell_text_changed import CellTextChanged
-    from authordoc.changes.cells_moved import CellsMoved
+    from authordoc.diff.changes.cell_added import CellAdded
+    from authordoc.diff.changes.cell_header_changed import CellHeaderChanged
+    from authordoc.diff.changes.cell_removed import CellRemoved
+    from authordoc.diff.changes.cell_suggestion_changed import CellSuggestionChanged
+    from authordoc.diff.changes.cell_text_changed import CellTextChanged
+    from authordoc.diff.changes.cells_moved import CellsMoved
 
 _Result = TypeVar("_Result")
 

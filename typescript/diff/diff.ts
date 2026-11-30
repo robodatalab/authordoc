@@ -1,13 +1,15 @@
-import { Document } from "./storydoc";
-import { markerFor } from "./parser";
+import { markerFor } from "../parser";
+import { Document } from "../storydoc";
+import { Suggestion } from "../suggestion";
+import { MarkerAttributes } from "../visitors/marker_attributes";
 import type { AuthorDocChange } from "./author_doc_change";
+import { ChangeMarkers, changeFromMarker } from "./change_markers";
 import { CellAdded } from "./changes/cell_added";
 import { CellHeaderChanged } from "./changes/cell_header_changed";
 import { CellRemoved } from "./changes/cell_removed";
 import { CellSuggestionChanged } from "./changes/cell_suggestion_changed";
 import { CellTextChanged } from "./changes/cell_text_changed";
 import { CellsMoved } from "./changes/cells_moved";
-import { MarkerAttributes } from "./visitors/marker_attributes";
 
 export class AuthorDocDiff {
     constructor(readonly changes: readonly AuthorDocChange[]) {}
@@ -92,6 +94,21 @@ export class AuthorDocDiff {
         }
 
         return new AuthorDocDiff(changes);
+    }
+
+    static fromSuggestion(suggestion: Suggestion): AuthorDocDiff {
+        const changes = suggestion.changeMarkers.map((changeMarker) =>
+            changeFromMarker(changeMarker, suggestion.cellId),
+        );
+        const fromTheSuggestion = new AuthorDocDiff(changes);
+        return fromTheSuggestion;
+    }
+
+    toSuggestion(cellId: string): Suggestion {
+        const changeMarkersOf = new ChangeMarkers();
+        const changeMarkers = this.changes.map((change) => change.accept(changeMarkersOf));
+        const suggestion = new Suggestion(cellId, changeMarkers);
+        return suggestion;
     }
 
     empty(): boolean {

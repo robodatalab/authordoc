@@ -3,15 +3,17 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from authordoc.author_doc_change import AuthorDocChange
-from authordoc.changes.cell_added import CellAdded
-from authordoc.changes.cell_header_changed import CellHeaderChanged
-from authordoc.changes.cell_removed import CellRemoved
-from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
-from authordoc.changes.cell_text_changed import CellTextChanged
-from authordoc.changes.cells_moved import CellsMoved
+from authordoc.diff.author_doc_change import AuthorDocChange
+from authordoc.diff.change_markers import ChangeMarkers, change_from_marker
+from authordoc.diff.changes.cell_added import CellAdded
+from authordoc.diff.changes.cell_header_changed import CellHeaderChanged
+from authordoc.diff.changes.cell_removed import CellRemoved
+from authordoc.diff.changes.cell_suggestion_changed import CellSuggestionChanged
+from authordoc.diff.changes.cell_text_changed import CellTextChanged
+from authordoc.diff.changes.cells_moved import CellsMoved
 from authordoc.parser import marker_for
 from authordoc.storydoc import Document
+from authordoc.suggestion import Suggestion
 from authordoc.visitors.marker_attributes import MarkerAttributes
 
 
@@ -78,6 +80,20 @@ class AuthorDocDiff:
 
         difference = cls(changes)
         return difference
+
+    @classmethod
+    def from_suggestion(cls, suggestion: Suggestion) -> AuthorDocDiff:
+        changes = [
+            change_from_marker(change_marker, suggestion.cell_id) for change_marker in suggestion.change_markers
+        ]
+        from_the_suggestion = cls(changes)
+        return from_the_suggestion
+
+    def to_suggestion(self, cell_id: str) -> Suggestion:
+        change_markers_of = ChangeMarkers()
+        change_markers = [change.accept(change_markers_of) for change in self.changes]
+        suggestion = Suggestion(cell_id, change_markers)
+        return suggestion
 
     def empty(self) -> bool:
         return not self.changes

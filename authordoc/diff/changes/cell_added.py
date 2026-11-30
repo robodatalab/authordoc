@@ -3,12 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeVar
 
-from authordoc.author_doc_change import AuthorDocChange
-from authordoc.changes import cell_removed
+from authordoc.diff.author_doc_change import AuthorDocChange
+from authordoc.diff.changes import cell_removed
 from authordoc.storydoc import Document
 
 if TYPE_CHECKING:
-    from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
+    from authordoc.diff.author_doc_change_visitor import AuthorDocChangeVisitor
     from authordoc.cells.cell import Cell
     from authordoc.suggestion import Suggestion
 

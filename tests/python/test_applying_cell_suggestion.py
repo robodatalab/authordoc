@@ -2,12 +2,8 @@ import unittest
 
 from authordoc.cells.chapter_cell import ChapterCell
 from authordoc.cells.character_cell import CharacterCell
-from authordoc.changes.cell_header_changed import CellHeaderChanged
-from authordoc.changes.cell_suggestion_changed import CellSuggestionChanged
-from authordoc.changes.cell_text_changed import CellTextChanged
-from authordoc.diff import AuthorDocDiff
+from authordoc.diff import AuthorDocDiff, CellHeaderChanged, CellSuggestionChanged, CellTextChanged
 from authordoc.storydoc import Document
-from authordoc.suggestion import Suggestion
 
 
 class CellSuggestionChangedInADocument(unittest.TestCase):
@@ -28,8 +24,8 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             [
                 CellSuggestionChanged(
                     "c1",
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])),
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")])),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1"),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")]).to_suggestion("c1"),
                 )
             ]
         )
@@ -64,28 +60,22 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             [
                 CellSuggestionChanged(
                     "h1",
-                    Suggestion(
-                        "h1",
-                        AuthorDocDiff(
-                            [
-                                CellHeaderChanged(
-                                    ChapterCell("Bell", "", False, None, "h1"),
-                                    ChapterCell("The bell tolls", "", False, None, "h1"),
-                                )
-                            ]
-                        ),
-                    ),
-                    Suggestion(
-                        "h1",
-                        AuthorDocDiff(
-                            [
-                                CellHeaderChanged(
-                                    ChapterCell("Bell", "", False, None, "h1"),
-                                    ChapterCell("Night bell", "", False, None, "h1"),
-                                )
-                            ]
-                        ),
-                    ),
+                    AuthorDocDiff(
+                        [
+                            CellHeaderChanged(
+                                ChapterCell("Bell", "", False, None, "h1"),
+                                ChapterCell("The bell tolls", "", False, None, "h1"),
+                            )
+                        ]
+                    ).to_suggestion("h1"),
+                    AuthorDocDiff(
+                        [
+                            CellHeaderChanged(
+                                ChapterCell("Bell", "", False, None, "h1"),
+                                ChapterCell("Night bell", "", False, None, "h1"),
+                            )
+                        ]
+                    ).to_suggestion("h1"),
                 )
             ]
         )
@@ -116,28 +106,22 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             [
                 CellSuggestionChanged(
                     "v1",
-                    Suggestion(
-                        "v1",
-                        AuthorDocDiff(
-                            [
-                                CellHeaderChanged(
-                                    CharacterCell("Varn", "", False, None, "v1"),
-                                    CharacterCell("Varn the Quiet", "", False, None, "v1"),
-                                )
-                            ]
-                        ),
-                    ),
-                    Suggestion(
-                        "v1",
-                        AuthorDocDiff(
-                            [
-                                CellHeaderChanged(
-                                    CharacterCell("Varn", "", False, None, "v1"),
-                                    CharacterCell("Varn of the Hill", "", False, None, "v1"),
-                                )
-                            ]
-                        ),
-                    ),
+                    AuthorDocDiff(
+                        [
+                            CellHeaderChanged(
+                                CharacterCell("Varn", "", False, None, "v1"),
+                                CharacterCell("Varn the Quiet", "", False, None, "v1"),
+                            )
+                        ]
+                    ).to_suggestion("v1"),
+                    AuthorDocDiff(
+                        [
+                            CellHeaderChanged(
+                                CharacterCell("Varn", "", False, None, "v1"),
+                                CharacterCell("Varn of the Hill", "", False, None, "v1"),
+                            )
+                        ]
+                    ).to_suggestion("v1"),
                 )
             ]
         )
@@ -170,7 +154,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
                 CellSuggestionChanged(
                     "c1",
                     None,
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1"),
                 )
             ]
         )
@@ -209,7 +193,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             [
                 CellSuggestionChanged(
                     "c1",
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1"),
                     None,
                 )
             ]
@@ -246,8 +230,8 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             [
                 CellSuggestionChanged(
                     "c1",
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])),
-                    Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")])),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1"),
+                    AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")]).to_suggestion("c1"),
                 )
             ]
         )
@@ -307,8 +291,8 @@ class TheChangeToTheSuggestionsBetweenTwoDocuments(unittest.TestCase):
                 [
                     CellSuggestionChanged(
                         "c1",
-                        Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")])),
-                        Suggestion("c1", AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")])),
+                        AuthorDocDiff([CellTextChanged("c1", 16, "", " at last")]).to_suggestion("c1"),
+                        AuthorDocDiff([CellTextChanged("c1", 16, "", " at last, slowly")]).to_suggestion("c1"),
                     )
                 ]
             ),

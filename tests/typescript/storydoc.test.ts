@@ -32,6 +32,7 @@ import {
 } from "../../typescript/iterators/story_words_iterator";
 import { BreadthFirstPlacesIterator } from "../../typescript/iterators/breadth_first_places_iterator";
 import { DepthFirstPlacesIterator } from "../../typescript/iterators/depth_first_places_iterator";
+import { AuthorDocDiff } from "../../typescript/diff";
 import { parse, parseSuggestions } from "../../typescript/parser";
 
 interface CorpusCase {
@@ -60,7 +61,7 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
     it.each(CORPUS.cases)("reads the suggestions of $name", ({ text, suggestions }) => {
         const parsed = parseSuggestions(text).map((suggestion) => ({
             id: suggestion.cellId,
-            changes: suggestion.diff().changes.map((change) => change.constructor.name),
+            changes: AuthorDocDiff.fromSuggestion(suggestion).changes.map((change) => change.constructor.name),
         }));
 
         expect(parsed).toEqual(suggestions);

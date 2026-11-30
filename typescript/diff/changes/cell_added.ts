@@ -1,8 +1,8 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import type { Cell } from "../cells/cell";
-import { Document } from "../storydoc";
-import type { Suggestion } from "../suggestion";
+import type { Cell } from "../../cells/cell";
+import { Document } from "../../storydoc";
+import type { Suggestion } from "../../suggestion";
 import { CellRemoved } from "./cell_removed";
 
 export class CellAdded implements AuthorDocChange {

@@ -1,7 +1,7 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import type { Document } from "../storydoc";
-import type { Suggestion } from "../suggestion";
+import type { Document } from "../../storydoc";
+import type { Suggestion } from "../../suggestion";
 
 export class CellSuggestionChanged implements AuthorDocChange {
     constructor(
