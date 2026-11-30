@@ -64,7 +64,7 @@ function writtenSalientConceptReferences(
     return references
         .map(
             (reference) =>
-                `${reference.referenceId}:${reference.storyWordRange.firstWord}-${reference.storyWordRange.lastWord}`,
+                `${reference.referenceId}:${reference.storyWordRange.cellId}:${reference.storyWordRange.start}-${reference.storyWordRange.end}`,
         )
         .join(", ");
 }

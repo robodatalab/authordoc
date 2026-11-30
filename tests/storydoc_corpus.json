@@ -257,29 +257,29 @@
         },
         {
             "name": "a plot's body is its overview and its events, one to a line",
-            "text": "<!-- cell: plot id=\"p2\" title=\"Captain Varn and her daughter\" edges=\"x1:e1>e2, x2:e2>e3\" -->\n\n<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"412-468\">Captain Varn watches the news with her daughter. </li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>\n",
+            "text": "<!-- cell: plot id=\"p2\" title=\"Captain Varn and her daughter\" edges=\"x1:e1>e2, x2:e2>e3\" -->\n\n<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"m1:412-468\">Captain Varn watches the news with her daughter. </li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"m1:501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>\n",
             "cells": [
                 {
                     "kind": "plot",
-                    "source": "<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"412-468\">Captain Varn watches the news with her daughter.</li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>",
+                    "source": "<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"m1:412-468\">Captain Varn watches the news with her daughter.</li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"m1:501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>",
                     "id": "p2"
                 }
             ],
             "suggestions": [],
-            "dumped": "<!-- cell: plot id=\"p2\" title=\"Captain Varn and her daughter\" edges=\"x1:e1>e2, x2:e2>e3\" -->\n\n<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"412-468\">Captain Varn watches the news with her daughter.</li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>\n"
+            "dumped": "<!-- cell: plot id=\"p2\" title=\"Captain Varn and her daughter\" edges=\"x1:e1>e2, x2:e2>e3\" -->\n\n<ol title=\"How Captain Varn gave her life to buy her daughter time.\">\n<li id=\"e1\" timestamp=\"1.1\" place=\"h1\" characters=\"v1, d1\" words=\"m1:412-468\">Captain Varn watches the news with her daughter.</li>\n<li id=\"e2\" timestamp=\"1.2\" place=\"c1\" characters=\"v1\" words=\"m1:501-545\">Varn is given command of the corvette.</li>\n<li id=\"e3\" timestamp=\"1.4\" place=\"h1\">Varn says goodbye and promises to talk every day.</li>\n</ol>\n"
         },
         {
             "name": "a plot written before plots had events is written back with them",
-            "text": "<!-- cell: plot id=\"p1\" title=\"The door\" nodes=\"n1:2-3, n2:0-1\" edges=\"e1:n1>n2\" -->\n\nShe finds the door.\n",
+            "text": "<!-- cell: plot id=\"p1\" title=\"The door\" nodes=\"n1:m1:8-17, n2:m1:0-7\" edges=\"e1:n1>n2\" -->\n\nShe finds the door.\n",
             "cells": [
                 {
                     "kind": "plot",
-                    "source": "<ol title=\"She finds the door.\">\n<li id=\"n1\" words=\"2-3\"></li>\n<li id=\"n2\" words=\"0-1\"></li>\n</ol>",
+                    "source": "<ol title=\"She finds the door.\">\n<li id=\"n1\" words=\"m1:8-17\"></li>\n<li id=\"n2\" words=\"m1:0-7\"></li>\n</ol>",
                     "id": "p1"
                 }
             ],
             "suggestions": [],
-            "dumped": "<!-- cell: plot id=\"p1\" title=\"The door\" edges=\"e1:n1>n2\" -->\n\n<ol title=\"She finds the door.\">\n<li id=\"n1\" words=\"2-3\"></li>\n<li id=\"n2\" words=\"0-1\"></li>\n</ol>\n"
+            "dumped": "<!-- cell: plot id=\"p1\" title=\"The door\" edges=\"e1:n1>n2\" -->\n\n<ol title=\"She finds the door.\">\n<li id=\"n1\" words=\"m1:8-17\"></li>\n<li id=\"n2\" words=\"m1:0-7\"></li>\n</ol>\n"
         },
         {
             "name": "a plot's overview keeps its line breaks and quotes in one attribute",

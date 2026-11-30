@@ -36,10 +36,9 @@ import { PlaceCell } from "./cells/place_cell";
 import { PlotCell, PlotEdge, PlotNode } from "./cells/plot_cell";
 import { SalientConceptCell } from "./cells/salient_concept_cell";
 import { TitlePageCell } from "./cells/title_page_cell";
-import { AuthorDocDiff } from "./diff";
 import { parse, parseSuggestions, serialize } from "./parser";
+import { synchronizePassages } from "./passages_synchronizer";
 import type { Suggestion } from "./suggestion";
-import { PassagesSynchronizer } from "./synchronizers/passages_synchronizer";
 
 export const EXTENSION = ".author";
 
@@ -165,16 +164,16 @@ export class Document {
             (suggestion) =>
                 cells.some((cell) => cell.uniqueId === suggestion.cellId),
         );
-        const written = Document.fromCells(
+        const newDocument = Document.fromCells(
             cells,
             this._path,
             suggestionsOfTheCellsKept,
         );
-        const change = AuthorDocDiff.diff(this, written);
-        const synchronizer = new PassagesSynchronizer();
-        const passagesMoved = synchronizer.synchronize(this, change);
-        const synchronized = passagesMoved.applyTheDiff(written);
-        return synchronized;
+        const oldDocument = this;
+        const passagesMovedDiff = synchronizePassages(oldDocument, newDocument);
+        const newDocumentWithUpdatedPassages =
+            passagesMovedDiff.applyTheDiff(newDocument);
+        return newDocumentWithUpdatedPassages;
     }
 
     /**
@@ -251,10 +250,12 @@ export class Document {
             plot.nodes.some(
                 (nodeOfThePlot) =>
                     nodeOfThePlot.nodeId === node.nodeId &&
-                    nodeOfThePlot.storyWordRange?.firstWord ===
-                        node.storyWordRange?.firstWord &&
-                    nodeOfThePlot.storyWordRange?.lastWord ===
-                        node.storyWordRange?.lastWord &&
+                    nodeOfThePlot.storyWordRange?.cellId ===
+                        node.storyWordRange?.cellId &&
+                    nodeOfThePlot.storyWordRange?.start ===
+                        node.storyWordRange?.start &&
+                    nodeOfThePlot.storyWordRange?.end ===
+                        node.storyWordRange?.end &&
                     nodeOfThePlot.timestamp === node.timestamp &&
                     nodeOfThePlot.placeId === node.placeId &&
                     nodeOfThePlot.characterIds.length ===

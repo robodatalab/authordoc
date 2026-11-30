@@ -57,31 +57,13 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
     }
 
     spans(range: StoryWordRange): StoryTextSpan[] {
-        const spans: StoryTextSpan[] = [];
-        for (const word of this) {
-            if (word.number > range.lastWord) {
-                break;
-            }
-            if (word.number < range.firstWord) {
-                continue;
-            }
-            const spanBefore = spans[spans.length - 1];
-            if (spanBefore?.cellId === word.cellId) {
-                spans[spans.length - 1] = new StoryTextSpan(
-                    spanBefore.cellId,
-                    spanBefore.startCharacterOffsetInCell,
-                    word.endCharacterOffsetInCell,
-                );
-            } else {
-                const span = new StoryTextSpan(
-                    word.cellId,
-                    word.startCharacterOffsetInCell,
-                    word.endCharacterOffsetInCell,
-                );
-                spans.push(span);
-            }
+        const proseCells = new ProseCellsIterator(this.document);
+        const proseCellIds = Array.from(proseCells, (cell) => cell.uniqueId);
+        if (!proseCellIds.includes(range.cellId)) {
+            return [];
         }
-        return spans;
+        const span = new StoryTextSpan(range.cellId, range.start, range.end);
+        return [span];
     }
 
     rangeBetween(
@@ -100,6 +82,11 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         }
         const firstWord = wordsTouched[0];
         const lastWord = wordsTouched[wordsTouched.length - 1];
-        return new StoryWordRange(firstWord.number, lastWord.number);
+        const storyWordRange = new StoryWordRange(
+            cellId,
+            firstWord.startCharacterOffsetInCell,
+            lastWord.endCharacterOffsetInCell,
+        );
+        return storyWordRange;
     }
 }

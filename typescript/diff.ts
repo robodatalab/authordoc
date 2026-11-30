@@ -1,14 +1,12 @@
 import { Document } from "./storydoc";
 import { markerFor } from "./parser";
 import type { AuthorDocChange } from "./author_doc_change";
-import type { Cell } from "./cells/cell";
 import { CellAdded } from "./changes/cell_added";
 import { CellHeaderChanged } from "./changes/cell_header_changed";
 import { CellRemoved } from "./changes/cell_removed";
 import { CellSuggestionChanged } from "./changes/cell_suggestion_changed";
 import { CellTextChanged } from "./changes/cell_text_changed";
 import { CellsMoved } from "./changes/cells_moved";
-import type { Suggestion } from "./suggestion";
 import { MarkerAttributes } from "./visitors/marker_attributes";
 
 export class AuthorDocDiff {
@@ -26,7 +24,9 @@ export class AuthorDocDiff {
         ) {
             const cellInLhs = lhs.cells[cellIndex];
             if (!cellIdsInRhs.includes(cellInLhs.uniqueId)) {
-                changes.push(new CellRemoved(cellIndex, cellInLhs));
+                const suggestionInLhs = lhs.suggestionFor(cellInLhs.uniqueId);
+                const removed = new CellRemoved(cellIndex, cellInLhs, suggestionInLhs);
+                changes.push(removed);
             }
         }
 
@@ -47,7 +47,9 @@ export class AuthorDocDiff {
         for (const [cellIndex, cellInRhs] of rhs.cells.entries()) {
             const cellInLhs = lhs.cellWithId(cellInRhs.uniqueId);
             if (cellInLhs === undefined) {
-                changes.push(new CellAdded(cellIndex, cellInRhs));
+                const suggestionInRhs = rhs.suggestionFor(cellInRhs.uniqueId);
+                const added = new CellAdded(cellIndex, cellInRhs, suggestionInRhs);
+                changes.push(added);
                 continue;
             }
             const markerInLhs = markerFor(cellInLhs, markerAttributes);
@@ -72,6 +74,9 @@ export class AuthorDocDiff {
             ...rhs.suggestions.map((suggestion) => suggestion.cellId),
         ]);
         for (const cellId of cellIdsSuggested) {
+            if (!cellIdsInLhs.includes(cellId) || !cellIdsInRhs.includes(cellId)) {
+                continue;
+            }
             const lhsSuggestion = lhs.suggestionFor(cellId);
             const rhsSuggestion = rhs.suggestionFor(cellId);
             const lhsSuggestionStr = lhsSuggestion?.toString();
@@ -113,20 +118,10 @@ export class AuthorDocDiff {
      * `Document.withCell`.
      */
     applyTheDiff(document: Document): Document {
-        let cells: readonly Cell[] = document.cells;
-        let suggestions: readonly Suggestion[] = document.suggestions;
+        let applied = document;
         for (const change of this.changes) {
-            cells = change.applyToCells(cells);
-            suggestions = change.applyToSuggestions(suggestions);
+            applied = change.apply(applied);
         }
-        const suggestionsOfTheCellsKept = suggestions.filter((suggestion) =>
-            cells.some((cell) => cell.uniqueId === suggestion.cellId),
-        );
-        const applied = Document.fromCells(
-            cells,
-            document.path,
-            suggestionsOfTheCellsKept,
-        );
         return applied;
     }
 }

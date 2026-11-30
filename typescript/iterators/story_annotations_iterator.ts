@@ -6,12 +6,12 @@ import { StoryWordsIterator } from "./story_words_iterator";
 export class StoryWordRangeInTheStory extends StoryWordRange {
     constructor(
         readonly passageId: string,
-        firstWord: number,
-        lastWord: number,
-        readonly cellId: string,
+        cellId: string,
+        start: number,
+        end: number,
         readonly wordsItCovers: string,
     ) {
-        super(firstWord, lastWord);
+        super(cellId, start, end);
     }
 }
 
@@ -45,15 +45,20 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
             const passages = annotated.passages.map((passage) => {
                 const range = passage.storyWordRange;
                 const wordsCovered = storyWords
-                    .slice(range.firstWord, range.lastWord + 1)
+                    .filter(
+                        (word) =>
+                            word.cellId === range.cellId &&
+                            word.startCharacterOffsetInCell < range.end &&
+                            range.start < word.endCharacterOffsetInCell,
+                    )
                     .map((word) => word.text);
-                const cellId = storyWords[range.firstWord]?.cellId ?? "";
+                const wordsItCovers = wordsCovered.join(" ");
                 return new StoryWordRangeInTheStory(
                     passage.passageId,
-                    range.firstWord,
-                    range.lastWord,
-                    cellId,
-                    wordsCovered.join(" "),
+                    range.cellId,
+                    range.start,
+                    range.end,
+                    wordsItCovers,
                 );
             });
             yield new StoryAnnotationInTheStory(

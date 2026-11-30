@@ -89,9 +89,9 @@ const SUGGESTION_MARKER = /^<!--\s*suggestion:\s*(.*?)\s*-->\s*$/;
 
 const CHANGE_MARKER = /^<!--\s*change:\s*([a-z]+)\s*(.*?)\s*-->\s*$/;
 
-const SALIENT_CONCEPT_REFERENCE = /^\s*(?:([^:\s]+):)?(\d+)-(\d+)\s*$/;
+const SALIENT_CONCEPT_REFERENCE = /^\s*(?:([^:\s]+):)?([^:\s]+):(\d+)-(\d+)\s*$/;
 
-const PLOT_NODE = /^\s*([^:\s]+):(\d+)-(\d+)\s*$/;
+const PLOT_NODE = /^\s*([^:\s]+):([^:\s]+):(\d+)-(\d+)\s*$/;
 const PLOT_EDGE = /^\s*([^:\s]+):([^>\s]+)>(\S+)\s*$/;
 
 const COMMENT_OPEN = "<!--";
@@ -330,9 +330,10 @@ function salientConceptReferencesIn(
             continue;
         }
         const referenceId = readReference[1] ?? crypto.randomUUID();
-        const firstWord = Number(readReference[2]);
-        const lastWord = Number(readReference[3]);
-        const storyWordRange = new StoryWordRange(firstWord, lastWord);
+        const cellId = readReference[2];
+        const start = Number(readReference[3]);
+        const end = Number(readReference[4]);
+        const storyWordRange = new StoryWordRange(cellId, start, end);
         const reference = new SalientConceptReference(
             referenceId,
             storyWordRange,
@@ -349,9 +350,10 @@ function plotNodesIn(written: string): PlotNode[] {
         if (readNode === null) {
             continue;
         }
-        const firstWord = Number(readNode[2]);
-        const lastWord = Number(readNode[3]);
-        const storyWordRange = new StoryWordRange(firstWord, lastWord);
+        const cellId = readNode[2];
+        const start = Number(readNode[3]);
+        const end = Number(readNode[4]);
+        const storyWordRange = new StoryWordRange(cellId, start, end);
         const node = new PlotNode(readNode[1], storyWordRange);
         nodes.push(node);
     }

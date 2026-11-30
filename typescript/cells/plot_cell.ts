@@ -16,7 +16,7 @@ export const PLOT = "plot";
 // element to a line:
 //
 //     <ol title="How Captain Varn gave her life to buy her daughter time.">
-//     <li id="e1" timestamp="1.1" place="h1" characters="v1, d1" words="412-468">Captain Varn watches the news with her daughter.</li>
+//     <li id="e1" timestamp="1.1" place="h1" characters="v1, d1" words="m1:412-468">Captain Varn watches the news with her daughter.</li>
 //     <li id="e2" timestamp="1.2" place="c1" characters="v1">Varn is given command of the corvette.</li>
 //     </ol>
 //
@@ -25,12 +25,13 @@ export const PLOT = "plot";
 // whole manuscript shares, so a plot skips the moments nothing happens in it;
 // `place` and `characters` are the ids of the place the event happens in and of
 // the characters in it; and `words`
-// are the story's words that tell the event, once there are any.
+// are the id of the cell and the characters of its text that tell the event,
+// once there are any.
 const ATTRIBUTES = String.raw`((?:\s+[A-Za-z0-9][A-Za-z0-9_-]*\s*=\s*"(?:[^"\\]|\\.)*")*)\s*`;
 const EVENTS_OPENED = new RegExp(String.raw`^<ol${ATTRIBUTES}>$`);
 const EVENT = new RegExp(String.raw`^<li${ATTRIBUTES}>(.*)</li>$`);
 const EVENTS_CLOSED = "</ol>";
-const EVENT_WORDS = /^(\d+)-(\d+)$/;
+const EVENT_WORDS = /^([^:\s]+):(\d+)-(\d+)$/;
 
 const OVERVIEW = "title";
 const EVENT_ID = "id";
@@ -454,7 +455,7 @@ function plotEventRead(writtenAttributes: string, summary: string): PlotNode {
     const storyWordRange =
         words === null
             ? null
-            : new StoryWordRange(Number(words[1]), Number(words[2]));
+            : new StoryWordRange(words[1], Number(words[2]), Number(words[3]));
     const writtenCharacterIds = (attributes[CHARACTERS] ?? "")
         .split(",")
         .map((characterId) => characterId.trim());
@@ -475,7 +476,7 @@ function writtenPlotEvent(node: PlotNode): string {
     const words =
         node.storyWordRange === null
             ? ""
-            : `${node.storyWordRange.firstWord}-${node.storyWordRange.lastWord}`;
+            : `${node.storyWordRange.cellId}:${node.storyWordRange.start}-${node.storyWordRange.end}`;
     const characterIds = node.characterIds.join(", ");
     const attributes = writtenAttributes([
         [EVENT_ID, node.nodeId],

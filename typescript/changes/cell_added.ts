@@ -1,6 +1,7 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import type { Cell } from "../cells/cell";
+import { Document } from "../storydoc";
 import type { Suggestion } from "../suggestion";
 import { CellRemoved } from "./cell_removed";
 
@@ -8,6 +9,7 @@ export class CellAdded implements AuthorDocChange {
     constructor(
         readonly cellIndex: number,
         readonly cell: Cell,
+        readonly suggestion: Suggestion | undefined = undefined,
     ) {}
 
     accept<Result>(visitor: AuthorDocChangeVisitor<Result>): Result {
@@ -15,16 +17,20 @@ export class CellAdded implements AuthorDocChange {
     }
 
     invert(): CellRemoved {
-        return new CellRemoved(this.cellIndex, this.cell);
+        const inverted = new CellRemoved(this.cellIndex, this.cell, this.suggestion);
+        return inverted;
     }
 
-    applyToCells(cells: readonly Cell[]): Cell[] {
-        const cellsAbove = cells.slice(0, this.cellIndex);
-        const cellsBelow = cells.slice(this.cellIndex);
-        return [...cellsAbove, this.cell, ...cellsBelow];
-    }
-
-    applyToSuggestions(suggestions: readonly Suggestion[]): Suggestion[] {
-        return [...suggestions];
+    apply(doc: Document): Document {
+        const cellsBefore = doc.cells;
+        const cellsAbove = cellsBefore.slice(0, this.cellIndex);
+        const cellsBelow = cellsBefore.slice(this.cellIndex);
+        const cells = [...cellsAbove, this.cell, ...cellsBelow];
+        const suggestions = [...doc.suggestions];
+        if (this.suggestion !== undefined) {
+            suggestions.push(this.suggestion);
+        }
+        const applied = Document.fromCells(cells, doc.path, suggestions);
+        return applied;
     }
 }

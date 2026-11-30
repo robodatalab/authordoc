@@ -31,135 +31,135 @@ function withThePassagesInStep(beforeText: string, afterText: string): Document 
 }
 
 describe("a salient concept's passages, as the author writes in a cell", () => {
-    it("move on when a word is written before them", () => {
+    it("stay when a word is written in a cell before them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(7, 8))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
         });
     });
 
     it("take in a word written among them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:1-3")].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:1-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:4-17")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:c2:4-17")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(1, 4))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 4, 21))],
         });
     });
 
     it("leave out a word written just before them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:2-3")].join("\n"),
-            [sheSaw("She saw quietly the door."), HE_HEARD, theConcept("r1:2-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
+            [sheSaw("She saw quietly the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(3, 4))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 16, 25))],
         });
     });
 
     it("leave out a word written just after them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:1-2")].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:1-2")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:4-11")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:c2:4-11")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(1, 2))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 4, 11))],
         });
     });
 
     it("keep a word of theirs that was written over", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:1-3")].join("\n"),
-            [sheSaw("She sees the door."), HE_HEARD, theConcept("r1:1-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:4-17")].join("\n"),
+            [sheSaw("She sees the door."), HE_HEARD, theConcept("r1:c2:4-17")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(1, 3))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 4, 18))],
         });
     });
 
     it("lose a passage whose words were all deleted", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:1-1, r2:2-3")].join("\n"),
-            [sheSaw("She saw"), HE_HEARD, theConcept("r1:1-1, r2:2-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:4-7, r2:c2:8-17")].join("\n"),
+            [sheSaw("She saw"), HE_HEARD, theConcept("r1:c2:4-7, r2:c2:8-17")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(1, 1))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 4, 7))],
         });
     });
 
     it("are gone when every one of them was deleted", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:2-3")].join("\n"),
-            [sheSaw("She saw"), HE_HEARD, theConcept("r1:2-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
+            [sheSaw("She saw"), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({ references: [] });
     });
 
-    it("count no words of a cell that is not prose", () => {
+    it("stay with cells that are not prose around them", () => {
         const story = withThePassagesInStep(
-            [THE_CHAPTER, sheSaw("She saw the door."), THE_NOTE, HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [THE_CHAPTER, sheSaw("She saw the old door."), THE_NOTE, HE_HEARD, theConcept("r1:6-7")].join("\n"),
+            [THE_CHAPTER, sheSaw("She saw the door."), THE_NOTE, HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
+            [THE_CHAPTER, sheSaw("She saw the old door."), THE_NOTE, HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(7, 8))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
         });
     });
 });
 
 describe("a salient concept's passages, as the author adds, takes out and moves cells", () => {
-    it("move on when a cell is written before them", () => {
+    it("stay when a cell is written before them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [sheSaw("She saw the door."), IT_RANG, HE_HEARD, theConcept("r1:6-7")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
+            [sheSaw("She saw the door."), IT_RANG, HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(8, 9))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
         });
     });
 
-    it("move back when a cell before them is taken out", () => {
+    it("stay when a cell before them is taken out", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [HE_HEARD, theConcept("r1:6-7")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
+            [HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(2, 3))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
         });
     });
 
     it("go with the cell they stand in when it moves", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [HE_HEARD, sheSaw("She saw the door."), theConcept("r1:6-7")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c3:9-18")].join("\n"),
+            [HE_HEARD, sheSaw("She saw the door."), theConcept("r1:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(2, 3))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
         });
     });
 
     it("are gone with the cell they stand in", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:2-3, r2:6-7")].join("\n"),
-            [HE_HEARD, theConcept("r1:2-3, r2:6-7")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17, r2:c3:9-18")].join("\n"),
+            [HE_HEARD, theConcept("r1:c2:8-17, r2:c3:9-18")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r2", new StoryWordRange(2, 3))],
+            references: [new SalientConceptReference("r2", new StoryWordRange("c3", 9, 18))],
         });
     });
 });
@@ -167,23 +167,23 @@ describe("a salient concept's passages, as the author adds, takes out and moves 
 describe("a salient concept's passages the change writes itself", () => {
     it("are left as the change writes them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:2-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:c2:12-21")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(2, 3))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 12, 21))],
         });
     });
 
     it("are left as they come when the concept is added", () => {
         const story = withThePassagesInStep(
             [sheSaw("She saw the door."), HE_HEARD].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:6-7")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, theConcept("r1:c2:12-21")].join("\n"),
         );
 
         expect(story.cellWithId("k1")).toMatchObject({
-            references: [new SalientConceptReference("r1", new StoryWordRange(6, 7))],
+            references: [new SalientConceptReference("r1", new StoryWordRange("c2", 12, 21))],
         });
     });
 });
@@ -191,30 +191,30 @@ describe("a salient concept's passages the change writes itself", () => {
 describe("a plot's nodes", () => {
     it("move on when a word is written before them", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, thePlot("n-she:0-0, n-bell:6-7", "e-1:n-she>n-bell")].join("\n"),
-            [sheSaw("She saw the old door."), HE_HEARD, thePlot("n-she:0-0, n-bell:6-7", "e-1:n-she>n-bell")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, thePlot("n-she:c2:0-3, n-door:c2:12-17", "e-1:n-she>n-door")].join("\n"),
+            [sheSaw("She saw the old door."), HE_HEARD, thePlot("n-she:c2:0-3, n-door:c2:12-17", "e-1:n-she>n-door")].join("\n"),
         );
 
         expect(story.cellWithId("p1")).toMatchObject({
             nodes: [
-                new PlotNode("n-she", new StoryWordRange(0, 0)),
-                new PlotNode("n-bell", new StoryWordRange(7, 8)),
+                new PlotNode("n-she", new StoryWordRange("c2", 0, 3)),
+                new PlotNode("n-door", new StoryWordRange("c2", 16, 21)),
             ],
-            edges: [new PlotEdge("e-1", "n-she", "n-bell")],
+            edges: [new PlotEdge("e-1", "n-she", "n-door")],
         });
     });
 
     it("stay in the plot with their edges, told by no words, when all their words are deleted", () => {
         const story = withThePassagesInStep(
-            [sheSaw("She saw the door."), HE_HEARD, thePlot("n-she:0-0, n-door:2-3, n-bell:6-7", "e-1:n-she>n-door, e-2:n-she>n-bell")].join("\n"),
-            [sheSaw("She saw"), HE_HEARD, thePlot("n-she:0-0, n-door:2-3, n-bell:6-7", "e-1:n-she>n-door, e-2:n-she>n-bell")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, thePlot("n-she:c2:0-3, n-door:c2:8-17, n-bell:c3:9-18", "e-1:n-she>n-door, e-2:n-she>n-bell")].join("\n"),
+            [sheSaw("She saw"), HE_HEARD, thePlot("n-she:c2:0-3, n-door:c2:8-17, n-bell:c3:9-18", "e-1:n-she>n-door, e-2:n-she>n-bell")].join("\n"),
         );
 
         expect(story.cellWithId("p1")).toMatchObject({
             nodes: [
-                new PlotNode("n-she", new StoryWordRange(0, 0)),
+                new PlotNode("n-she", new StoryWordRange("c2", 0, 3)),
                 new PlotNode("n-door", null),
-                new PlotNode("n-bell", new StoryWordRange(4, 5)),
+                new PlotNode("n-bell", new StoryWordRange("c3", 9, 18)),
             ],
             edges: [
                 new PlotEdge("e-1", "n-she", "n-door"),
@@ -227,13 +227,13 @@ describe("a plot's nodes", () => {
 describe("a change that moves no passage", () => {
     it("asks for no change of its own", () => {
         const before = new Document(
-            [sheSaw("She saw the door."), HE_HEARD, theConcept("2-3")].join("\n"),
+            [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
         );
         const after = new Document(
             [
                 sheSaw("She saw the door."),
                 '<!-- cell: markdown id="c3" -->\n\nHe heard the bells.\n',
-                theConcept("2-3"),
+                theConcept("r1:c2:8-17"),
             ].join("\n"),
         );
 

@@ -1,7 +1,6 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import type { Cell } from "../cells/cell";
-import type { Suggestion } from "../suggestion";
+import { Document } from "../storydoc";
 
 export class CellsMoved implements AuthorDocChange {
     constructor(
@@ -17,17 +16,16 @@ export class CellsMoved implements AuthorDocChange {
         return new CellsMoved(this.cellIdsAfter, this.cellIdsBefore);
     }
 
-    applyToCells(cells: readonly Cell[]): Cell[] {
-        return this.cellIdsAfter.map((cellId) => {
-            const cellMoved = cells.find((cell) => cell.uniqueId === cellId);
+    apply(doc: Document): Document {
+        const cellsBefore = doc.cells;
+        const cells = this.cellIdsAfter.map((cellId) => {
+            const cellMoved = cellsBefore.find((cell) => cell.uniqueId === cellId);
             if (cellMoved === undefined) {
                 throw new Error(`Cell ${cellId} is not there to move`);
             }
             return cellMoved;
         });
-    }
-
-    applyToSuggestions(suggestions: readonly Suggestion[]): Suggestion[] {
-        return [...suggestions];
+        const applied = Document.fromCells(cells, doc.path, doc.suggestions);
+        return applied;
     }
 }

@@ -1,7 +1,7 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import type { Cell } from "../cells/cell";
-import type { Suggestion } from "../suggestion";
+import { Document } from "../storydoc";
 
 export class CellHeaderChanged implements AuthorDocChange {
     constructor(
@@ -17,15 +17,13 @@ export class CellHeaderChanged implements AuthorDocChange {
         return new CellHeaderChanged(this.headerAfter, this.headerBefore);
     }
 
-    applyToCells(cells: readonly Cell[]): Cell[] {
-        return cells.map((cell) =>
+    apply(doc: Document): Document {
+        const cells = doc.cells.map((cell) =>
             cell.uniqueId === this.headerAfter.uniqueId
                 ? this.headerAfter.withSource(cell.source)
                 : cell,
         );
-    }
-
-    applyToSuggestions(suggestions: readonly Suggestion[]): Suggestion[] {
-        return [...suggestions];
+        const applied = Document.fromCells(cells, doc.path, doc.suggestions);
+        return applied;
     }
 }

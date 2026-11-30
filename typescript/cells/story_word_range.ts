@@ -1,10 +1,15 @@
 export class StoryWordRange {
     constructor(
-        readonly firstWord: number,
-        readonly lastWord: number,
+        readonly cellId: string,
+        readonly start: number,
+        readonly end: number,
     ) {}
 
     overlaps(other: StoryWordRange): boolean {
-        return this.firstWord <= other.lastWord && other.firstWord <= this.lastWord;
+        return (
+            this.cellId === other.cellId &&
+            this.start < other.end &&
+            other.start < this.end
+        );
     }
 }
