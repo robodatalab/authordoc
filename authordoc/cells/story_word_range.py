@@ -5,8 +5,9 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class StoryWordRange:
-    first_word: int
-    last_word: int
+    cell_id: str
+    start: int
+    end: int
 
     def overlaps(self, other: StoryWordRange) -> bool:
-        return self.first_word <= other.last_word and other.first_word <= self.last_word
+        return self.cell_id == other.cell_id and self.start < other.end and other.start < self.end

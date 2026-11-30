@@ -43,6 +43,7 @@ from authordoc.cells.plot_cell import PlotCell, PlotEdge, PlotNode
 from authordoc.cells.salient_concept_cell import SalientConceptCell
 from authordoc.cells.title_page_cell import TitlePageCell
 from authordoc.parser import parse, parse_suggestions, serialize
+from authordoc.passages_synchronizer import synchronize_passages
 from authordoc.suggestion import Suggestion
 
 EXTENSION = ".author"
@@ -154,19 +155,13 @@ class Document:
         added where it stands, and a cell left out is removed. Whatever points at
         the story's words keeps pointing at the same words. No document is
         changed: the one you hold stays as it is."""
-        # The diff and the synchronizer read documents, so they are imported where
-        # they are used.
-        from authordoc.diff import AuthorDocDiff
-        from authordoc.synchronizers.passages_synchronizer import PassagesSynchronizer
-
         cell_ids_kept = {cell.unique_id for cell in cells}
         suggestions_of_the_cells_kept = [suggestion for suggestion in self._suggestions if suggestion.cell_id in cell_ids_kept]
-        written = Document.from_cells(cells, self._path, suggestions_of_the_cells_kept)
-        change = AuthorDocDiff.diff(self, written)
-        synchronizer = PassagesSynchronizer()
-        passages_moved = synchronizer.synchronize(self, change)
-        synchronized = passages_moved.apply_the_diff(written)
-        return synchronized
+        new_document = Document.from_cells(cells, self._path, suggestions_of_the_cells_kept)
+        old_document = self
+        passages_moved_diff = synchronize_passages(old_document, new_document)
+        new_document_with_updated_passages = passages_moved_diff.apply_the_diff(new_document)
+        return new_document_with_updated_passages
 
     def with_cell(self, cell: Cell) -> Document:
         """A new document with `cell` in the place of the cell with its id, kept in

@@ -4,7 +4,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from authordoc.author_doc_change import AuthorDocChange
-from authordoc.cells.cell import Cell
 from authordoc.changes.cell_added import CellAdded
 from authordoc.changes.cell_header_changed import CellHeaderChanged
 from authordoc.changes.cell_removed import CellRemoved
@@ -13,7 +12,6 @@ from authordoc.changes.cell_text_changed import CellTextChanged
 from authordoc.changes.cells_moved import CellsMoved
 from authordoc.parser import marker_for
 from authordoc.storydoc import Document
-from authordoc.suggestion import Suggestion
 from authordoc.visitors.marker_attributes import MarkerAttributes
 
 
@@ -30,7 +28,8 @@ class AuthorDocDiff:
         for cell_index in reversed(range(len(lhs.cells))):
             cell_in_lhs = lhs.cells[cell_index]
             if cell_in_lhs.unique_id not in cell_ids_in_rhs:
-                removed = CellRemoved(cell_index, cell_in_lhs)
+                suggestion_in_lhs = lhs.suggestion_for(cell_in_lhs.unique_id)
+                removed = CellRemoved(cell_index, cell_in_lhs, suggestion_in_lhs)
                 changes.append(removed)
 
         cell_ids_before = [cell_id for cell_id in cell_ids_in_lhs if cell_id in cell_ids_in_rhs]
@@ -43,7 +42,8 @@ class AuthorDocDiff:
         for cell_index, cell_in_rhs in enumerate(rhs.cells):
             cell_in_lhs = lhs.cell_with_id(cell_in_rhs.unique_id)
             if cell_in_lhs is None:
-                added = CellAdded(cell_index, cell_in_rhs)
+                suggestion_in_rhs = rhs.suggestion_for(cell_in_rhs.unique_id)
+                added = CellAdded(cell_index, cell_in_rhs, suggestion_in_rhs)
                 changes.append(added)
                 continue
             marker_in_lhs = marker_for(cell_in_lhs, marker_attributes)
@@ -66,6 +66,8 @@ class AuthorDocDiff:
             )
         )
         for cell_id in cell_ids_suggested:
+            if cell_id not in cell_ids_in_lhs or cell_id not in cell_ids_in_rhs:
+                continue
             lhs_suggestion = lhs.suggestion_for(cell_id)
             rhs_suggestion = rhs.suggestion_for(cell_id)
             lhs_suggestion_str = None if lhs_suggestion is None else str(lhs_suggestion)
@@ -92,12 +94,7 @@ class AuthorDocDiff:
         return inverted
 
     def apply_the_diff(self, document: Document) -> Document:
-        cells: list[Cell] = document.cells
-        suggestions: list[Suggestion] = document.suggestions
+        applied = document
         for change in self.changes:
-            cells = change.apply_to_cells(cells)
-            suggestions = change.apply_to_suggestions(suggestions)
-        cell_ids_kept = {cell.unique_id for cell in cells}
-        suggestions_of_the_cells_kept = [suggestion for suggestion in suggestions if suggestion.cell_id in cell_ids_kept]
-        applied = Document.from_cells(cells, document.path, suggestions_of_the_cells_kept)
+            applied = change.apply(applied)
         return applied

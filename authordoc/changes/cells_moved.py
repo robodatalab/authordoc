@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeVar
 
 from authordoc.author_doc_change import AuthorDocChange
+from authordoc.storydoc import Document
 
 if TYPE_CHECKING:
     from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
-    from authordoc.cells.cell import Cell
-    from authordoc.suggestion import Suggestion
 
 _Result = TypeVar("_Result")
 
@@ -26,10 +24,8 @@ class CellsMoved(AuthorDocChange):
         inverted = CellsMoved(self.cell_ids_after, self.cell_ids_before)
         return inverted
 
-    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]:
-        cell_of_id = {cell.unique_id: cell for cell in cells}
-        moved = [cell_of_id[cell_id] for cell_id in self.cell_ids_after]
-        return moved
-
-    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]:
-        return list(suggestions)
+    def apply(self, doc: Document) -> Document:
+        cell_of_id = {cell.unique_id: cell for cell in doc.cells}
+        cells = [cell_of_id[cell_id] for cell_id in self.cell_ids_after]
+        applied = Document.from_cells(cells, doc.path, doc.suggestions)
+        return applied

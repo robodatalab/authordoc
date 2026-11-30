@@ -59,27 +59,12 @@ class StoryWordsIterator:
         return "\n\n".join(texts_of_the_cells)
 
     def spans(self, story_word_range: StoryWordRange) -> list[StoryTextSpan]:
-        spans: list[StoryTextSpan] = []
-        for word in self:
-            if word.number > story_word_range.last_word:
-                break
-            if word.number < story_word_range.first_word:
-                continue
-            if spans and spans[-1].cell_id == word.cell_id:
-                span_before = spans[-1]
-                spans[-1] = StoryTextSpan(
-                    span_before.cell_id,
-                    span_before.start_character_offset_in_cell,
-                    word.end_character_offset_in_cell,
-                )
-            else:
-                span = StoryTextSpan(
-                    word.cell_id,
-                    word.start_character_offset_in_cell,
-                    word.end_character_offset_in_cell,
-                )
-                spans.append(span)
-        return spans
+        prose_cells = ProseCellsIterator(self._document)
+        prose_cell_ids = [cell.unique_id for cell in prose_cells]
+        if story_word_range.cell_id not in prose_cell_ids:
+            return []
+        span = StoryTextSpan(story_word_range.cell_id, story_word_range.start, story_word_range.end)
+        return [span]
 
     def range_between(
         self,
@@ -96,4 +81,11 @@ class StoryWordsIterator:
         ]
         if not words_touched:
             return None
-        return StoryWordRange(words_touched[0].number, words_touched[-1].number)
+        first_word = words_touched[0]
+        last_word = words_touched[-1]
+        story_word_range = StoryWordRange(
+            cell_id,
+            first_word.start_character_offset_in_cell,
+            last_word.end_character_offset_in_cell,
+        )
+        return story_word_range

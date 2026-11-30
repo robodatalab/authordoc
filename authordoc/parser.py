@@ -95,9 +95,9 @@ _SUGGESTION_MARKER = re.compile(r"^<!--\s*suggestion:\s*(.*?)\s*-->\s*$")
 
 _CHANGE_MARKER = re.compile(r"^<!--\s*change:\s*([a-z]+)\s*(.*?)\s*-->\s*$")
 
-_SALIENT_CONCEPT_REFERENCE = re.compile(r"^\s*(?:([^:\s]+):)?(\d+)-(\d+)\s*$")
+_SALIENT_CONCEPT_REFERENCE = re.compile(r"^\s*(?:([^:\s]+):)?([^:\s]+):(\d+)-(\d+)\s*$")
 
-_PLOT_NODE = re.compile(r"^\s*([^:\s]+):(\d+)-(\d+)\s*$")
+_PLOT_NODE = re.compile(r"^\s*([^:\s]+):([^:\s]+):(\d+)-(\d+)\s*$")
 _PLOT_EDGE = re.compile(r"^\s*([^:\s]+):([^>\s]+)>(\S+)\s*$")
 
 _COMMENT_OPEN = "<!--"
@@ -272,9 +272,10 @@ def _salient_concept_references_in(written: str) -> list[SalientConceptReference
         if read_reference is None:
             continue
         reference_id = read_reference.group(1) or str(uuid4())
-        first_word = int(read_reference.group(2))
-        last_word = int(read_reference.group(3))
-        story_word_range = StoryWordRange(first_word, last_word)
+        cell_id = read_reference.group(2)
+        start = int(read_reference.group(3))
+        end = int(read_reference.group(4))
+        story_word_range = StoryWordRange(cell_id, start, end)
         reference = SalientConceptReference(reference_id, story_word_range)
         references.append(reference)
     return references
@@ -286,9 +287,10 @@ def _plot_nodes_in(written: str) -> list[PlotNode]:
         read_node = _PLOT_NODE.match(written_node)
         if read_node is None:
             continue
-        first_word = int(read_node.group(2))
-        last_word = int(read_node.group(3))
-        story_word_range = StoryWordRange(first_word, last_word)
+        cell_id = read_node.group(2)
+        start = int(read_node.group(3))
+        end = int(read_node.group(4))
+        story_word_range = StoryWordRange(cell_id, start, end)
         node = PlotNode(read_node.group(1), story_word_range)
         nodes.append(node)
     return nodes

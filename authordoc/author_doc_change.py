@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
 from typing import TypeVar
 
 from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
-from authordoc.cells.cell import Cell
-from authordoc.suggestion import Suggestion
+from authordoc.storydoc import Document
 
 _Result = TypeVar("_Result")
 
@@ -19,7 +17,5 @@ class AuthorDocChange(ABC):
     def invert(self) -> AuthorDocChange: ...
 
     @abstractmethod
-    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]: ...
+    def apply(self, doc: Document) -> Document: ...
 
-    @abstractmethod
-    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]: ...

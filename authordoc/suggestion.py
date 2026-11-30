@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from authordoc.diff import AuthorDocDiff
-
+from authordoc.diff import AuthorDocDiff
+from authordoc.parser import serialize
 
 @dataclass(frozen=True)
 class Suggestion:
@@ -20,7 +18,5 @@ class Suggestion:
         return suggestion
 
     def __str__(self) -> str:
-        from authordoc.parser import serialize
-
         text = serialize([], [self])
         return text

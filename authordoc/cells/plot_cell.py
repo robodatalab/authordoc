@@ -23,7 +23,7 @@ PLOT = "plot"
 # element to a line:
 #
 #     <ol title="How Captain Varn gave her life to buy her daughter time.">
-#     <li id="e1" timestamp="1.1" place="h1" characters="v1, d1" words="412-468">Captain Varn watches the news with her daughter.</li>
+#     <li id="e1" timestamp="1.1" place="h1" characters="v1, d1" words="m1:412-468">Captain Varn watches the news with her daughter.</li>
 #     <li id="e2" timestamp="1.2" place="c1" characters="v1">Varn is given command of the corvette.</li>
 #     </ol>
 #
@@ -32,12 +32,13 @@ PLOT = "plot"
 # whole manuscript shares, so a plot skips the moments nothing happens in it;
 # `place` and `characters` are the ids of the place the event happens in and of
 # the characters in it; and `words`
-# are the story's words that tell the event, once there are any.
+# are the id of the cell and the characters of its text that tell the event,
+# once there are any.
 _ATTRIBUTES = r'((?:\s+[A-Za-z0-9][A-Za-z0-9_-]*\s*=\s*"(?:[^"\\]|\\.)*")*)\s*'
 _EVENTS_OPENED = re.compile(rf"^<ol{_ATTRIBUTES}>$")
 _EVENT = re.compile(rf"^<li{_ATTRIBUTES}>(.*)</li>$")
 _EVENTS_CLOSED = "</ol>"
-_EVENT_WORDS = re.compile(r"^(\d+)-(\d+)$")
+_EVENT_WORDS = re.compile(r"^([^:\s]+):(\d+)-(\d+)$")
 
 _OVERVIEW = "title"
 _EVENT_ID = "id"
@@ -251,7 +252,9 @@ def _plot_event_read(written_attributes: str, summary: str) -> PlotNode:
     node_id = attributes.get(_EVENT_ID) or str(uuid4())
     words = _EVENT_WORDS.match(attributes.get(_WORDS, ""))
     story_word_range = (
-        None if words is None else StoryWordRange(int(words.group(1)), int(words.group(2)))
+        None
+        if words is None
+        else StoryWordRange(words.group(1), int(words.group(2)), int(words.group(3)))
     )
     written_character_ids = [
         character_id.strip() for character_id in attributes.get(_CHARACTERS, "").split(",")
@@ -271,7 +274,7 @@ def _written_plot_event(node: PlotNode) -> str:
     words = (
         ""
         if node.story_word_range is None
-        else f"{node.story_word_range.first_word}-{node.story_word_range.last_word}"
+        else f"{node.story_word_range.cell_id}:{node.story_word_range.start}-{node.story_word_range.end}"
     )
     character_ids = ", ".join(node.character_ids)
     attributes = _written_attributes(

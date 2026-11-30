@@ -69,8 +69,8 @@ def _written_salient_concept_references(
     references: list[SalientConceptReference],
 ) -> str:
     return ", ".join(
-        f"{reference.reference_id}:{reference.story_word_range.first_word}"
-        f"-{reference.story_word_range.last_word}"
+        f"{reference.reference_id}:{reference.story_word_range.cell_id}"
+        f":{reference.story_word_range.start}-{reference.story_word_range.end}"
         for reference in references
     )
 

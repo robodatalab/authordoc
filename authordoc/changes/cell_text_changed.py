@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeVar
 
 from authordoc.author_doc_change import AuthorDocChange
+from authordoc.storydoc import Document
 
 if TYPE_CHECKING:
     from authordoc.author_doc_change_visitor import AuthorDocChangeVisitor
     from authordoc.cells.cell import Cell
-    from authordoc.suggestion import Suggestion
 
 _Result = TypeVar("_Result")
 
@@ -55,16 +54,14 @@ class CellTextChanged(AuthorDocChange):
         text_behind = text_before[self.from_character + len(self.text_removed) :]
         return text_ahead + self.text_written + text_behind
 
-    def apply_to_cells(self, cells: Sequence[Cell]) -> list[Cell]:
-        changed: list[Cell] = []
-        for cell in cells:
+    def apply(self, doc: Document) -> Document:
+        cells: list[Cell] = []
+        for cell in doc.cells:
             if cell.unique_id != self.cell_id:
-                changed.append(cell)
+                cells.append(cell)
                 continue
             text_after = self.text_after(cell.source)
             rewritten = cell.with_source(text_after)
-            changed.append(rewritten)
-        return changed
-
-    def apply_to_suggestions(self, suggestions: Sequence[Suggestion]) -> list[Suggestion]:
-        return list(suggestions)
+            cells.append(rewritten)
+        applied = Document.from_cells(cells, doc.path, doc.suggestions)
+        return applied

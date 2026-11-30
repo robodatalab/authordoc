@@ -11,7 +11,6 @@ from authordoc.visitors.annotated_passages_of import AnnotatedPassagesOf
 
 @dataclass(frozen=True)
 class StoryWordRangeInTheStory(StoryWordRange):
-    cell_id: str
     words_it_covers: str
 
 
@@ -42,21 +41,17 @@ class StoryAnnotationsIterator:
             for story_word_range in annotated.story_word_ranges:
                 words_covered = [
                     word.text
-                    for word in story_words[
-                        story_word_range.first_word : story_word_range.last_word + 1
-                    ]
+                    for word in story_words
+                    if word.cell_id == story_word_range.cell_id
+                    and word.start_character_offset_in_cell < story_word_range.end
+                    and story_word_range.start < word.end_character_offset_in_cell
                 ]
-                first_word = (
-                    story_words[story_word_range.first_word]
-                    if story_word_range.first_word < len(story_words)
-                    else None
-                )
-                cell_id = first_word.cell_id if first_word else ""
+                words_it_covers = " ".join(words_covered)
                 passage = StoryWordRangeInTheStory(
-                    story_word_range.first_word,
-                    story_word_range.last_word,
-                    cell_id,
-                    " ".join(words_covered),
+                    story_word_range.cell_id,
+                    story_word_range.start,
+                    story_word_range.end,
+                    words_it_covers,
                 )
                 passages.append(passage)
             yield StoryAnnotationInTheStory(

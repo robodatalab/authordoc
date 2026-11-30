@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { PlotEdge, PlotNode } from "../../../typescript/cells/plot_cell";
-import { SalientConceptReference } from "../../../typescript/cells/salient_concept_cell";
-import { StoryWordRange } from "../../../typescript/cells/story_word_range";
-import { AuthorDocDiff } from "../../../typescript/diff";
-import { Document } from "../../../typescript/storydoc";
-import { PassagesSynchronizer } from "../../../typescript/synchronizers/passages_synchronizer";
+import { PlotEdge, PlotNode } from "../../typescript/cells/plot_cell";
+import { SalientConceptReference } from "../../typescript/cells/salient_concept_cell";
+import { StoryWordRange } from "../../typescript/cells/story_word_range";
+import { Document } from "../../typescript/storydoc";
+import { synchronizePassages } from "../../typescript/passages_synchronizer";
 
 const THE_CHAPTER = '<!-- cell: chapter title="One" id="c1" -->\n';
 const THE_NOTE = '<!-- cell: note id="n1" -->\n\n<!--\nNot a story word.\n-->\n';
@@ -27,11 +26,7 @@ function thePlot(nodes: string, edges: string): string {
 function withThePassagesInStep(beforeText: string, afterText: string): Document {
     const before = new Document(beforeText);
     const after = new Document(afterText);
-    const change = AuthorDocDiff.diff(before, after);
-    const passagesMoved = new PassagesSynchronizer().synchronize(
-        before,
-        change,
-    );
+    const passagesMoved = synchronizePassages(before, after);
     return passagesMoved.applyTheDiff(after);
 }
 
@@ -241,12 +236,8 @@ describe("a change that moves no passage", () => {
                 theConcept("2-3"),
             ].join("\n"),
         );
-        const change = AuthorDocDiff.diff(before, after);
 
-        const passagesMoved = new PassagesSynchronizer().synchronize(
-            before,
-            change,
-        );
+        const passagesMoved = synchronizePassages(before, after);
 
         expect(passagesMoved.empty()).toBe(true);
     });
