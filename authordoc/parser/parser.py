@@ -30,7 +30,12 @@ _COMMENT_CLOSE = "-->"
 
 def parse(text: str) -> list[cells.Cell]:
     parsed_cells: list[cells.Cell] = []
-    kind, attrs, body, first, unique_id, folded = cells.MARKDOWN, {}, [], 0, "", False
+    kind = cells.MARKDOWN
+    attrs: dict[str, str] = {}
+    body: list[str] = []
+    first = 0
+    unique_id = ""
+    folded = False
     opened = False
 
     def close() -> None:

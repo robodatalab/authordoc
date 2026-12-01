@@ -73,14 +73,12 @@ const COMMENT_CLOSE = "-->";
 
 export function parse(text: string): Cell[] {
     const cells: Cell[] = [];
-    let [kind, attrs, body, first, uniqueId, folded]: [
-        string,
-        Record<string, string>,
-        string[],
-        number,
-        string,
-        boolean,
-    ] = [MARKDOWN, {}, [], 0, "", false];
+    let kind: string = MARKDOWN;
+    let attrs: Record<string, string> = {};
+    let body: string[] = [];
+    let first = 0;
+    let uniqueId = "";
+    let folded = false;
     let opened = false;
 
     function close(): void {
