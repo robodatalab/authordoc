@@ -3,7 +3,7 @@ import unittest
 from parameterized import parameterized
 
 from authordoc.diff import AuthorDocDiff
-from authordoc.storydoc import Document
+from authordoc.storydoc.storydoc import Document
 
 SHE_SAW = '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n'
 HE_HEARD = '<!-- cell: markdown id="c2" -->\n\nHe heard the bell.\n'

@@ -1,8 +1,8 @@
 import unittest
 
-from authordoc.cells.chapter_cell import ChapterCell
+from authordoc.storydoc.cells.chapter_cell import ChapterCell
 from authordoc.diff import AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged
-from authordoc.storydoc import Document
+from authordoc.storydoc.storydoc import Document
 
 WITH_A_SUGGESTION = (
     '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n\n'

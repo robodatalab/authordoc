@@ -1,5 +1,5 @@
-import type { Cell } from "../cells/cell";
-import type { Document } from "../storydoc";
+import type { Cell } from "../storydoc/cell";
+import type { Document } from "../storydoc/storydoc";
 import { StoryLinesIterator } from "./story_lines_iterator";
 
 export class ChapterLinesIterator implements Iterable<[number, string]> {

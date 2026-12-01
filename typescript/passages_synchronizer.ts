@@ -1,9 +1,11 @@
-import type { Cell } from "./cells/cell";
-import { PlotCell } from "./cells/plot_cell";
-import { SalientConceptCell, SalientConceptReference } from "./cells/salient_concept_cell";
-import { StoryWordRange } from "./cells/story_word_range";
+import type { Cell } from "./storydoc/cell";
+import { PlotCell } from "./storydoc/cells/plot_cell";
+import { SalientConceptCell, SalientConceptReference } from "./storydoc/cells/salient_concept_cell";
+import { StoryWordRange } from "./storydoc/cells/story_word_range";
 import { AuthorDocDiff, CellRemoved, CellTextChanged } from "./diff";
-import { Document } from "./storydoc";
+import { PlotsIterator } from "./iterators/plots_iterator";
+import { SalientConceptsIterator } from "./iterators/salient_concepts_iterator";
+import { Document } from "./storydoc/storydoc";
 
 interface PassageShift {
     cellId: string;
@@ -44,7 +46,9 @@ export function synchronizePassages(oldDocument: Document, newDocument: Document
     }
 
     const updatedCells = new Map<string, Cell>();
-    for (const cell of [...newDocument.salientConcepts(), ...newDocument.plots()]) {
+    const salientConcepts = new SalientConceptsIterator(newDocument);
+    const plots = new PlotsIterator(newDocument);
+    for (const cell of [...salientConcepts, ...plots]) {
         const oldCell = oldDocument.cellWithId(cell.uniqueId);
         const oldPassages = toPassages(oldCell);
         const passages = toPassages(cell);

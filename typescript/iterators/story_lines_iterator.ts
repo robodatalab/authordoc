@@ -1,5 +1,5 @@
 import { splitComments } from "../parser";
-import type { Document } from "../storydoc";
+import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
 
 /**

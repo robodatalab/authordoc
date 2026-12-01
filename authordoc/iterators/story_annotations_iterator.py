@@ -3,9 +3,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.iterators import story_words_iterator
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 from authordoc.visitors import annotated_passages_of
 
 

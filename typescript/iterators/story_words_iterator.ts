@@ -1,5 +1,5 @@
-import { StoryWordRange } from "../cells/story_word_range";
-import type { Document } from "../storydoc";
+import { StoryWordRange } from "../storydoc/cells/story_word_range";
+import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
 import { TextWordsIterator } from "./text_words_iterator";
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from authordoc import cells
+from authordoc.storydoc import cell_visitor
+from authordoc.storydoc import cells
 
 # What an attribute says when the answer to it is no.
 NO = "no"
@@ -66,7 +67,7 @@ def _written_cell_ids(cell_ids: list[str]) -> str:
     return written
 
 
-class MarkerAttributes(cells.CellVisitor[dict[str, str]]):
+class MarkerAttributes(cell_visitor.CellVisitor[dict[str, str]]):
     def visit_markdown(self, cell: cells.MarkdownCell) -> dict[str, str]:
         return {}
 

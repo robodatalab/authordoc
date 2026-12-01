@@ -3,12 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeVar
 
-import authordoc.suggestion
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.diff import author_doc_change
 from authordoc.diff import author_doc_change_visitor
 from authordoc.diff.changes import cell_added
+from authordoc.storydoc import cell
+from authordoc.storydoc import storydoc
+from authordoc.storydoc import suggestion
 
 
 _Result = TypeVar("_Result")
@@ -17,8 +17,8 @@ _Result = TypeVar("_Result")
 @dataclass(frozen=True)
 class CellRemoved(author_doc_change.AuthorDocChange):
     cell_index: int
-    cell: cells.Cell
-    suggestion: authordoc.suggestion.Suggestion | None = None
+    cell: cell.Cell
+    suggestion: suggestion.Suggestion | None = None
 
     def accept(self, visitor: author_doc_change_visitor.AuthorDocChangeVisitor[_Result]) -> _Result:
         return visitor.visit_cell_removed(self)
@@ -32,7 +32,7 @@ class CellRemoved(author_doc_change.AuthorDocChange):
         cells_above = cells_before[: self.cell_index]
         cells_below = cells_before[self.cell_index + 1 :]
         cells_after = [*cells_above, *cells_below]
-        cell_ids_kept = {cell.unique_id for cell in cells_after}
+        cell_ids_kept = {c.unique_id for c in cells_after}
         suggestions_of_the_cells_kept = [
             suggestion for suggestion in doc.suggestions if suggestion.cell_id in cell_ids_kept
         ]

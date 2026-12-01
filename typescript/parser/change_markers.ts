@@ -1,7 +1,7 @@
-import type { Cell } from "../cells/cell";
-import { MARKDOWN } from "../cells/markdown_cell";
+import type { Cell } from "../storydoc/cell";
+import { MARKDOWN } from "../storydoc/cells/markdown_cell";
 import { cellFromMarker } from "./parser";
-import { ChangeMarker } from "../suggestion";
+import { ChangeMarker } from "../storydoc/suggestion";
 import { FOLDED, MarkerAttributes, TRUE } from "../visitors/marker_attributes";
 import type { AuthorDocChange } from "../diff/author_doc_change";
 import type { AuthorDocChangeVisitor } from "../diff/author_doc_change_visitor";

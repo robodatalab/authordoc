@@ -1,22 +1,22 @@
-import type { AboutCell } from "../cells/about_cell";
-import type { BlurbCell } from "../cells/blurb_cell";
-import type { CellVisitor } from "../cells/cell_visitor";
-import type { ChapterCell } from "../cells/chapter_cell";
-import type { CharacterCell } from "../cells/character_cell";
-import type { DisclaimerCell } from "../cells/disclaimer_cell";
-import type { DividerCell } from "../cells/divider_cell";
-import type { ImageCell } from "../cells/image_cell";
-import type { MarkdownCell } from "../cells/markdown_cell";
-import type { NoteCell } from "../cells/note_cell";
-import type { PartCell } from "../cells/part_cell";
-import type { PlaceCell } from "../cells/place_cell";
-import type { PlotCell } from "../cells/plot_cell";
-import type { RecapCell } from "../cells/recap_cell";
-import type { SalientConceptCell } from "../cells/salient_concept_cell";
-import type { StoryWordRange } from "../cells/story_word_range";
-import type { TableOfContentsCell } from "../cells/table_of_contents_cell";
-import type { TitlePageCell } from "../cells/title_page_cell";
-import type { UnknownCell } from "../cells/unknown_cell";
+import type { AboutCell } from "../storydoc/cells/about_cell";
+import type { BlurbCell } from "../storydoc/cells/blurb_cell";
+import type { CellVisitor } from "../storydoc/cell_visitor";
+import type { ChapterCell } from "../storydoc/cells/chapter_cell";
+import type { CharacterCell } from "../storydoc/cells/character_cell";
+import type { DisclaimerCell } from "../storydoc/cells/disclaimer_cell";
+import type { DividerCell } from "../storydoc/cells/divider_cell";
+import type { ImageCell } from "../storydoc/cells/image_cell";
+import type { MarkdownCell } from "../storydoc/cells/markdown_cell";
+import type { NoteCell } from "../storydoc/cells/note_cell";
+import type { PartCell } from "../storydoc/cells/part_cell";
+import type { PlaceCell } from "../storydoc/cells/place_cell";
+import type { PlotCell } from "../storydoc/cells/plot_cell";
+import type { RecapCell } from "../storydoc/cells/recap_cell";
+import type { SalientConceptCell } from "../storydoc/cells/salient_concept_cell";
+import type { StoryWordRange } from "../storydoc/cells/story_word_range";
+import type { TableOfContentsCell } from "../storydoc/cells/table_of_contents_cell";
+import type { TitlePageCell } from "../storydoc/cells/title_page_cell";
+import type { UnknownCell } from "../storydoc/cells/unknown_cell";
 
 export class AnnotatedPassage {
     constructor(

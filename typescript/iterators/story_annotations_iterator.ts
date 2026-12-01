@@ -1,5 +1,5 @@
-import { StoryWordRange } from "../cells/story_word_range";
-import type { Document } from "../storydoc";
+import { StoryWordRange } from "../storydoc/cells/story_word_range";
+import type { Document } from "../storydoc/storydoc";
 import { AnnotatedPassagesOf } from "../visitors/annotated_passages_of";
 import { StoryWordsIterator } from "./story_words_iterator";
 

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.iterators import chapter_lines_iterator
+from authordoc.storydoc import cell
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 
 
 class ChaptersIterator:
@@ -16,19 +17,19 @@ class ChaptersIterator:
     def __iter__(self) -> Iterator[tuple[str, chapter_lines_iterator.ChapterLinesIterator]]:
         chapters_found = 0
         title: str | None = None
-        cells_of_the_chapter: list[cells.Cell] = []
-        for cell in self._document.cells:
-            if isinstance(cell, cells.ChapterCell):
+        cells_of_the_chapter: list[cell.Cell] = []
+        for c in self._document.cells:
+            if isinstance(c, cells.ChapterCell):
                 if title is not None:
                     chapter_lines = chapter_lines_iterator.ChapterLinesIterator(
                         self._document, cells_of_the_chapter
                     )
                     yield title, chapter_lines
                 chapters_found += 1
-                title = cell.title or f"Chapter {chapters_found}"
+                title = c.title or f"Chapter {chapters_found}"
                 cells_of_the_chapter = []
             elif title is not None:
-                cells_of_the_chapter.append(cell)
+                cells_of_the_chapter.append(c)
         if title is not None:
             chapter_lines = chapter_lines_iterator.ChapterLinesIterator(
                 self._document, cells_of_the_chapter

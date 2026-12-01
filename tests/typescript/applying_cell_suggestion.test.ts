@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { ChapterCell } from "../../typescript/cells/chapter_cell";
-import { CharacterCell } from "../../typescript/cells/character_cell";
+import { ChapterCell } from "../../typescript/storydoc/cells/chapter_cell";
+import { CharacterCell } from "../../typescript/storydoc/cells/character_cell";
 import { AuthorDocDiff, CellHeaderChanged, CellSuggestionChanged, CellTextChanged } from "../../typescript/diff";
-import { Document } from "../../typescript/storydoc";
+import { Document } from "../../typescript/storydoc/storydoc";
 
 describe("CellSuggestionChanged — a change to the suggestion for a cell", () => {
     it("changes the suggestion for the markdown of a cell", () => {

@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeVar
 
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.diff import author_doc_change
 from authordoc.diff import author_doc_change_visitor
+from authordoc.storydoc import cell
+from authordoc.storydoc import storydoc
 
 
 _Result = TypeVar("_Result")
@@ -54,13 +54,13 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
         return text_ahead + self.text_written + text_behind
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
-        cells_after: list[cells.Cell] = []
-        for cell in doc.cells:
-            if cell.unique_id != self.cell_id:
-                cells_after.append(cell)
+        cells_after: list[cell.Cell] = []
+        for c in doc.cells:
+            if c.unique_id != self.cell_id:
+                cells_after.append(c)
                 continue
-            text_after = self.text_after(cell.source)
-            rewritten = cell.with_source(text_after)
+            text_after = self.text_after(c.source)
+            rewritten = c.with_source(text_after)
             cells_after.append(rewritten)
         applied = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return applied

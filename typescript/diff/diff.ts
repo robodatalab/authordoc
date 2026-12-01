@@ -1,6 +1,6 @@
 import { markerFor } from "../parser";
-import { Document } from "../storydoc";
-import { Suggestion } from "../suggestion";
+import { Document } from "../storydoc/storydoc";
+import { Suggestion } from "../storydoc/suggestion";
 import { MarkerAttributes } from "../visitors/marker_attributes";
 import type { AuthorDocChange } from "./author_doc_change";
 import { ChangeMarkers, changeFromMarker } from "../parser/change_markers";

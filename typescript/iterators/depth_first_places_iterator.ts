@@ -1,5 +1,5 @@
-import type { PlaceCell } from "../cells/place_cell";
-import type { Document } from "../storydoc";
+import type { PlaceCell } from "../storydoc/cells/place_cell";
+import type { Document } from "../storydoc/storydoc";
 
 export class DepthFirstPlacesIterator implements Iterable<PlaceCell> {
     constructor(

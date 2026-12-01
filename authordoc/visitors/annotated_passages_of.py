@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from authordoc import cells
+from authordoc.storydoc import cell_visitor
+from authordoc.storydoc import cells
 
 
 @dataclass(frozen=True)
@@ -11,7 +12,7 @@ class AnnotatedPassages:
     story_word_ranges: list[cells.StoryWordRange]
 
 
-class AnnotatedPassagesOf(cells.CellVisitor["AnnotatedPassages | None"]):
+class AnnotatedPassagesOf(cell_visitor.CellVisitor["AnnotatedPassages | None"]):
     def visit_salient_concept(self, cell: cells.SalientConceptCell) -> AnnotatedPassages:
         story_word_ranges = [
             reference.story_word_range for reference in cell.references

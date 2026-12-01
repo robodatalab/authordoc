@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.iterators import prose_cells_iterator
 from authordoc.iterators import text_words_iterator
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 
 
 @dataclass(frozen=True)

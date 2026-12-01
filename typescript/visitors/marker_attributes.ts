@@ -1,19 +1,19 @@
-import type { AboutCell } from "../cells/about_cell";
-import type { CellVisitor } from "../cells/cell_visitor";
-import type { ChapterCell } from "../cells/chapter_cell";
-import type { CharacterCell } from "../cells/character_cell";
-import type { DisclaimerCell } from "../cells/disclaimer_cell";
-import type { ImageCell } from "../cells/image_cell";
-import type { PartCell } from "../cells/part_cell";
-import type { PlaceCell } from "../cells/place_cell";
-import type { PlotCell, PlotEdge } from "../cells/plot_cell";
-import type { RecapCell } from "../cells/recap_cell";
+import type { AboutCell } from "../storydoc/cells/about_cell";
+import type { CellVisitor } from "../storydoc/cell_visitor";
+import type { ChapterCell } from "../storydoc/cells/chapter_cell";
+import type { CharacterCell } from "../storydoc/cells/character_cell";
+import type { DisclaimerCell } from "../storydoc/cells/disclaimer_cell";
+import type { ImageCell } from "../storydoc/cells/image_cell";
+import type { PartCell } from "../storydoc/cells/part_cell";
+import type { PlaceCell } from "../storydoc/cells/place_cell";
+import type { PlotCell, PlotEdge } from "../storydoc/cells/plot_cell";
+import type { RecapCell } from "../storydoc/cells/recap_cell";
 import type {
     SalientConceptCell,
     SalientConceptReference,
-} from "../cells/salient_concept_cell";
-import type { TitlePageCell } from "../cells/title_page_cell";
-import type { UnknownCell } from "../cells/unknown_cell";
+} from "../storydoc/cells/salient_concept_cell";
+import type { TitlePageCell } from "../storydoc/cells/title_page_cell";
+import type { UnknownCell } from "../storydoc/cells/unknown_cell";
 
 // What an attribute says when the answer to it is no.
 export const NO = "no";

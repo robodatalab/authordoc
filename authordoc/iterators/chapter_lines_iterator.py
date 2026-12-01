@@ -2,21 +2,21 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.iterators import story_lines_iterator
+from authordoc.storydoc import cell
+from authordoc.storydoc import storydoc
 
 
 class ChapterLinesIterator:
-    def __init__(self, document: storydoc.Document, cells: list[cells.Cell]) -> None:
+    def __init__(self, document: storydoc.Document, cells: list[cell.Cell]) -> None:
         self._document = document
         self._cells = cells
 
     def __iter__(self) -> Iterator[tuple[int, str]]:
-        for cell in self._cells:
-            if cell.at is None:
+        for c in self._cells:
+            if c.at is None:
                 continue
-            first, final = cell.at
+            first, final = c.at
             lines_of_the_cell = story_lines_iterator.StoryLinesIterator(self._document, first, final)
             yield from lines_of_the_cell
 

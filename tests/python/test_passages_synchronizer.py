@@ -2,10 +2,12 @@ import unittest
 
 from parameterized import parameterized
 
-from authordoc.cells.plot_cell import PlotEdge, PlotNode
-from authordoc.cells.salient_concept_cell import SalientConceptReference
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.storydoc import Document
+from authordoc.storydoc.cells.plot_cell import PlotEdge, PlotNode
+from authordoc.storydoc.cells.salient_concept_cell import SalientConceptReference
+from authordoc.storydoc.cells.story_word_range import StoryWordRange
+from authordoc.storydoc.storydoc import Document
+from authordoc.iterators.plots_iterator import PlotsIterator
+from authordoc.iterators.salient_concepts_iterator import SalientConceptsIterator
 from authordoc.passages_synchronizer import synchronize_passages
 
 THE_CHAPTER = '<!-- cell: chapter title="One" id="c1" -->\n'
@@ -129,7 +131,7 @@ class SalientConceptPassages(unittest.TestCase):
         passages_moved = synchronize_passages(before, after)
 
         story = passages_moved.apply_the_diff(after)
-        (concept,) = story.salient_concepts()
+        (concept,) = SalientConceptsIterator(story)
         self.assertEqual(concept.references, expected)
 
 
@@ -180,7 +182,7 @@ class PlotNodes(unittest.TestCase):
         passages_moved = synchronize_passages(before, after)
 
         story = passages_moved.apply_the_diff(after)
-        (plot,) = story.plots()
+        (plot,) = PlotsIterator(story)
         self.assertEqual(plot.nodes, expected_nodes)
         self.assertEqual(plot.edges, expected_edges)
 

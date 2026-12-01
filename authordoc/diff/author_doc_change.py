@@ -3,8 +3,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TypeVar
 
-from authordoc import storydoc
 from authordoc.diff import author_doc_change_visitor
+from authordoc.storydoc import storydoc
 
 _Result = TypeVar("_Result")
 

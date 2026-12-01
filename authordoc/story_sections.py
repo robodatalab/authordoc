@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from authordoc import cells
 from authordoc import passages_synchronizer
-from authordoc import storydoc
+from authordoc.storydoc import cell
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 
 
 @dataclass(eq=False)
 class CellsInASection:
-    cell: cells.Cell
+    cell: cell.Cell
     within: list[CellsInASection] = field(default_factory=list)
 
 
@@ -52,24 +53,24 @@ def a_section_of_kind_holds(section_kind: str, kind: str) -> bool:
     return section_kind == cells.CHAPTER and not opens_a_section(kind)
 
 
-def cells_by_section(document_cells: list[cells.Cell]) -> list[CellsInASection]:
+def cells_by_section(document_cells: list[cell.Cell]) -> list[CellsInASection]:
     whole_document: list[CellsInASection] = []
     open_sections: list[CellsInASection] = []
-    for cell in document_cells:
+    for c in document_cells:
         while open_sections and not a_section_of_kind_holds(
-            open_sections[-1].cell.kind, cell.kind
+            open_sections[-1].cell.kind, c.kind
         ):
             open_sections.pop()
-        section = CellsInASection(cell)
+        section = CellsInASection(c)
         holder = open_sections[-1].within if open_sections else whole_document
         holder.append(section)
         open_sections.append(section)
     return whole_document
 
 
-def cells_within_a_section(section: CellsInASection) -> list[cells.Cell]:
+def cells_within_a_section(section: CellsInASection) -> list[cell.Cell]:
     cells_held = [
-        cell for held in section.within for cell in cells_within_a_section(held)
+        c for held in section.within for c in cells_within_a_section(held)
     ]
     return [section.cell, *cells_held]
 
@@ -88,12 +89,12 @@ def where_a_cell_stands(
     return None
 
 
-def _where_the_cell_stands(document: storydoc.Document, cell: cells.Cell) -> int:
+def _where_the_cell_stands(document: storydoc.Document, c: cell.Cell) -> int:
     return next(
         (
             index
             for index, in_the_document in enumerate(document.cells)
-            if in_the_document.unique_id == cell.unique_id
+            if in_the_document.unique_id == c.unique_id
         ),
         -1,
     )

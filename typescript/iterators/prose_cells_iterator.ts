@@ -1,5 +1,5 @@
-import { MarkdownCell } from "../cells/markdown_cell";
-import type { Document } from "../storydoc";
+import { MarkdownCell } from "../storydoc/cells/markdown_cell";
+import type { Document } from "../storydoc/storydoc";
 
 export class ProseCellsIterator implements Iterable<MarkdownCell> {
     constructor(private readonly document: Document) {}

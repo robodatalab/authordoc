@@ -2,23 +2,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { Document } from "../../typescript/storydoc";
-import { MarkdownCell } from "../../typescript/cells/markdown_cell";
+import { Document } from "../../typescript/storydoc/storydoc";
+import { MarkdownCell } from "../../typescript/storydoc/cells/markdown_cell";
 import {
     SalientConceptCell,
     SalientConceptReference,
-} from "../../typescript/cells/salient_concept_cell";
+} from "../../typescript/storydoc/cells/salient_concept_cell";
 import {
     PlotCell,
     PlotEdge,
     PlotNode,
-} from "../../typescript/cells/plot_cell";
-import { StoryWordRange } from "../../typescript/cells/story_word_range";
-import { UnknownCell } from "../../typescript/cells/unknown_cell";
-import type { Cell } from "../../typescript/cells/cell";
-import { ChapterCell } from "../../typescript/cells/chapter_cell";
-import { CharacterCell } from "../../typescript/cells/character_cell";
-import { PlaceCell } from "../../typescript/cells/place_cell";
+} from "../../typescript/storydoc/cells/plot_cell";
+import { StoryWordRange } from "../../typescript/storydoc/cells/story_word_range";
+import { UnknownCell } from "../../typescript/storydoc/cells/unknown_cell";
+import type { Cell } from "../../typescript/storydoc/cell";
+import { ChapterCell } from "../../typescript/storydoc/cells/chapter_cell";
+import { CharacterCell } from "../../typescript/storydoc/cells/character_cell";
+import { PlaceCell } from "../../typescript/storydoc/cells/place_cell";
 import {
     moveTheSectionDown,
     moveTheSectionUp,
@@ -32,6 +32,13 @@ import {
 } from "../../typescript/iterators/story_words_iterator";
 import { BreadthFirstPlacesIterator } from "../../typescript/iterators/breadth_first_places_iterator";
 import { DepthFirstPlacesIterator } from "../../typescript/iterators/depth_first_places_iterator";
+import {
+    PlotsIterator,
+    getPlotOfEdge,
+    getPlotOfNode,
+} from "../../typescript/iterators/plots_iterator";
+import { SalientConceptsIterator } from "../../typescript/iterators/salient_concepts_iterator";
+import { TopLevelPlacesIterator } from "../../typescript/iterators/top_level_places_iterator";
 import { AuthorDocDiff } from "../../typescript/diff";
 import { parse, parseSuggestions } from "../../typescript/parser";
 import { withSynchronizedPassages } from "../../typescript/passages_synchronizer";
@@ -362,7 +369,7 @@ describe("a plot's edges", () => {
         );
         const document = Document.fromCells([theDoor, theBell]);
 
-        const plot = document.getPlotOfEdge(new PlotEdge("x2", "e3", "e4"));
+        const plot = getPlotOfEdge(document, new PlotEdge("x2", "e3", "e4"));
 
         expect(plot.title).toBe("The bell");
     });
@@ -397,7 +404,7 @@ describe("the plot of an event", () => {
     ] as const)("belong to the plot that has them: %s", (_, node, expectedTitle) => {
         const document = writtenDocument();
 
-        const plot = document.getPlotOfNode(node);
+        const plot = getPlotOfNode(document, node);
 
         expect(plot.title).toBe(expectedTitle);
     });
@@ -543,8 +550,8 @@ describe("changing a document", () => {
             const newDocument = document.withCell(cell);
             const changed = withSynchronizedPassages(document, newDocument);
 
-            const [concept] = changed.salientConcepts();
-            const [plot] = changed.plots();
+            const [concept] = new SalientConceptsIterator(changed);
+            const [plot] = new PlotsIterator(changed);
             const [event] = plot.nodes;
             expect(concept.references).toEqual(expectedReferences);
             expect(event.storyWordRange).toEqual(expectedWords);
@@ -675,9 +682,9 @@ describe("Document.withCells", () => {
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
-        const [concept] = changed.salientConcepts();
+        const [concept] = new SalientConceptsIterator(changed);
         const [reference] = concept.references;
-        const [plot] = changed.plots();
+        const [plot] = new PlotsIterator(changed);
         const [event] = plot.nodes;
         expect(storyWords.text(reference.storyWordRange)).toBe("the bell.");
         expect(storyWords.text(event.storyWordRange!)).toBe("He heard the bell.");
@@ -693,8 +700,8 @@ describe("Document.withCells", () => {
         ]);
         const changed = withSynchronizedPassages(document, newDocument);
 
-        const [concept] = changed.salientConcepts();
-        const [plot] = changed.plots();
+        const [concept] = new SalientConceptsIterator(changed);
+        const [plot] = new PlotsIterator(changed);
         const [event] = plot.nodes;
         expect(concept.references).toEqual([]);
         expect(event.storyWordRange).toBeNull();
@@ -713,7 +720,7 @@ describe("Document.withCells", () => {
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
-        const [, door] = changed.salientConcepts();
+        const [, door] = new SalientConceptsIterator(changed);
         const [reference] = door.references;
         expect(storyWords.text(reference.storyWordRange)).toBe("the door.");
     });
@@ -798,9 +805,9 @@ describe("Document.withCells", () => {
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
-        const [concept] = changed.salientConcepts();
+        const [concept] = new SalientConceptsIterator(changed);
         const [reference] = concept.references;
-        const [plot] = changed.plots();
+        const [plot] = new PlotsIterator(changed);
         const [event] = plot.nodes;
         expect(storyWords.text(reference.storyWordRange)).toBe("the bell.");
         expect(storyWords.text(event.storyWordRange!)).toBe("He heard the bell.");
@@ -886,9 +893,9 @@ describe("Document.withCells", () => {
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
-        const [concept] = changed.salientConcepts();
+        const [concept] = new SalientConceptsIterator(changed);
         const [reference] = concept.references;
-        const [plot] = changed.plots();
+        const [plot] = new PlotsIterator(changed);
         const [event] = plot.nodes;
         expect(storyWords.text(reference.storyWordRange)).toBe("the old bell.");
         expect(storyWords.text(event.storyWordRange!)).toBe("He heard the old bell.");
@@ -974,9 +981,9 @@ describe("Document.withCells", () => {
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
-        const [concept] = changed.salientConcepts();
+        const [concept] = new SalientConceptsIterator(changed);
         const [reference] = concept.references;
-        const [plot] = changed.plots();
+        const [plot] = new PlotsIterator(changed);
         const [bell, door] = plot.nodes;
         expect(storyWords.text(reference.storyWordRange)).toBe("the bell.");
         expect(storyWords.text(bell.storyWordRange!)).toBe("He heard the bell.");
@@ -1095,8 +1102,8 @@ describe("changing a section", () => {
 
             const changed = change(document, cellId);
 
-            const [concept] = changed.salientConcepts();
-            const [plot] = changed.plots();
+            const [concept] = new SalientConceptsIterator(changed);
+            const [plot] = new PlotsIterator(changed);
             const [event] = plot.nodes;
             expect(concept.references).toEqual(expectedReferences);
             expect(event.storyWordRange).toEqual(expectedWords);
@@ -1156,18 +1163,18 @@ describe("a plot's concepts", () => {
 
     it("are the salient concepts the plot references, in its order", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
 
         const concepts = plot.concepts(document);
 
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect(concepts).toEqual([promise, motherhood]);
     });
 
     it("leave out a concept the document no longer has", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
-        const [motherhood] = document.salientConcepts();
+        const [plot] = new PlotsIterator(document);
+        const [motherhood] = new SalientConceptsIterator(document);
         const withoutThePromise = Document.fromCells([motherhood, plot]);
 
         const concepts = plot.concepts(withoutThePromise);
@@ -1177,8 +1184,8 @@ describe("a plot's concepts", () => {
 
     it("are the ones given when replaced", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
-        const [motherhood] = document.salientConcepts();
+        const [plot] = new PlotsIterator(document);
+        const [motherhood] = new SalientConceptsIterator(document);
 
         const referencing = plot.withConcepts([motherhood]);
 
@@ -1208,47 +1215,47 @@ describe("a plot's concepts", () => {
 
     it("are kept when the body is rewritten", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
 
         const rewritten = plot.withSource('<ol title="A mother.">\n</ol>');
 
         const concepts = rewritten.concepts(document);
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect(concepts).toEqual([promise, motherhood]);
     });
 
     it("are kept when the plot is retitled", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
 
         const retitled = plot.withTitle("A mother");
 
         const concepts = retitled.concepts(document);
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect([retitled.title, concepts]).toEqual(["A mother", [promise, motherhood]]);
     });
 
     it("are kept when the events change", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
         const nodes = [new PlotNode("e1", null, "1", "h1", [], "Varn calls her daughter.")];
 
         const withTheNodes = plot.withNodes(nodes);
 
         const concepts = withTheNodes.concepts(document);
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect([withTheNodes.nodes, concepts]).toEqual([nodes, [promise, motherhood]]);
     });
 
     it("are kept when the edges change", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
         const edges = [new PlotEdge("x1", "e1", "e2")];
 
         const withTheEdges = plot.withEdges(edges);
 
         const concepts = withTheEdges.concepts(document);
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect([withTheEdges.edges, concepts]).toEqual([edges, [promise, motherhood]]);
     });
 });
@@ -1452,7 +1459,7 @@ describe("a plot's characters", () => {
 
     it("are the characters the plot follows, in its order, leaving out what is no character", () => {
         const document = new Document(THE_STORY);
-        const [plot] = document.plots();
+        const [plot] = new PlotsIterator(document);
 
         const characters = plot.characters(document);
 
@@ -1513,7 +1520,7 @@ describe("a character's concepts", () => {
 
         const concepts = varn.concepts(document);
 
-        const [motherhood, promise] = document.salientConcepts();
+        const [motherhood, promise] = new SalientConceptsIterator(document);
         expect(concepts).toEqual([promise, motherhood]);
     });
 
@@ -1660,7 +1667,8 @@ describe("a document's places", () => {
     ])("are %s", (_, written, expected) => {
         const document = new Document(written.join("\n\n"));
 
-        const places = document.places();
+        const topLevelPlaces = new TopLevelPlacesIterator(document);
+        const places = [...topLevelPlaces];
 
         expect(places.map((place) => place.uniqueId)).toEqual(expected);
     });

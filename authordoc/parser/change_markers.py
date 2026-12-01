@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from authordoc import cells
 from authordoc import diff
-from authordoc import suggestion
 from authordoc.diff import changes
 from authordoc.parser import parser
+from authordoc.storydoc import cell
+from authordoc.storydoc import cells
+from authordoc.storydoc import suggestion
 from authordoc.visitors import marker_attributes
 
 _CELL_ADDED = "added"
@@ -37,11 +38,11 @@ def _attributes_prefixed(prefix: str, attrs: dict[str, str]) -> dict[str, str]:
     return attributes
 
 
-def _cell_of_the_change(kind: str, header: dict[str, str], source: str, cell_id: str) -> cells.Cell:
+def _cell_of_the_change(kind: str, header: dict[str, str], source: str, cell_id: str) -> cell.Cell:
     attrs = dict(header)
     folded = attrs.pop(marker_attributes.FOLDED, "") == marker_attributes.TRUE
-    cell = parser.cell_from_marker(kind, attrs, source, folded, None, cell_id)
-    return cell
+    c = parser.cell_from_marker(kind, attrs, source, folded, None, cell_id)
+    return c
 
 
 def change_from_marker(change_marker: suggestion.ChangeMarker, cell_id: str) -> diff.AuthorDocChange:
@@ -53,12 +54,12 @@ def change_from_marker(change_marker: suggestion.ChangeMarker, cell_id: str) -> 
     header_after = _attributes_prefixed(_AFTER, attrs)
     if change == _CELL_ADDED:
         cell_index = int(attrs[_AT])
-        cell = _cell_of_the_change(kind, header_after, text, cell_id)
-        return changes.CellAdded(cell_index, cell)
+        c = _cell_of_the_change(kind, header_after, text, cell_id)
+        return changes.CellAdded(cell_index, c)
     if change == _CELL_REMOVED:
         cell_index = int(attrs[_AT])
-        cell = _cell_of_the_change(kind, header_before, text, cell_id)
-        return changes.CellRemoved(cell_index, cell)
+        c = _cell_of_the_change(kind, header_before, text, cell_id)
+        return changes.CellRemoved(cell_index, c)
     if change == _CELLS_MOVED:
         cell_ids_before = attrs.get(_CELL_IDS_BEFORE, "").split(_CELL_IDS_SEPARATOR)
         cell_ids_after = attrs.get(_CELL_IDS_AFTER, "").split(_CELL_IDS_SEPARATOR)
@@ -125,8 +126,8 @@ class ChangeMarkers(diff.AuthorDocChangeVisitor[suggestion.ChangeMarker]):
         message = f"A suggestion cannot carry a change to the suggestion for cell {cell_suggestion_changed.cell_id}"
         raise ValueError(message)
 
-    def _header_of(self, cell: cells.Cell) -> dict[str, str]:
-        attributes_of_the_kind = cell.accept(self._marker_attributes)
-        folded = {marker_attributes.FOLDED: marker_attributes.TRUE} if cell.folded else {}
+    def _header_of(self, c: cell.Cell) -> dict[str, str]:
+        attributes_of_the_kind = c.accept(self._marker_attributes)
+        folded = {marker_attributes.FOLDED: marker_attributes.TRUE} if c.folded else {}
         header = {**attributes_of_the_kind, **folded}
         return header

@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from authordoc import parser
-from authordoc import storydoc
 from authordoc.iterators import prose_cells_iterator
+from authordoc.storydoc import storydoc
 
 
 class StoryLinesIterator:

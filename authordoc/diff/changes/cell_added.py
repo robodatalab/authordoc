@@ -3,12 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeVar
 
-import authordoc.suggestion
-from authordoc import cells
-from authordoc import storydoc
 from authordoc.diff import author_doc_change
 from authordoc.diff import author_doc_change_visitor
 from authordoc.diff.changes import cell_removed
+from authordoc.storydoc import cell
+from authordoc.storydoc import storydoc
+from authordoc.storydoc import suggestion
 
 
 _Result = TypeVar("_Result")
@@ -17,8 +17,8 @@ _Result = TypeVar("_Result")
 @dataclass(frozen=True)
 class CellAdded(author_doc_change.AuthorDocChange):
     cell_index: int
-    cell: cells.Cell
-    suggestion: authordoc.suggestion.Suggestion | None = None
+    cell: cell.Cell
+    suggestion: suggestion.Suggestion | None = None
 
     def accept(self, visitor: author_doc_change_visitor.AuthorDocChangeVisitor[_Result]) -> _Result:
         return visitor.visit_cell_added(self)

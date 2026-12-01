@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from authordoc import cells
 from authordoc import diff
-from authordoc import storydoc
+from authordoc.iterators import plots_iterator
+from authordoc.iterators import salient_concepts_iterator
+from authordoc.storydoc import cell
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 
 
 @dataclass
@@ -44,11 +47,13 @@ def synchronize_passages(old_document: storydoc.Document, new_document: storydoc
         if isinstance(change, diff.CellRemoved):
             removed_cell_ids.add(change.cell.unique_id)
 
-    updated_cells: dict[str, cells.Cell] = {}
-    for cell in [*new_document.salient_concepts(), *new_document.plots()]:
-        old_cell = old_document.cell_with_id(cell.unique_id)
+    updated_cells: dict[str, cell.Cell] = {}
+    salient_concepts = salient_concepts_iterator.SalientConceptsIterator(new_document)
+    plots = plots_iterator.PlotsIterator(new_document)
+    for c in [*salient_concepts, *plots]:
+        old_cell = old_document.cell_with_id(c.unique_id)
         old_passages = _to_passages(old_cell)
-        passages = _to_passages(cell)
+        passages = _to_passages(c)
         deleted_passage_ids: list[str] = []
 
         for passage_id, passage in passages.items():
@@ -58,10 +63,10 @@ def synchronize_passages(old_document: storydoc.Document, new_document: storydoc
             updated_passage = _update_passage_location(passage, passage_shifts)
             if _was_passage_deleted(updated_passage, removed_cell_ids):
                 deleted_passage_ids.append(passage_id)
-        updated_cell = _from_passages(cell, passages, deleted_passage_ids)
-        updated_cells[cell.unique_id] = updated_cell
+        updated_cell = _from_passages(c, passages, deleted_passage_ids)
+        updated_cells[c.unique_id] = updated_cell
 
-    cells_of_updated_document = [updated_cells.get(cell.unique_id, cell) for cell in new_document.cells]
+    cells_of_updated_document = [updated_cells.get(c.unique_id, c) for c in new_document.cells]
     updated_document = storydoc.Document.from_cells(cells_of_updated_document, new_document.path, new_document.suggestions)
     passages_moved_diff = diff.AuthorDocDiff.diff(new_document, updated_document)
     return passages_moved_diff
@@ -93,12 +98,12 @@ def _update_passage_location(passage: _Passage, passage_shifts: list[_PassageShi
     return passage
 
 
-def _to_passages(cell: cells.Cell | None) -> dict[str, _Passage]:
+def _to_passages(c: cell.Cell | None) -> dict[str, _Passage]:
     ranges: dict[str, cells.StoryWordRange] = {}
-    if isinstance(cell, cells.SalientConceptCell):
-        ranges = {reference.reference_id: reference.story_word_range for reference in cell.references}
-    if isinstance(cell, cells.PlotCell):
-        ranges = {node.node_id: node.story_word_range for node in cell.nodes if node.story_word_range is not None}
+    if isinstance(c, cells.SalientConceptCell):
+        ranges = {reference.reference_id: reference.story_word_range for reference in c.references}
+    if isinstance(c, cells.PlotCell):
+        ranges = {node.node_id: node.story_word_range for node in c.nodes if node.story_word_range is not None}
     passages: dict[str, _Passage] = {}
     for passage_id, story_word_range in ranges.items():
         passage = _Passage(story_word_range.cell_id, story_word_range.start, story_word_range.end)
@@ -106,25 +111,25 @@ def _to_passages(cell: cells.Cell | None) -> dict[str, _Passage]:
     return passages
 
 
-def _from_passages(cell: cells.Cell, passages: dict[str, _Passage], deleted_passage_ids: list[str]) -> cells.Cell:
+def _from_passages(c: cell.Cell, passages: dict[str, _Passage], deleted_passage_ids: list[str]) -> cell.Cell:
     ranges: dict[str, cells.StoryWordRange] = {}
     for passage_id, passage in passages.items():
         if passage_id not in deleted_passage_ids:
             story_word_range = cells.StoryWordRange(passage.cell_id, passage.start, passage.end)
             ranges[passage_id] = story_word_range
-    if isinstance(cell, cells.SalientConceptCell):
+    if isinstance(c, cells.SalientConceptCell):
         references = [
             cells.SalientConceptReference(reference_id, story_word_range)
             for reference_id, story_word_range in ranges.items()
         ]
-        concept = replace(cell, references=references)
+        concept = replace(c, references=references)
         return concept
-    if isinstance(cell, cells.PlotCell):
+    if isinstance(c, cells.PlotCell):
         nodes: list[cells.PlotNode] = []
-        for node in cell.nodes:
+        for node in c.nodes:
             range_of_node = ranges.get(node.node_id)
             node_with_range = node.with_story_word_range(range_of_node)
             nodes.append(node_with_range)
-        plot = cell.with_nodes(nodes)
+        plot = c.with_nodes(nodes)
         return plot
-    return cell
+    return c

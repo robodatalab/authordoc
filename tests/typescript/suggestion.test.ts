@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ChapterCell } from "../../typescript/cells/chapter_cell";
+import { ChapterCell } from "../../typescript/storydoc/cells/chapter_cell";
 import { AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged } from "../../typescript/diff";
-import { Document } from "../../typescript/storydoc";
+import { Document } from "../../typescript/storydoc/storydoc";
 
 const WITH_A_SUGGESTION =
     '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n\n' +

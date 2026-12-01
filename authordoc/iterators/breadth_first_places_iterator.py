@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Iterator
 
-from authordoc import cells
-from authordoc import storydoc
+from authordoc.storydoc import cells
+from authordoc.storydoc import storydoc
 
 
 class BreadthFirstPlacesIterator:

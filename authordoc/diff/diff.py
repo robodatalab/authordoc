@@ -4,11 +4,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from authordoc import parser
-from authordoc import storydoc
-from authordoc import suggestion
 from authordoc.diff import author_doc_change
 from authordoc.diff import changes
 from authordoc.parser import change_markers
+from authordoc.storydoc import storydoc
+from authordoc.storydoc import suggestion
 from authordoc.visitors import marker_attributes
 
 

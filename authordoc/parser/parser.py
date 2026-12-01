@@ -4,9 +4,10 @@ import re
 from collections.abc import Sequence
 from uuid import uuid4
 
-from authordoc import cells
-from authordoc import suggestion 
 from authordoc.parser import written_attributes
+from authordoc.storydoc import cell
+from authordoc.storydoc import cells
+from authordoc.storydoc import suggestion
 from authordoc.visitors import marker_attributes
 
 _UNIQUE_ID = "id"
@@ -28,8 +29,8 @@ _COMMENT_OPEN = "<!--"
 _COMMENT_CLOSE = "-->"
 
 
-def parse(text: str) -> list[cells.Cell]:
-    parsed_cells: list[cells.Cell] = []
+def parse(text: str) -> list[cell.Cell]:
+    parsed_cells: list[cell.Cell] = []
     kind = cells.MARKDOWN
     attrs: dict[str, str] = {}
     body: list[str] = []
@@ -47,8 +48,8 @@ def parse(text: str) -> list[cells.Cell]:
         # to no cell and is dropped — as the editor's reader drops it.
         if opened:
             at = (first + written[0], first + written[-1]) if written else None
-            cell = cell_from_marker(kind, dict(attrs), source, folded, at, unique_id)
-            parsed_cells.append(cell)
+            c = cell_from_marker(kind, dict(attrs), source, folded, at, unique_id)
+            parsed_cells.append(c)
 
     # Split on "\n" alone, as the editor's reader does: a form feed or a
     # U+2028 is a character the author wrote, not a line the document has.
@@ -109,22 +110,22 @@ def parse_suggestions(text: str) -> list[suggestion.Suggestion]:
     return suggestions
 
 
-def serialize(document_cells: Sequence[cells.Cell], suggestions: Sequence[suggestion.Suggestion]) -> str:
+def serialize(document_cells: Sequence[cell.Cell], suggestions: Sequence[suggestion.Suggestion]) -> str:
     marker_attributes_of = marker_attributes.MarkerAttributes()
     out: list[str] = []
-    for cell in document_cells:
-        marker = marker_for(cell, marker_attributes_of)
+    for c in document_cells:
+        marker = marker_for(c, marker_attributes_of)
         out.append(marker)
         out.append("")
-        if cell.source:
-            out.append(cell.source)
+        if c.source:
+            out.append(c.source)
             out.append("")
-        suggestion_of_the_cell = next((held for held in suggestions if held.cell_id == cell.unique_id), None)
+        suggestion_of_the_cell = next((held for held in suggestions if held.cell_id == c.unique_id), None)
         if suggestion_of_the_cell is not None:
             suggestion_lines = suggestion_of_the_cell.lines()
             out.extend(suggestion_lines)
             out.append("")
-    cell_ids = [cell.unique_id for cell in document_cells]
+    cell_ids = [c.unique_id for c in document_cells]
     suggestions_for_no_cell = [held for held in suggestions if held.cell_id not in cell_ids]
     for suggestion_for_no_cell in suggestions_for_no_cell:
         suggestion_lines = suggestion_for_no_cell.lines()
@@ -134,7 +135,7 @@ def serialize(document_cells: Sequence[cells.Cell], suggestions: Sequence[sugges
     return serialized
 
 
-def cell_of_kind(kind: str) -> cells.Cell:
+def cell_of_kind(kind: str) -> cell.Cell:
     unique_id = str(uuid4())
     return cell_from_marker(kind, {}, "", False, None, unique_id)
 
@@ -194,7 +195,7 @@ def cell_from_marker(
     folded: bool,
     at: tuple[int, int] | None,
     unique_id: str,
-) -> cells.Cell:
+) -> cell.Cell:
     if kind == cells.MARKDOWN:
         return cells.MarkdownCell(source, folded, at, unique_id)
     if kind == cells.CHAPTER:
@@ -332,13 +333,13 @@ def split_comments(lines: list[str], line_indices: list[int]) -> list[tuple[int,
     return ranges
 
 
-def marker_for(cell: cells.Cell, marker_attributes_of: marker_attributes.MarkerAttributes) -> str:
-    attributes_of_the_kind = cell.accept(marker_attributes_of)
-    folded = {FOLDED: _TRUE} if cell.folded else {}
-    written_attrs = {_UNIQUE_ID: cell.unique_id, **attributes_of_the_kind, **folded}
+def marker_for(c: cell.Cell, marker_attributes_of: marker_attributes.MarkerAttributes) -> str:
+    attributes_of_the_kind = c.accept(marker_attributes_of)
+    folded = {FOLDED: _TRUE} if c.folded else {}
+    written_attrs = {_UNIQUE_ID: c.unique_id, **attributes_of_the_kind, **folded}
     said = "".join(
         f' {name}="{written_attributes.written_attribute_value(value)}"'
         for name, value in written_attrs.items()
     )
-    return f"<!-- cell: {cell.kind}{said} -->"
+    return f"<!-- cell: {c.kind}{said} -->"
 

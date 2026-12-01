@@ -8,7 +8,7 @@ from uuid import UUID
 
 from parameterized import parameterized
 
-from authordoc import storydoc
+from authordoc.storydoc import storydoc
 from authordoc.diff import AuthorDocDiff
 from authordoc.parser import parse, parse_suggestions
 from authordoc.passages_synchronizer import with_synchronized_passages
@@ -16,35 +16,38 @@ from authordoc.iterators.chapters_iterator import ChaptersIterator
 from authordoc.iterators.breadth_first_places_iterator import BreadthFirstPlacesIterator
 from authordoc.iterators.depth_first_places_iterator import DepthFirstPlacesIterator
 from authordoc.iterators.prose_cells_iterator import ProseCellsIterator
+from authordoc.iterators.plots_iterator import PlotsIterator, get_plot_of_edge, get_plot_of_node
+from authordoc.iterators.salient_concepts_iterator import SalientConceptsIterator
+from authordoc.iterators.top_level_places_iterator import TopLevelPlacesIterator
 from authordoc.iterators.story_lines_iterator import StoryLinesIterator
 from authordoc.iterators.story_words_iterator import StoryWordsIterator
-from authordoc.storydoc import Document
+from authordoc.storydoc.storydoc import Document
 from authordoc.story_sections import (
     move_the_section_down,
     move_the_section_up,
     remove_the_section,
     stands_outside_the_story,
 )
-from authordoc.cells.blurb_cell import BlurbCell
-from authordoc.cells.cell import Cell
-from authordoc.cells.chapter_cell import ChapterCell
-from authordoc.cells.character_cell import CharacterCell
-from authordoc.cells.divider_cell import DIVIDER, DividerCell
-from authordoc.cells.image_cell import ImageCell
-from authordoc.cells.markdown_cell import MarkdownCell
-from authordoc.cells.note_cell import NoteCell
-from authordoc.cells.part_cell import PartCell
-from authordoc.cells.place_cell import PlaceCell
-from authordoc.cells.plot_cell import PlotCell, PlotEdge, PlotNode
-from authordoc.cells.recap_cell import RecapCell
-from authordoc.cells.salient_concept_cell import (
+from authordoc.storydoc.cells.blurb_cell import BlurbCell
+from authordoc.storydoc.cell import Cell
+from authordoc.storydoc.cells.chapter_cell import ChapterCell
+from authordoc.storydoc.cells.character_cell import CharacterCell
+from authordoc.storydoc.cells.divider_cell import DIVIDER, DividerCell
+from authordoc.storydoc.cells.image_cell import ImageCell
+from authordoc.storydoc.cells.markdown_cell import MarkdownCell
+from authordoc.storydoc.cells.note_cell import NoteCell
+from authordoc.storydoc.cells.part_cell import PartCell
+from authordoc.storydoc.cells.place_cell import PlaceCell
+from authordoc.storydoc.cells.plot_cell import PlotCell, PlotEdge, PlotNode
+from authordoc.storydoc.cells.recap_cell import RecapCell
+from authordoc.storydoc.cells.salient_concept_cell import (
     SalientConceptCell,
     SalientConceptReference,
 )
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.cells.table_of_contents_cell import TableOfContentsCell
-from authordoc.cells.title_page_cell import TitlePageCell
-from authordoc.cells.unknown_cell import UnknownCell
+from authordoc.storydoc.cells.story_word_range import StoryWordRange
+from authordoc.storydoc.cells.table_of_contents_cell import TableOfContentsCell
+from authordoc.storydoc.cells.title_page_cell import TitlePageCell
+from authordoc.storydoc.cells.unknown_cell import UnknownCell
 
 CORPUS = json.loads(
     (Path(__file__).parents[1] / "storydoc_corpus.json").read_text(encoding="utf-8")
@@ -284,8 +287,8 @@ class ChangingADocument(unittest.TestCase):
         new_document = self.document.with_cell(cell)
         changed = with_synchronized_passages(self.document, new_document)
 
-        (concept,) = changed.salient_concepts()
-        (plot,) = changed.plots()
+        (concept,) = SalientConceptsIterator(changed)
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(concept.references, expected_references)
         self.assertEqual(event.story_word_range, expected_words)
@@ -401,9 +404,9 @@ class DocumentWithCells(unittest.TestCase):
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
-        (concept,) = changed.salient_concepts()
+        (concept,) = SalientConceptsIterator(changed)
         (reference,) = concept.references
-        (plot,) = changed.plots()
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the bell.")
         self.assertEqual(story_words.text(event.story_word_range), "He heard the bell.")
@@ -418,8 +421,8 @@ class DocumentWithCells(unittest.TestCase):
         )
         changed = with_synchronized_passages(self.document, new_document)
 
-        (concept,) = changed.salient_concepts()
-        (plot,) = changed.plots()
+        (concept,) = SalientConceptsIterator(changed)
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(concept.references, ())
         self.assertIsNone(event.story_word_range)
@@ -437,7 +440,7 @@ class DocumentWithCells(unittest.TestCase):
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
-        (_, door) = changed.salient_concepts()
+        (_, door) = SalientConceptsIterator(changed)
         (reference,) = door.references
         self.assertEqual(story_words.text(reference.story_word_range), "the door.")
 
@@ -522,9 +525,9 @@ class DocumentWithCells(unittest.TestCase):
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
-        (concept,) = changed.salient_concepts()
+        (concept,) = SalientConceptsIterator(changed)
         (reference,) = concept.references
-        (plot,) = changed.plots()
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the bell.")
         self.assertEqual(story_words.text(event.story_word_range), "He heard the bell.")
@@ -610,9 +613,9 @@ class DocumentWithCells(unittest.TestCase):
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
-        (concept,) = changed.salient_concepts()
+        (concept,) = SalientConceptsIterator(changed)
         (reference,) = concept.references
-        (plot,) = changed.plots()
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the old bell.")
         self.assertEqual(story_words.text(event.story_word_range), "He heard the old bell.")
@@ -698,9 +701,9 @@ class DocumentWithCells(unittest.TestCase):
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
-        (concept,) = changed.salient_concepts()
+        (concept,) = SalientConceptsIterator(changed)
         (reference,) = concept.references
-        (plot,) = changed.plots()
+        (plot,) = PlotsIterator(changed)
         (bell, door) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the bell.")
         self.assertEqual(story_words.text(bell.story_word_range), "He heard the bell.")
@@ -815,8 +818,8 @@ class ChangingASection(unittest.TestCase):
     ) -> None:
         changed = change(self.document, cell_id)
 
-        (concept,) = changed.salient_concepts()
-        (plot,) = changed.plots()
+        (concept,) = SalientConceptsIterator(changed)
+        (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(concept.references, expected_references)
         self.assertEqual(event.story_word_range, expected_words)
@@ -1102,7 +1105,9 @@ class SalientConcepts(unittest.TestCase):
     ) -> None:
         document = Document(text)
 
-        salient_concepts = document.salient_concepts()
+        salient_concepts_iterator = SalientConceptsIterator(document)
+
+        salient_concepts = list(salient_concepts_iterator)
 
         self.assertEqual(salient_concepts, expected)
 
@@ -1116,7 +1121,9 @@ class SalientConcepts(unittest.TestCase):
             '<!-- cell: salient-concept id="k1" title="Door" words="m1:8-17" -->\n'
         )
 
-        salient_concepts = document.salient_concepts()
+        salient_concepts_iterator = SalientConceptsIterator(document)
+
+        salient_concepts = list(salient_concepts_iterator)
 
         self.assertEqual(
             salient_concepts,
@@ -1215,7 +1222,9 @@ class Plots(unittest.TestCase):
     ) -> None:
         document = Document(text)
 
-        plots = document.plots()
+        plots_iterator = PlotsIterator(document)
+
+        plots = list(plots_iterator)
 
         self.assertEqual(plots, expected)
 
@@ -1233,7 +1242,8 @@ class PlotEvents(unittest.TestCase):
     )
 
     def test_are_read_with_their_timestamp_place_characters_words_and_summary(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
 
         self.assertEqual(
             plot,
@@ -1292,7 +1302,8 @@ class PlotEvents(unittest.TestCase):
         )
 
     def test_are_kept_when_the_overview_is_rewritten(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
 
         redescribed = plot.with_overview("How a mother bought her daughter time.")
 
@@ -1300,7 +1311,8 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(redescribed.nodes, plot.nodes)
 
     def test_are_read_again_from_the_body_when_the_body_is_rewritten(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
 
         rewritten = plot.with_source(
             '<ol title="A mother.">\n'
@@ -1315,20 +1327,23 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(rewritten.edges, plot.edges)
 
     def test_are_found_by_their_id(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
 
         found = plot.get_node_by_id("e2")
 
         self.assertEqual(found, plot.nodes[1])
 
     def test_an_id_no_event_has_is_not_found(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
 
         with self.assertRaises(KeyError):
             plot.get_node_by_id("e3")
 
     def test_take_a_new_moment_place_characters_summary_and_words_one_at_a_time(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
         timed = event.with_timestamp("2.1")
@@ -1341,7 +1356,8 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(event.summary, "Captain Varn watches the news with her daughter.")
 
     def test_happen_in_no_place_once_given_none(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
         nowhere = event.with_place(None)
@@ -1400,7 +1416,8 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(characters, expected)
 
     def test_one_is_put_in_place_of_the_event_of_its_id(self) -> None:
-        (plot,) = Document(self.THE_PLOT).plots()
+        document = Document(self.THE_PLOT)
+        (plot,) = PlotsIterator(document)
         first, second = plot.nodes
         retold = second.with_summary("Varn takes command of the corvette.")
 
@@ -1433,7 +1450,7 @@ class PlotEdges(unittest.TestCase):
         )
         document = Document.from_cells([the_door, the_bell])
 
-        plot = document.get_plot_of_edge(PlotEdge("x2", "e3", "e4"))
+        plot = get_plot_of_edge(document, PlotEdge("x2", "e3", "e4"))
 
         self.assertEqual(plot.title, "The bell")
 
@@ -1467,7 +1484,7 @@ class PlotNodes(unittest.TestCase):
         ]
     )
     def test_belong_to_the_plot_that_has_them(self, _, node: PlotNode, expected_title: str) -> None:
-        plot = self.document.get_plot_of_node(node)
+        plot = get_plot_of_node(self.document, node)
 
         self.assertEqual(plot.title, expected_title)
 
@@ -1538,17 +1555,17 @@ class PlotConcepts(unittest.TestCase):
 
     def test_are_the_salient_concepts_the_plot_references_in_its_order(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
 
         concepts = plot.concepts(document)
 
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual(concepts, [promise, motherhood])
 
     def test_leave_out_a_concept_the_document_no_longer_has(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
-        motherhood, _ = document.salient_concepts()
+        (plot,) = PlotsIterator(document)
+        motherhood, _ = SalientConceptsIterator(document)
         without_the_promise = Document.from_cells([motherhood, plot])
 
         concepts = plot.concepts(without_the_promise)
@@ -1557,8 +1574,8 @@ class PlotConcepts(unittest.TestCase):
 
     def test_are_the_ones_given_when_replaced(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
-        motherhood, _ = document.salient_concepts()
+        (plot,) = PlotsIterator(document)
+        motherhood, _ = SalientConceptsIterator(document)
 
         referencing = plot.with_concepts([motherhood])
 
@@ -1584,44 +1601,44 @@ class PlotConcepts(unittest.TestCase):
 
     def test_are_kept_when_the_body_is_rewritten(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
 
         rewritten = plot.with_source('<ol title="A mother.">\n</ol>')
 
         concepts = rewritten.concepts(document)
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual(concepts, [promise, motherhood])
 
     def test_are_kept_when_the_plot_is_retitled(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
 
         retitled = plot.with_title("A mother")
 
         concepts = retitled.concepts(document)
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual((retitled.title, concepts), ("A mother", [promise, motherhood]))
 
     def test_are_kept_when_the_events_change(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
         nodes = (PlotNode("e1", None, "1", "h1", [], "Varn calls her daughter."),)
 
         with_the_nodes = plot.with_nodes(nodes)
 
         concepts = with_the_nodes.concepts(document)
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual((with_the_nodes.nodes, concepts), (nodes, [promise, motherhood]))
 
     def test_are_kept_when_the_edges_change(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
         edges = (PlotEdge("x1", "e1", "e2"),)
 
         with_the_edges = plot.with_edges(edges)
 
         concepts = with_the_edges.concepts(document)
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual((with_the_edges.edges, concepts), (edges, [promise, motherhood]))
 
 
@@ -1775,7 +1792,7 @@ class PlotCharacters(unittest.TestCase):
 
     def test_are_the_characters_the_plot_follows_in_its_order_leaving_out_what_is_no_character(self) -> None:
         document = Document(self.THE_STORY)
-        (plot,) = document.plots()
+        (plot,) = PlotsIterator(document)
 
         characters = plot.characters(document)
 
@@ -1832,7 +1849,7 @@ class CharacterConcepts(unittest.TestCase):
 
         concepts = varn.concepts(document)
 
-        motherhood, promise = document.salient_concepts()
+        motherhood, promise = SalientConceptsIterator(document)
         self.assertEqual(concepts, [promise, motherhood])
 
     @parameterized.expand(
@@ -1983,7 +2000,7 @@ class DocumentPlaces(unittest.TestCase):
     def test_are(self, _, written: str, expected: list[str]) -> None:
         document = Document(written)
 
-        places = document.places()
+        places = TopLevelPlacesIterator(document)
 
         self.assertEqual([place.unique_id for place in places], expected)
 

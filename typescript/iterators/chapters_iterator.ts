@@ -1,6 +1,6 @@
-import type { Cell } from "../cells/cell";
-import { ChapterCell } from "../cells/chapter_cell";
-import type { Document } from "../storydoc";
+import type { Cell } from "../storydoc/cell";
+import { ChapterCell } from "../storydoc/cells/chapter_cell";
+import type { Document } from "../storydoc/storydoc";
 import { ChapterLinesIterator } from "./chapter_lines_iterator";
 
 /** The raw contents of chapters - stripped of comments and any other information */

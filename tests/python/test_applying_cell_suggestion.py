@@ -1,9 +1,9 @@
 import unittest
 
-from authordoc.cells.chapter_cell import ChapterCell
-from authordoc.cells.character_cell import CharacterCell
+from authordoc.storydoc.cells.chapter_cell import ChapterCell
+from authordoc.storydoc.cells.character_cell import CharacterCell
 from authordoc.diff import AuthorDocDiff, CellHeaderChanged, CellSuggestionChanged, CellTextChanged
-from authordoc.storydoc import Document
+from authordoc.storydoc.storydoc import Document
 
 
 class CellSuggestionChangedInADocument(unittest.TestCase):

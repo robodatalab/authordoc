@@ -1,18 +1,18 @@
 import { withSynchronizedPassages } from "./passages_synchronizer";
-import { type Document } from "./storydoc";
-import { ABOUT } from "./cells/about_cell";
-import { BLURB } from "./cells/blurb_cell";
-import type { Cell } from "./cells/cell";
-import { CHAPTER } from "./cells/chapter_cell";
-import { CHARACTER } from "./cells/character_cell";
-import { DISCLAIMER } from "./cells/disclaimer_cell";
-import { PART } from "./cells/part_cell";
-import { PLACE } from "./cells/place_cell";
-import { PLOT } from "./cells/plot_cell";
-import { RECAP } from "./cells/recap_cell";
-import { SALIENT_CONCEPT } from "./cells/salient_concept_cell";
-import { TABLE_OF_CONTENTS } from "./cells/table_of_contents_cell";
-import { TITLE_PAGE } from "./cells/title_page_cell";
+import { type Document } from "./storydoc/storydoc";
+import { ABOUT } from "./storydoc/cells/about_cell";
+import { BLURB } from "./storydoc/cells/blurb_cell";
+import type { Cell } from "./storydoc/cell";
+import { CHAPTER } from "./storydoc/cells/chapter_cell";
+import { CHARACTER } from "./storydoc/cells/character_cell";
+import { DISCLAIMER } from "./storydoc/cells/disclaimer_cell";
+import { PART } from "./storydoc/cells/part_cell";
+import { PLACE } from "./storydoc/cells/place_cell";
+import { PLOT } from "./storydoc/cells/plot_cell";
+import { RECAP } from "./storydoc/cells/recap_cell";
+import { SALIENT_CONCEPT } from "./storydoc/cells/salient_concept_cell";
+import { TABLE_OF_CONTENTS } from "./storydoc/cells/table_of_contents_cell";
+import { TITLE_PAGE } from "./storydoc/cells/title_page_cell";
 
 export interface CellOfADocument {
     readonly kind: string;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { PlotEdge, PlotNode } from "../../typescript/cells/plot_cell";
-import { SalientConceptReference } from "../../typescript/cells/salient_concept_cell";
-import { StoryWordRange } from "../../typescript/cells/story_word_range";
-import { Document } from "../../typescript/storydoc";
+import { PlotEdge, PlotNode } from "../../typescript/storydoc/cells/plot_cell";
+import { SalientConceptReference } from "../../typescript/storydoc/cells/salient_concept_cell";
+import { StoryWordRange } from "../../typescript/storydoc/cells/story_word_range";
+import { Document } from "../../typescript/storydoc/storydoc";
 import { synchronizePassages } from "../../typescript/passages_synchronizer";
 
 const THE_CHAPTER = '<!-- cell: chapter title="One" id="c1" -->\n';
