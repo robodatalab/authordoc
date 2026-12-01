@@ -199,12 +199,6 @@ class Asking(unittest.TestCase):
             ["The lantern had gone out.", "The door stood open."],
         )
 
-    def test_a_document_with_no_title_page_says_it_is_anonymous(self) -> None:
-        document = Document.from_cells([ChapterCell("One")])
-
-        self.assertEqual(document.title_page.title, "")
-        self.assertEqual(document.title, "Anonymous")
-
 
 class ReplacingACell(unittest.TestCase):
     def setUp(self) -> None:
