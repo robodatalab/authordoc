@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from authordoc import cells
-from authordoc.diff import AuthorDocDiff, CellRemoved, CellTextChanged
-from authordoc.storydoc import Document
+from authordoc import diff
+from authordoc import storydoc
 
 
 @dataclass
@@ -23,14 +23,14 @@ class _Passage:
     end: int
 
 
-def synchronize_passages(old_document: Document, new_document: Document) -> AuthorDocDiff:
+def synchronize_passages(old_document: storydoc.Document, new_document: storydoc.Document) -> diff.AuthorDocDiff:
     """Updates passage references from Plots and Salient Concepts in response to markdown changes."""
-    diff = AuthorDocDiff.diff(old_document, new_document)
+    document_diff = diff.AuthorDocDiff.diff(old_document, new_document)
 
     passage_shifts: list[_PassageShift] = []
     removed_cell_ids: set[str] = set()
-    for change in diff.changes:
-        if isinstance(change, CellTextChanged):
+    for change in document_diff.changes:
+        if isinstance(change, diff.CellTextChanged):
             removed_length = len(change.text_removed)
             written_length = len(change.text_written)
             shift = _PassageShift(
@@ -41,7 +41,7 @@ def synchronize_passages(old_document: Document, new_document: Document) -> Auth
                 characters_offset=written_length - removed_length,
             )
             passage_shifts.append(shift)
-        if isinstance(change, CellRemoved):
+        if isinstance(change, diff.CellRemoved):
             removed_cell_ids.add(change.cell.unique_id)
 
     updated_cells: dict[str, cells.Cell] = {}
@@ -62,9 +62,15 @@ def synchronize_passages(old_document: Document, new_document: Document) -> Auth
         updated_cells[cell.unique_id] = updated_cell
 
     cells_of_updated_document = [updated_cells.get(cell.unique_id, cell) for cell in new_document.cells]
-    updated_document = Document.from_cells(cells_of_updated_document, new_document.path, new_document.suggestions)
-    passages_moved_diff = AuthorDocDiff.diff(new_document, updated_document)
+    updated_document = storydoc.Document.from_cells(cells_of_updated_document, new_document.path, new_document.suggestions)
+    passages_moved_diff = diff.AuthorDocDiff.diff(new_document, updated_document)
     return passages_moved_diff
+
+
+def with_synchronized_passages(old_document: storydoc.Document, new_document: storydoc.Document) -> storydoc.Document:
+    passages_moved_diff = synchronize_passages(old_document, new_document)
+    new_document_with_updated_passages = passages_moved_diff.apply_the_diff(new_document)
+    return new_document_with_updated_passages
 
 
 def _was_passage_deleted(passage: _Passage, removed_cell_ids: set[str]) -> bool:

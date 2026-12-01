@@ -11,6 +11,7 @@ from parameterized import parameterized
 from authordoc import storydoc
 from authordoc.diff import AuthorDocDiff
 from authordoc.parser import parse, parse_suggestions
+from authordoc.passages_synchronizer import with_synchronized_passages
 from authordoc.iterators.chapters_iterator import ChaptersIterator
 from authordoc.iterators.breadth_first_places_iterator import BreadthFirstPlacesIterator
 from authordoc.iterators.depth_first_places_iterator import DepthFirstPlacesIterator
@@ -280,7 +281,8 @@ class ChangingADocument(unittest.TestCase):
     def test_with_a_cell_keeps_passages_and_events_on_their_words(
         self, _, cell: MarkdownCell, expected_references: tuple[SalientConceptReference, ...], expected_words: StoryWordRange
     ) -> None:
-        changed = self.document.with_cell(cell)
+        new_document = self.document.with_cell(cell)
+        changed = with_synchronized_passages(self.document, new_document)
 
         (concept,) = changed.salient_concepts()
         (plot,) = changed.plots()
@@ -395,7 +397,8 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_passages_and_events_keep_their_words_when(self, _, cells: list[Cell]) -> None:
-        changed = self.document.with_cells(cells)
+        new_document = self.document.with_cells(cells)
+        changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
         (concept,) = changed.salient_concepts()
@@ -406,13 +409,14 @@ class DocumentWithCells(unittest.TestCase):
         self.assertEqual(story_words.text(event.story_word_range), "He heard the bell.")
 
     def test_passages_and_events_lose_the_words_of_a_removed_cell(self) -> None:
-        changed = self.document.with_cells(
+        new_document = self.document.with_cells(
             [
                 MarkdownCell("She saw the door.", False, None, "c2"),
                 SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
                 PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
             ]
         )
+        changed = with_synchronized_passages(self.document, new_document)
 
         (concept,) = changed.salient_concepts()
         (plot,) = changed.plots()
@@ -421,7 +425,7 @@ class DocumentWithCells(unittest.TestCase):
         self.assertIsNone(event.story_word_range)
 
     def test_a_cell_added_points_at_the_words_it_sets(self) -> None:
-        changed = self.document.with_cells(
+        new_document = self.document.with_cells(
             [
                 MarkdownCell("She saw the door.", False, None, "c2"),
                 MarkdownCell("He heard the bell.", False, None, "c3"),
@@ -430,6 +434,7 @@ class DocumentWithCells(unittest.TestCase):
                 SalientConceptCell("Door", [SalientConceptReference("r2", StoryWordRange("c2", 8, 17))], "What she saw.", False, None, "k2"),
             ]
         )
+        changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
         (_, door) = changed.salient_concepts()
@@ -513,7 +518,8 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_content_is_invariant_under_different_ordering_of_the_cells_when_prose_before_an_event_is_rewritten(self, *cells: Cell) -> None:
-        changed = self.document.with_cells(cells)
+        new_document = self.document.with_cells(cells)
+        changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
         (concept,) = changed.salient_concepts()
@@ -600,7 +606,8 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_content_is_invariant_under_different_ordering_of_the_cells_when_the_events_own_prose_is_rewritten(self, *cells: Cell) -> None:
-        changed = self.document.with_cells(cells)
+        new_document = self.document.with_cells(cells)
+        changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
         (concept,) = changed.salient_concepts()
@@ -687,7 +694,8 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_content_is_invariant_under_different_ordering_of_the_cells_when_a_new_event_is_set_against_new_prose(self, *cells: Cell) -> None:
-        changed = self.document.with_cells(cells)
+        new_document = self.document.with_cells(cells)
+        changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
         (concept,) = changed.salient_concepts()
@@ -1098,7 +1106,7 @@ class SalientConcepts(unittest.TestCase):
 
         self.assertEqual(salient_concepts, expected)
 
-    @patch("authordoc.parser.uuid4", return_value=UUID("3f1c0e2a-0000-4000-8000-000000000001"))
+    @patch("authordoc.parser.parser.uuid4", return_value=UUID("3f1c0e2a-0000-4000-8000-000000000001"))
     def test_a_reference_written_without_an_id_is_given_one(self, _uuid4) -> None:
         document = Document(
             '<!-- cell: markdown id="m1" -->\n'

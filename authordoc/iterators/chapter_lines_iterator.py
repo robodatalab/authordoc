@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from authordoc.cells.cell import Cell
-from authordoc.iterators.story_lines_iterator import StoryLinesIterator
-from authordoc.storydoc import Document
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.iterators import story_lines_iterator
 
 
 class ChapterLinesIterator:
-    def __init__(self, document: Document, cells: list[Cell]) -> None:
+    def __init__(self, document: storydoc.Document, cells: list[cells.Cell]) -> None:
         self._document = document
         self._cells = cells
 
@@ -17,7 +17,7 @@ class ChapterLinesIterator:
             if cell.at is None:
                 continue
             first, final = cell.at
-            lines_of_the_cell = StoryLinesIterator(self._document, first, final)
+            lines_of_the_cell = story_lines_iterator.StoryLinesIterator(self._document, first, final)
             yield from lines_of_the_cell
 
     def text(self) -> str:

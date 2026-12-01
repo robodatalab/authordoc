@@ -2,14 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.iterators.prose_cells_iterator import ProseCellsIterator
-from authordoc.iterators.text_words_iterator import TextWordsIterator
-
-if TYPE_CHECKING:
-    from authordoc.storydoc import Document
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.iterators import prose_cells_iterator
+from authordoc.iterators import text_words_iterator
 
 
 @dataclass(frozen=True)
@@ -29,14 +26,14 @@ class StoryTextSpan:
 
 
 class StoryWordsIterator:
-    def __init__(self, document: Document) -> None:
+    def __init__(self, document: storydoc.Document) -> None:
         self._document = document
 
     def __iter__(self) -> Iterator[StoryWord]:
         number = 0
-        prose_cells = ProseCellsIterator(self._document)
+        prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
         for cell in prose_cells:
-            text_words = TextWordsIterator(cell.source)
+            text_words = text_words_iterator.TextWordsIterator(cell.source)
             for word in text_words:
                 yield StoryWord(
                     number,
@@ -47,7 +44,7 @@ class StoryWordsIterator:
                 )
                 number += 1
 
-    def text(self, story_word_range: StoryWordRange) -> str:
+    def text(self, story_word_range: cells.StoryWordRange) -> str:
         spans = self.spans(story_word_range)
         texts_of_the_cells: list[str] = []
         for span in spans:
@@ -58,8 +55,8 @@ class StoryWordsIterator:
             texts_of_the_cells.append(text_of_the_cell)
         return "\n\n".join(texts_of_the_cells)
 
-    def spans(self, story_word_range: StoryWordRange) -> list[StoryTextSpan]:
-        prose_cells = ProseCellsIterator(self._document)
+    def spans(self, story_word_range: cells.StoryWordRange) -> list[StoryTextSpan]:
+        prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
         prose_cell_ids = [cell.unique_id for cell in prose_cells]
         if story_word_range.cell_id not in prose_cell_ids:
             return []
@@ -71,7 +68,7 @@ class StoryWordsIterator:
         cell_id: str,
         start_character_offset_in_cell: int,
         end_character_offset_in_cell: int,
-    ) -> StoryWordRange | None:
+    ) -> cells.StoryWordRange | None:
         words_touched = [
             word
             for word in self
@@ -83,7 +80,7 @@ class StoryWordsIterator:
             return None
         first_word = words_touched[0]
         last_word = words_touched[-1]
-        story_word_range = StoryWordRange(
+        story_word_range = cells.StoryWordRange(
             cell_id,
             first_word.start_character_offset_in_cell,
             last_word.end_character_offset_in_cell,

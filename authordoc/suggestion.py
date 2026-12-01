@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from authordoc.written_attributes import written_attribute_value
+from authordoc.parser import written_attributes
 
 
 @dataclass(frozen=True)
@@ -12,7 +12,7 @@ class ChangeMarker:
     attributes: dict[str, str]
 
     def __str__(self) -> str:
-        said = "".join(f' {name}="{written_attribute_value(value)}"' for name, value in self.attributes.items())
+        said = "".join(f' {name}="{written_attributes.written_attribute_value(value)}"' for name, value in self.attributes.items())
         marker = f"<!-- change: {self.change}{said} -->"
         return marker
 
@@ -26,7 +26,7 @@ class Suggestion:
         object.__setattr__(self, "change_markers", tuple(self.change_markers))
 
     def lines(self) -> list[str]:
-        cell_id_written = written_attribute_value(self.cell_id)
+        cell_id_written = written_attributes.written_attribute_value(self.cell_id)
         marker = f'<!-- suggestion: id="{cell_id_written}" -->'
         changes_written = [str(change_marker) for change_marker in self.change_markers]
         lines = [marker, *changes_written]

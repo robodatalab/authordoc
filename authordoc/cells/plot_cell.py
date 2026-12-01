@@ -3,19 +3,14 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
-from authordoc.cells.character_cell import CharacterCell
-from authordoc.cells.place_cell import PlaceCell
-from authordoc.cells.salient_concept_cell import SalientConceptCell
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.written_attributes import attributes_in, written_attribute_value
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.cells import cell
+from authordoc.parser import written_attributes
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
-    from authordoc.storydoc import Document
 
 PLOT = "plot"
 
@@ -51,7 +46,7 @@ _WORDS = "words"
 @dataclass(frozen=True)
 class PlotNode:
     node_id: str
-    story_word_range: StoryWordRange | None
+    story_word_range: cells.StoryWordRange | None
     timestamp: str = ""
     place_id: str = ""
     character_ids: Sequence[str] = ()
@@ -60,17 +55,17 @@ class PlotNode:
     def __post_init__(self) -> None:
         object.__setattr__(self, "character_ids", tuple(self.character_ids))
 
-    def place(self, document: Document) -> PlaceCell | None:
+    def place(self, document: storydoc.Document) -> cells.PlaceCell | None:
         referenced = document.cell_with_id(self.place_id)
-        place = referenced if isinstance(referenced, PlaceCell) else None
+        place = referenced if isinstance(referenced, cells.PlaceCell) else None
         return place
 
-    def characters(self, document: Document) -> list[CharacterCell]:
+    def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
         referenced = [document.cell_with_id(character_id) for character_id in self.character_ids]
-        characters = [cell for cell in referenced if isinstance(cell, CharacterCell)]
+        characters = [held for held in referenced if isinstance(held, cells.CharacterCell)]
         return characters
 
-    def with_story_word_range(self, story_word_range: StoryWordRange | None) -> PlotNode:
+    def with_story_word_range(self, story_word_range: cells.StoryWordRange | None) -> PlotNode:
         with_the_words = replace(self, story_word_range=story_word_range)
         return with_the_words
 
@@ -78,12 +73,12 @@ class PlotNode:
         with_the_timestamp = replace(self, timestamp=timestamp)
         return with_the_timestamp
 
-    def with_place(self, place: PlaceCell | None) -> PlotNode:
+    def with_place(self, place: cells.PlaceCell | None) -> PlotNode:
         place_id = "" if place is None else place.unique_id
         with_the_place = replace(self, place_id=place_id)
         return with_the_place
 
-    def with_characters(self, characters: Sequence[CharacterCell]) -> PlotNode:
+    def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotNode:
         character_ids = [character.unique_id for character in characters]
         with_the_characters = replace(self, character_ids=character_ids)
         return with_the_characters
@@ -103,7 +98,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class PlotCell(Cell):
+class PlotCell(cell.Cell):
     kind: str = field(default=PLOT, init=False)
     title: str = ""
     nodes: Sequence[PlotNode] = ()
@@ -160,11 +155,11 @@ class PlotCell(Cell):
         outbound = [edge for edge in self.edges if edge.from_node_id == node.node_id]
         return outbound
 
-    def concepts(self, document: Document) -> list[SalientConceptCell]:
+    def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
         """The salient concepts of `document` the plot references, in the order it
         references them; a concept the document no longer has is left out."""
         referenced = [document.cell_with_id(concept_id) for concept_id in self._concepts]
-        concepts = [cell for cell in referenced if isinstance(cell, SalientConceptCell)]
+        concepts = [held for held in referenced if isinstance(held, cells.SalientConceptCell)]
         return concepts
 
     def with_source(self, source: str) -> PlotCell:
@@ -195,23 +190,23 @@ class PlotCell(Cell):
         with_the_edges = replace(self, edges=edges)
         return with_the_edges
 
-    def with_concepts(self, concepts: Sequence[SalientConceptCell]) -> PlotCell:
+    def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> PlotCell:
         """The plot referencing `concepts`, in their order."""
         concept_ids = [concept.unique_id for concept in concepts]
         referencing = replace(self, _concepts=concept_ids)
         return referencing
 
-    def characters(self, document: Document) -> list[CharacterCell]:
+    def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
         referenced = [document.cell_with_id(character_id) for character_id in self._characters]
-        characters = [cell for cell in referenced if isinstance(cell, CharacterCell)]
+        characters = [held for held in referenced if isinstance(held, cells.CharacterCell)]
         return characters
 
-    def with_characters(self, characters: Sequence[CharacterCell]) -> PlotCell:
+    def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotCell:
         character_ids = [character.unique_id for character in characters]
         following = replace(self, _characters=character_ids)
         return following
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_plot(self)
 
 
@@ -234,7 +229,7 @@ def plot_body_read(body: str) -> tuple[str, list[PlotNode]]:
     opened = _EVENTS_OPENED.match(lines[0]) if lines else None
     if opened is None:
         return body, []
-    overview = attributes_in(opened.group(1)).get(_OVERVIEW, "")
+    overview = written_attributes.attributes_in(opened.group(1)).get(_OVERVIEW, "")
     nodes: list[PlotNode] = []
     for line in lines[1:]:
         if line == _EVENTS_CLOSED:
@@ -247,14 +242,14 @@ def plot_body_read(body: str) -> tuple[str, list[PlotNode]]:
     return overview, nodes
 
 
-def _plot_event_read(written_attributes: str, summary: str) -> PlotNode:
-    attributes = attributes_in(written_attributes)
+def _plot_event_read(attributes_written: str, summary: str) -> PlotNode:
+    attributes = written_attributes.attributes_in(attributes_written)
     node_id = attributes.get(_EVENT_ID) or str(uuid4())
     words = _EVENT_WORDS.match(attributes.get(_WORDS, ""))
     story_word_range = (
         None
         if words is None
-        else StoryWordRange(words.group(1), int(words.group(2)), int(words.group(3)))
+        else cells.StoryWordRange(words.group(1), int(words.group(2)), int(words.group(3)))
     )
     written_character_ids = [
         character_id.strip() for character_id in attributes.get(_CHARACTERS, "").split(",")
@@ -293,7 +288,7 @@ def _written_plot_event(node: PlotNode) -> str:
 
 def _written_attributes(attributes: list[tuple[str, str]]) -> str:
     return "".join(
-        f' {name}="{written_attribute_value(value)}"'
+        f' {name}="{written_attributes.written_attribute_value(value)}"'
         for name, value in attributes
         if value != ""
     )

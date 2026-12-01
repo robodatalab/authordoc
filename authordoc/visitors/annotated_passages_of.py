@@ -2,42 +2,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from authordoc.cells.about_cell import AboutCell
-from authordoc.cells.blurb_cell import BlurbCell
-from authordoc.cells.cell_visitor import CellVisitor
-from authordoc.cells.chapter_cell import ChapterCell
-from authordoc.cells.character_cell import CharacterCell
-from authordoc.cells.disclaimer_cell import DisclaimerCell
-from authordoc.cells.divider_cell import DividerCell
-from authordoc.cells.image_cell import ImageCell
-from authordoc.cells.markdown_cell import MarkdownCell
-from authordoc.cells.note_cell import NoteCell
-from authordoc.cells.part_cell import PartCell
-from authordoc.cells.place_cell import PlaceCell
-from authordoc.cells.plot_cell import PlotCell
-from authordoc.cells.recap_cell import RecapCell
-from authordoc.cells.salient_concept_cell import SalientConceptCell
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.cells.table_of_contents_cell import TableOfContentsCell
-from authordoc.cells.title_page_cell import TitlePageCell
-from authordoc.cells.unknown_cell import UnknownCell
+from authordoc import cells
 
 
 @dataclass(frozen=True)
 class AnnotatedPassages:
     title: str
-    story_word_ranges: list[StoryWordRange]
+    story_word_ranges: list[cells.StoryWordRange]
 
 
-class AnnotatedPassagesOf(CellVisitor["AnnotatedPassages | None"]):
-    def visit_salient_concept(self, cell: SalientConceptCell) -> AnnotatedPassages:
+class AnnotatedPassagesOf(cells.CellVisitor["AnnotatedPassages | None"]):
+    def visit_salient_concept(self, cell: cells.SalientConceptCell) -> AnnotatedPassages:
         story_word_ranges = [
             reference.story_word_range for reference in cell.references
         ]
         return AnnotatedPassages(cell.title, story_word_ranges)
 
     # Only an event that story text tells has a passage.
-    def visit_plot(self, cell: PlotCell) -> AnnotatedPassages:
+    def visit_plot(self, cell: cells.PlotCell) -> AnnotatedPassages:
         story_word_ranges = [
             node.story_word_range
             for node in cell.nodes
@@ -45,47 +27,47 @@ class AnnotatedPassagesOf(CellVisitor["AnnotatedPassages | None"]):
         ]
         return AnnotatedPassages(cell.title, story_word_ranges)
 
-    def visit_markdown(self, cell: MarkdownCell) -> None:
+    def visit_markdown(self, cell: cells.MarkdownCell) -> None:
         return None
 
-    def visit_chapter(self, cell: ChapterCell) -> None:
+    def visit_chapter(self, cell: cells.ChapterCell) -> None:
         return None
 
-    def visit_part(self, cell: PartCell) -> None:
+    def visit_part(self, cell: cells.PartCell) -> None:
         return None
 
-    def visit_divider(self, cell: DividerCell) -> None:
+    def visit_divider(self, cell: cells.DividerCell) -> None:
         return None
 
-    def visit_title_page(self, cell: TitlePageCell) -> None:
+    def visit_title_page(self, cell: cells.TitlePageCell) -> None:
         return None
 
-    def visit_image(self, cell: ImageCell) -> None:
+    def visit_image(self, cell: cells.ImageCell) -> None:
         return None
 
-    def visit_table_of_contents(self, cell: TableOfContentsCell) -> None:
+    def visit_table_of_contents(self, cell: cells.TableOfContentsCell) -> None:
         return None
 
-    def visit_disclaimer(self, cell: DisclaimerCell) -> None:
+    def visit_disclaimer(self, cell: cells.DisclaimerCell) -> None:
         return None
 
-    def visit_about(self, cell: AboutCell) -> None:
+    def visit_about(self, cell: cells.AboutCell) -> None:
         return None
 
-    def visit_blurb(self, cell: BlurbCell) -> None:
+    def visit_blurb(self, cell: cells.BlurbCell) -> None:
         return None
 
-    def visit_note(self, cell: NoteCell) -> None:
+    def visit_note(self, cell: cells.NoteCell) -> None:
         return None
 
-    def visit_recap(self, cell: RecapCell) -> None:
+    def visit_recap(self, cell: cells.RecapCell) -> None:
         return None
 
-    def visit_character(self, cell: CharacterCell) -> None:
+    def visit_character(self, cell: cells.CharacterCell) -> None:
         return None
 
-    def visit_place(self, cell: PlaceCell) -> None:
+    def visit_place(self, cell: cells.PlaceCell) -> None:
         return None
 
-    def visit_unknown(self, cell: UnknownCell) -> None:
+    def visit_unknown(self, cell: cells.UnknownCell) -> None:
         return None

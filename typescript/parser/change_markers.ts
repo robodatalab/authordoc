@@ -1,16 +1,16 @@
 import type { Cell } from "../cells/cell";
 import { MARKDOWN } from "../cells/markdown_cell";
-import { cellFromMarker } from "../parser";
+import { cellFromMarker } from "./parser";
 import { ChangeMarker } from "../suggestion";
 import { FOLDED, MarkerAttributes, TRUE } from "../visitors/marker_attributes";
-import type { AuthorDocChange } from "./author_doc_change";
-import type { AuthorDocChangeVisitor } from "./author_doc_change_visitor";
-import { CellAdded } from "./changes/cell_added";
-import { CellHeaderChanged } from "./changes/cell_header_changed";
-import { CellRemoved } from "./changes/cell_removed";
-import type { CellSuggestionChanged } from "./changes/cell_suggestion_changed";
-import { CellTextChanged } from "./changes/cell_text_changed";
-import { CellsMoved } from "./changes/cells_moved";
+import type { AuthorDocChange } from "../diff/author_doc_change";
+import type { AuthorDocChangeVisitor } from "../diff/author_doc_change_visitor";
+import { CellAdded } from "../diff/changes/cell_added";
+import { CellHeaderChanged } from "../diff/changes/cell_header_changed";
+import { CellRemoved } from "../diff/changes/cell_removed";
+import type { CellSuggestionChanged } from "../diff/changes/cell_suggestion_changed";
+import { CellTextChanged } from "../diff/changes/cell_text_changed";
+import { CellsMoved } from "../diff/changes/cells_moved";
 
 const CELL_ADDED = "added";
 const CELL_REMOVED = "removed";

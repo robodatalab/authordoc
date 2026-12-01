@@ -2,14 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
-from authordoc.cells.story_word_range import StoryWordRange
+from authordoc import cells
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
 
 SALIENT_CONCEPT = "salient-concept"
 
@@ -17,13 +15,13 @@ SALIENT_CONCEPT = "salient-concept"
 @dataclass(frozen=True)
 class SalientConceptReference:
     reference_id: str
-    story_word_range: StoryWordRange
+    story_word_range: cells.StoryWordRange
 
 _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class SalientConceptCell(Cell):
+class SalientConceptCell(cell.Cell):
     kind: str = field(default=SALIENT_CONCEPT, init=False)
     title: str = ""
     references: Sequence[SalientConceptReference] = ()
@@ -43,5 +41,5 @@ class SalientConceptCell(Cell):
     def with_folded(self, folded: bool) -> SalientConceptCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_salient_concept(self)

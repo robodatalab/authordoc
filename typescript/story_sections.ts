@@ -1,3 +1,4 @@
+import { withSynchronizedPassages } from "./passages_synchronizer";
 import { type Document } from "./storydoc";
 import { ABOUT } from "./cells/about_cell";
 import { BLURB } from "./cells/blurb_cell";
@@ -146,7 +147,8 @@ function moveSection(
     const landsAfterTheMove =
         lands > standsAt ? lands - cellsHeld.length : lands;
     cells.splice(landsAfterTheMove, 0, ...moved);
-    const movedDocument = document.withCells(cells);
+    const newDocument = document.withCells(cells);
+    const movedDocument = withSynchronizedPassages(document, newDocument);
     return movedDocument;
 }
 
@@ -216,6 +218,7 @@ export function removeTheSection(document: Document, cellId: string): Document {
     const cellsHeld = cellsWithinASection(standing.section);
     const cells = [...document.cells];
     cells.splice(standsAt, cellsHeld.length);
-    const removed = document.withCells(cells);
+    const newDocument = document.withCells(cells);
+    const removed = withSynchronizedPassages(document, newDocument);
     return removed;
 }

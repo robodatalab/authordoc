@@ -37,18 +37,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypeVar
 
-from authordoc.cells.cell import Cell
-from authordoc.cells.place_cell import PlaceCell
-from authordoc.cells.plot_cell import PlotCell, PlotEdge, PlotNode
-from authordoc.cells.salient_concept_cell import SalientConceptCell
-from authordoc.cells.title_page_cell import TitlePageCell
-from authordoc.parser import parse, parse_suggestions, serialize
-from authordoc.passages_synchronizer import synchronize_passages
-from authordoc.suggestion import Suggestion
+import authordoc.cells
+import authordoc.parser
+import authordoc.suggestion
 
 EXTENSION = ".author"
 
-_Cell = TypeVar("_Cell", bound=Cell)
+_Cell = TypeVar("_Cell", bound="authordoc.cells.Cell")
 
 
 class Document:
@@ -56,8 +51,8 @@ class Document:
 
     def __init__(self, text: str, path: Path | None = None) -> None:
         self._path = path
-        self._cells = parse(text)
-        self._suggestions = parse_suggestions(text)
+        self._cells = authordoc.parser.parse(text)
+        self._suggestions = authordoc.parser.parse_suggestions(text)
         suggestion_without_its_cell = next(
             (suggestion for suggestion in self._suggestions if self.cell_with_id(suggestion.cell_id) is None),
             None,
@@ -68,13 +63,10 @@ class Document:
             )
 
     @classmethod
-    def from_cells(cls, cells: Sequence[Cell], path: Path | None = None, suggestions: Sequence[Suggestion] = ()) -> Document:
+    def from_cells(cls, cells: Sequence[authordoc.cells.Cell], path: Path | None = None, suggestions: Sequence[authordoc.suggestion.Suggestion] = ()) -> Document:
         """A new document made of `cells`, in their order. The cells are written
         out and read back, so every cell is as a fresh read of the file gives it,
-        with the lines it is written on.
-
-        Use it to build a document. To change one, use `with_cells` or
-        `with_cell`, which keep what points at the story's words in step."""
+        with the lines it is written on."""
         written = cls("", path)
         written._cells = list(cells)
         written._suggestions = list(suggestions)
@@ -87,7 +79,7 @@ class Document:
         return self._path
 
     @property
-    def cells(self) -> list[Cell]:
+    def cells(self) -> list[authordoc.cells.Cell]:
         """The cells, in their order: a copy, so changing it changes no document."""
         cells = list(self._cells)
         return cells
@@ -101,15 +93,15 @@ class Document:
 
     def serialize(self) -> str:
         """The document as text, such that `parse(text) == cells`."""
-        serialized = serialize(self._cells, self._suggestions)
+        serialized = authordoc.parser.serialize(self._cells, self._suggestions)
         return serialized
 
     @property
-    def suggestions(self) -> list[Suggestion]:
+    def suggestions(self) -> list[authordoc.suggestion.Suggestion]:
         suggestions = list(self._suggestions)
         return suggestions
 
-    def suggestion_for(self, cell_id: str) -> Suggestion | None:
+    def suggestion_for(self, cell_id: str) -> authordoc.suggestion.Suggestion | None:
         return next((suggestion for suggestion in self._suggestions if suggestion.cell_id == cell_id), None)
 
     @property
@@ -127,18 +119,18 @@ class Document:
         self._path.write_text(serialized, encoding="utf-8")
 
     @property
-    def title_page(self) -> TitlePageCell:
+    def title_page(self) -> authordoc.cells.TitlePageCell:
         """What the book says of itself, blank in a document that says nothing."""
         return next(
-            (cell for cell in self._cells if isinstance(cell, TitlePageCell)),
-            TitlePageCell(),
+            (cell for cell in self._cells if isinstance(cell, authordoc.cells.TitlePageCell)),
+            authordoc.cells.TitlePageCell(),
         )
 
     @property
     def title(self) -> str:
         return self.title_page.title or "Anonymous"
 
-    def cell_with_id(self, cell_id: str) -> Cell | None:
+    def cell_with_id(self, cell_id: str) -> authordoc.cells.Cell | None:
         return next((cell for cell in self._cells if cell.unique_id == cell_id), None)
 
     def get_cell(self, cell_type: type[_Cell], kind: str) -> _Cell | None:
@@ -150,27 +142,22 @@ class Document:
         )
         return found
 
-    def with_cells(self, cells: Sequence[Cell]) -> Document:
+    def with_cells(self, cells: Sequence[authordoc.cells.Cell]) -> Document:
         """A new document made of `cells`, in their order: a cell with a new id is
-        added where it stands, and a cell left out is removed. Whatever points at
-        the story's words keeps pointing at the same words. No document is
+        added where it stands, and a cell left out is removed. No document is
         changed: the one you hold stays as it is."""
         cell_ids_kept = {cell.unique_id for cell in cells}
         suggestions_of_the_cells_kept = [suggestion for suggestion in self._suggestions if suggestion.cell_id in cell_ids_kept]
         new_document = Document.from_cells(cells, self._path, suggestions_of_the_cells_kept)
-        old_document = self
-        passages_moved_diff = synchronize_passages(old_document, new_document)
-        new_document_with_updated_passages = passages_moved_diff.apply_the_diff(new_document)
-        return new_document_with_updated_passages
+        return new_document
 
-    def with_cell(self, cell: Cell) -> Document:
-        """A new document with `cell` in the place of the cell with its id, kept in
-        step as `with_cells` keeps it."""
+    def with_cell(self, cell: authordoc.cells.Cell) -> Document:
+        """A new document with `cell` in the place of the cell with its id."""
         replaced = [cell if held.unique_id == cell.unique_id else held for held in self._cells]
         with_the_cell = self.with_cells(replaced)
         return with_the_cell
 
-    def with_suggestion(self, suggestion: Suggestion) -> Document:
+    def with_suggestion(self, suggestion: authordoc.suggestion.Suggestion) -> Document:
         others = [held for held in self._suggestions if held.cell_id != suggestion.cell_id]
         with_the_suggestion = Document.from_cells(self._cells, self._path, [*others, suggestion])
         return with_the_suggestion
@@ -180,29 +167,29 @@ class Document:
         without_the_suggestion = Document.from_cells(self._cells, self._path, others)
         return without_the_suggestion
 
-    def salient_concepts(self) -> list[SalientConceptCell]:
-        return [cell for cell in self._cells if isinstance(cell, SalientConceptCell)]
+    def salient_concepts(self) -> list[authordoc.cells.SalientConceptCell]:
+        return [cell for cell in self._cells if isinstance(cell, authordoc.cells.SalientConceptCell)]
 
-    def plots(self) -> list[PlotCell]:
-        return [cell for cell in self._cells if isinstance(cell, PlotCell)]
+    def plots(self) -> list[authordoc.cells.PlotCell]:
+        return [cell for cell in self._cells if isinstance(cell, authordoc.cells.PlotCell)]
 
-    def places(self) -> list[PlaceCell]:
-        places = [cell for cell in self._cells if isinstance(cell, PlaceCell)]
+    def places(self) -> list[authordoc.cells.PlaceCell]:
+        places = [cell for cell in self._cells if isinstance(cell, authordoc.cells.PlaceCell)]
         top_level = [place for place in places if not place.ancestors(self)]
         return top_level
 
-    def get_plot_of_edge(self, edge: PlotEdge) -> PlotCell:
+    def get_plot_of_edge(self, edge: authordoc.cells.PlotEdge) -> authordoc.cells.PlotCell:
         plot = next(plot for plot in self.plots() if edge in plot.edges)
         return plot
 
-    def get_plot_of_node(self, node: PlotNode) -> PlotCell:
+    def get_plot_of_node(self, node: authordoc.cells.PlotNode) -> authordoc.cells.PlotCell:
         plot = next(plot for plot in self.plots() if node in plot.nodes)
         return plot
 
     def __str__(self) -> str:
         return self.serialize()
 
-    def cell_at(self, line: int) -> Cell | None:
+    def cell_at(self, line: int) -> authordoc.cells.Cell | None:
         """The cell `line` falls in."""
         for cell in self._cells:
             if cell.at and cell.at[0] <= line <= cell.at[1]:

@@ -1,4 +1,4 @@
-import { writtenAttributeValue } from "./written_attributes";
+import { writtenAttributeValue } from "./parser/written_attributes";
 
 export class ChangeMarker {
     constructor(

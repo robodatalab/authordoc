@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
+from authordoc import cells
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
 
 ABOUT = "about"
 
@@ -15,7 +14,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class AboutCell(Cell):
+class AboutCell(cell.Cell):
     kind: str = field(default=ABOUT, init=False)
     kdp: str = ""
     website: str = ""
@@ -32,5 +31,5 @@ class AboutCell(Cell):
     def with_folded(self, folded: bool) -> AboutCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_about(self)

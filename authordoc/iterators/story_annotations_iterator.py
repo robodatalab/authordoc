@@ -3,14 +3,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.iterators.story_words_iterator import StoryWordsIterator
-from authordoc.storydoc import Document
-from authordoc.visitors.annotated_passages_of import AnnotatedPassagesOf
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.iterators import story_words_iterator
+from authordoc.visitors import annotated_passages_of
 
 
 @dataclass(frozen=True)
-class StoryWordRangeInTheStory(StoryWordRange):
+class StoryWordRangeInTheStory(cells.StoryWordRange):
     words_it_covers: str
 
 
@@ -23,18 +23,18 @@ class StoryAnnotationInTheStory:
 
 
 class StoryAnnotationsIterator:
-    def __init__(self, document: Document, cell_kind: str) -> None:
+    def __init__(self, document: storydoc.Document, cell_kind: str) -> None:
         self._document = document
         self._cell_kind = cell_kind
 
     def __iter__(self) -> Iterator[StoryAnnotationInTheStory]:
-        story_words_iterator = StoryWordsIterator(self._document)
-        story_words = list(story_words_iterator)
-        annotated_passages_of = AnnotatedPassagesOf()
+        all_story_words = story_words_iterator.StoryWordsIterator(self._document)
+        story_words = list(all_story_words)
+        passages_visitor = annotated_passages_of.AnnotatedPassagesOf()
         for cell in self._document.cells:
             if cell.kind != self._cell_kind:
                 continue
-            annotated = cell.accept(annotated_passages_of)
+            annotated = cell.accept(passages_visitor)
             if annotated is None:
                 continue
             passages: list[StoryWordRangeInTheStory] = []

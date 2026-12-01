@@ -34,6 +34,7 @@ import { BreadthFirstPlacesIterator } from "../../typescript/iterators/breadth_f
 import { DepthFirstPlacesIterator } from "../../typescript/iterators/depth_first_places_iterator";
 import { AuthorDocDiff } from "../../typescript/diff";
 import { parse, parseSuggestions } from "../../typescript/parser";
+import { withSynchronizedPassages } from "../../typescript/passages_synchronizer";
 
 interface CorpusCase {
     name: string;
@@ -539,7 +540,8 @@ describe("changing a document", () => {
         (_, cell, expectedReferences, expectedWords) => {
             const document = writtenDocument();
 
-            const changed = document.withCell(cell);
+            const newDocument = document.withCell(cell);
+            const changed = withSynchronizedPassages(document, newDocument);
 
             const [concept] = changed.salientConcepts();
             const [plot] = changed.plots();
@@ -669,7 +671,8 @@ describe("Document.withCells", () => {
     ])("passages and events keep their words when %s", (_, cells) => {
         const document = writtenDocument();
 
-        const changed = document.withCells(cells);
+        const newDocument = document.withCells(cells);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
         const [concept] = changed.salientConcepts();
@@ -683,11 +686,12 @@ describe("Document.withCells", () => {
     it("passages and events lose the words of a removed cell", () => {
         const document = writtenDocument();
 
-        const changed = document.withCells([
+        const newDocument = document.withCells([
             new MarkdownCell("She saw the door.", false, null, "c2"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
             new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
         ]);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const [concept] = changed.salientConcepts();
         const [plot] = changed.plots();
@@ -699,13 +703,14 @@ describe("Document.withCells", () => {
     it("a cell added points at the words it sets", () => {
         const document = writtenDocument();
 
-        const changed = document.withCells([
+        const newDocument = document.withCells([
             new MarkdownCell("She saw the door.", false, null, "c2"),
             new MarkdownCell("He heard the bell.", false, null, "c3"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
             new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
             new SalientConceptCell("Door", [new SalientConceptReference("r2", new StoryWordRange("c2", 8, 17))], "What she saw.", false, null, "k2"),
         ]);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
         const [, door] = changed.salientConcepts();
@@ -789,7 +794,8 @@ describe("Document.withCells", () => {
     ])("content is invariant under different ordering of the cells when prose before an event is rewritten: %#", (...cells) => {
         const document = writtenDocument();
 
-        const changed = document.withCells(cells);
+        const newDocument = document.withCells(cells);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
         const [concept] = changed.salientConcepts();
@@ -876,7 +882,8 @@ describe("Document.withCells", () => {
     ])("content is invariant under different ordering of the cells when the event's own prose is rewritten: %#", (...cells) => {
         const document = writtenDocument();
 
-        const changed = document.withCells(cells);
+        const newDocument = document.withCells(cells);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
         const [concept] = changed.salientConcepts();
@@ -963,7 +970,8 @@ describe("Document.withCells", () => {
     ])("content is invariant under different ordering of the cells when a new event is set against new prose: %#", (...cells) => {
         const document = writtenDocument();
 
-        const changed = document.withCells(cells);
+        const newDocument = document.withCells(cells);
+        const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
         const [concept] = changed.salientConcepts();

@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from authordoc import cells
-from authordoc.storydoc import Document
+from authordoc import passages_synchronizer
+from authordoc import storydoc
 
 
 @dataclass(eq=False)
@@ -87,7 +88,7 @@ def where_a_cell_stands(
     return None
 
 
-def _where_the_cell_stands(document: Document, cell: cells.Cell) -> int:
+def _where_the_cell_stands(document: storydoc.Document, cell: cells.Cell) -> int:
     return next(
         (
             index
@@ -98,13 +99,13 @@ def _where_the_cell_stands(document: Document, cell: cells.Cell) -> int:
     )
 
 
-def _end_of_section(document: Document, section: CellsInASection) -> int:
+def _end_of_section(document: storydoc.Document, section: CellsInASection) -> int:
     stands_at = _where_the_cell_stands(document, section.cell)
     cells_held = cells_within_a_section(section)
     return stands_at + len(cells_held)
 
 
-def _move_section(document: Document, section: CellsInASection, lands: int) -> Document:
+def _move_section(document: storydoc.Document, section: CellsInASection, lands: int) -> storydoc.Document:
     stands_at = _where_the_cell_stands(document, section.cell)
     cells_held = cells_within_a_section(section)
     document_cells = document.cells
@@ -112,11 +113,12 @@ def _move_section(document: Document, section: CellsInASection, lands: int) -> D
     del document_cells[stands_at : stands_at + len(cells_held)]
     lands_after_the_move = lands - len(cells_held) if lands > stands_at else lands
     document_cells[lands_after_the_move:lands_after_the_move] = moved
-    moved_document = document.with_cells(document_cells)
+    new_document = document.with_cells(document_cells)
+    moved_document = passages_synchronizer.with_synchronized_passages(document, new_document)
     return moved_document
 
 
-def move_the_section_up(document: Document, cell_id: str) -> Document:
+def move_the_section_up(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document with the section the cell opens moved up past the section
     before it; the same document when there is none to move past."""
     sections = cells_by_section(document.cells)
@@ -135,7 +137,7 @@ def move_the_section_up(document: Document, cell_id: str) -> Document:
     return moved
 
 
-def move_the_section_down(document: Document, cell_id: str) -> Document:
+def move_the_section_down(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document with the section the cell opens moved down past the section
     after it; the same document when there is none to move past."""
     sections = cells_by_section(document.cells)
@@ -159,7 +161,7 @@ def move_the_section_down(document: Document, cell_id: str) -> Document:
     return moved
 
 
-def remove_the_section(document: Document, cell_id: str) -> Document:
+def remove_the_section(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document without the section the cell opens; the same document when
     no section opens with it."""
     sections = cells_by_section(document.cells)
@@ -170,5 +172,6 @@ def remove_the_section(document: Document, cell_id: str) -> Document:
     cells_held = cells_within_a_section(standing.section)
     document_cells = document.cells
     del document_cells[stands_at : stands_at + len(cells_held)]
-    removed = document.with_cells(document_cells)
+    new_document = document.with_cells(document_cells)
+    removed = passages_synchronizer.with_synchronized_passages(document, new_document)
     return removed

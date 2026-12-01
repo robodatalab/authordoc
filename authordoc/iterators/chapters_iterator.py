@@ -2,26 +2,25 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from authordoc.cells.cell import Cell
-from authordoc.cells.chapter_cell import ChapterCell
-from authordoc.iterators.chapter_lines_iterator import ChapterLinesIterator
-from authordoc.storydoc import Document
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.iterators import chapter_lines_iterator
 
 
 class ChaptersIterator:
     """The raw contents of chapters - stripped of comments and any other information"""
 
-    def __init__(self, document: Document) -> None:
+    def __init__(self, document: storydoc.Document) -> None:
         self._document = document
 
-    def __iter__(self) -> Iterator[tuple[str, ChapterLinesIterator]]:
+    def __iter__(self) -> Iterator[tuple[str, chapter_lines_iterator.ChapterLinesIterator]]:
         chapters_found = 0
         title: str | None = None
-        cells_of_the_chapter: list[Cell] = []
+        cells_of_the_chapter: list[cells.Cell] = []
         for cell in self._document.cells:
-            if isinstance(cell, ChapterCell):
+            if isinstance(cell, cells.ChapterCell):
                 if title is not None:
-                    chapter_lines = ChapterLinesIterator(
+                    chapter_lines = chapter_lines_iterator.ChapterLinesIterator(
                         self._document, cells_of_the_chapter
                     )
                     yield title, chapter_lines
@@ -31,7 +30,7 @@ class ChaptersIterator:
             elif title is not None:
                 cells_of_the_chapter.append(cell)
         if title is not None:
-            chapter_lines = ChapterLinesIterator(
+            chapter_lines = chapter_lines_iterator.ChapterLinesIterator(
                 self._document, cells_of_the_chapter
             )
             yield title, chapter_lines

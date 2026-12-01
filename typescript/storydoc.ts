@@ -37,7 +37,6 @@ import { PlotCell, PlotEdge, PlotNode } from "./cells/plot_cell";
 import { SalientConceptCell } from "./cells/salient_concept_cell";
 import { TitlePageCell } from "./cells/title_page_cell";
 import { parse, parseSuggestions, serialize } from "./parser";
-import { synchronizePassages } from "./passages_synchronizer";
 import type { Suggestion } from "./suggestion";
 
 export const EXTENSION = ".author";
@@ -67,9 +66,6 @@ export class Document {
      * A new document made of `cells`, in their order. The cells are written out
      * and read back, so every cell is as a fresh read of the file gives it, with
      * the lines it is written on.
-     *
-     * Use it to build a document. To change one, use `withCells` or `withCell`,
-     * which keep what points at the story's words in step.
      */
     static fromCells(
         cells: readonly Cell[],
@@ -155,8 +151,7 @@ export class Document {
 
     /**
      * A new document made of `cells`, in their order: a cell with a new id is
-     * added where it stands, and a cell left out is removed. Whatever points at
-     * the story's words keeps pointing at the same words. No document is
+     * added where it stands, and a cell left out is removed. No document is
      * changed: the one you hold stays as it is.
      */
     withCells(cells: readonly Cell[]): Document {
@@ -169,16 +164,11 @@ export class Document {
             this._path,
             suggestionsOfTheCellsKept,
         );
-        const oldDocument = this;
-        const passagesMovedDiff = synchronizePassages(oldDocument, newDocument);
-        const newDocumentWithUpdatedPassages =
-            passagesMovedDiff.applyTheDiff(newDocument);
-        return newDocumentWithUpdatedPassages;
+        return newDocument;
     }
 
     /**
-     * A new document with `cell` in the place of the cell with its id, kept in
-     * step as `withCells` keeps it.
+     * A new document with `cell` in the place of the cell with its id.
      */
     withCell(cell: Cell): Document {
         const replaced = this._cells.map((held) =>

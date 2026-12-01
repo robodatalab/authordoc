@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
+from authordoc import cells
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
 
 DISCLAIMER = "disclaimer"
 
@@ -15,7 +14,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class DisclaimerCell(Cell):
+class DisclaimerCell(cell.Cell):
     kind: str = field(default=DISCLAIMER, init=False)
     title: str = ""
     source: str = ""
@@ -29,5 +28,5 @@ class DisclaimerCell(Cell):
     def with_folded(self, folded: bool) -> DisclaimerCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_disclaimer(self)

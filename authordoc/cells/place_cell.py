@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
-    from authordoc.storydoc import Document
 
 PLACE = "place"
 
@@ -16,7 +15,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class PlaceCell(Cell):
+class PlaceCell(cell.Cell):
     kind: str = field(default=PLACE, init=False)
     title: str = ""
     source: str = ""
@@ -25,12 +24,12 @@ class PlaceCell(Cell):
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
     _parent: str = ""
 
-    def parent(self, document: Document) -> PlaceCell | None:
+    def parent(self, document: storydoc.Document) -> PlaceCell | None:
         referenced = document.cell_with_id(self._parent)
         parent = referenced if isinstance(referenced, PlaceCell) else None
         return parent
 
-    def ancestors(self, document: Document) -> list[PlaceCell]:
+    def ancestors(self, document: storydoc.Document) -> list[PlaceCell]:
         ancestors: list[PlaceCell] = []
         parent = self.parent(document)
         while parent is not None:
@@ -44,8 +43,8 @@ class PlaceCell(Cell):
             parent = reached.parent(document)
         return ancestors
 
-    def children(self, document: Document) -> list[PlaceCell]:
-        places = [cell for cell in document.cells if isinstance(cell, PlaceCell)]
+    def children(self, document: storydoc.Document) -> list[PlaceCell]:
+        places = [held for held in document.cells if isinstance(held, PlaceCell)]
         children: list[PlaceCell] = []
         for place in places:
             ancestors = place.ancestors(document)
@@ -64,5 +63,5 @@ class PlaceCell(Cell):
     def with_folded(self, folded: bool) -> PlaceCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_place(self)

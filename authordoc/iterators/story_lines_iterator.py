@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from authordoc.iterators.prose_cells_iterator import ProseCellsIterator
-from authordoc.parser import split_comments
-from authordoc.storydoc import Document
+from authordoc import parser
+from authordoc import storydoc
+from authordoc.iterators import prose_cells_iterator
 
 
 class StoryLinesIterator:
@@ -12,7 +12,7 @@ class StoryLinesIterator:
     by the line of the document each is written on."""
 
     def __init__(
-        self, document: Document, start: int = 0, end: int | None = None
+        self, document: storydoc.Document, start: int = 0, end: int | None = None
     ) -> None:
         self._document = document
         self._start = start
@@ -21,7 +21,7 @@ class StoryLinesIterator:
     def __iter__(self) -> Iterator[tuple[int, str]]:
         lines = self._document.lines
         last = len(lines) - 1 if self._end is None else self._end
-        prose_cells = ProseCellsIterator(self._document)
+        prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
         for cell in prose_cells:
             if cell.at is None:
                 continue
@@ -30,7 +30,7 @@ class StoryLinesIterator:
             covered_lines = [lines[i] for i in covered]
             # A cell's prose may carry the author's own notes, and those are no
             # more story than the markers around them.
-            kept_ranges = split_comments(covered_lines, covered)
+            kept_ranges = parser.split_comments(covered_lines, covered)
             for kept_first, kept_last in kept_ranges:
                 first_kept = max(kept_first, self._start)
                 last_kept = min(kept_last, last)

@@ -1,19 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
 
-from authordoc.cells.markdown_cell import MarkdownCell
-
-if TYPE_CHECKING:
-    from authordoc.storydoc import Document
+from authordoc import cells
+from authordoc import storydoc
 
 
 class ProseCellsIterator:
-    def __init__(self, document: Document) -> None:
+    def __init__(self, document: storydoc.Document) -> None:
         self._document = document
 
-    def __iter__(self) -> Iterator[MarkdownCell]:
+    def __iter__(self) -> Iterator[cells.MarkdownCell]:
         for cell in self._document.cells:
-            if isinstance(cell, MarkdownCell):
+            if isinstance(cell, cells.MarkdownCell):
                 yield cell

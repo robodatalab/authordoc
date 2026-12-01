@@ -70,6 +70,12 @@ export function synchronizePassages(oldDocument: Document, newDocument: Document
     return passagesMovedDiff;
 }
 
+export function withSynchronizedPassages(oldDocument: Document, newDocument: Document): Document {
+    const passagesMovedDiff = synchronizePassages(oldDocument, newDocument);
+    const newDocumentWithUpdatedPassages = passagesMovedDiff.applyTheDiff(newDocument);
+    return newDocumentWithUpdatedPassages;
+}
+
 function isSamePassage(passage: Passage, otherPassage: Passage | undefined): boolean {
     if (otherPassage === undefined) {
         return false;

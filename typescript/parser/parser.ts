@@ -1,29 +1,29 @@
-import type { Cell } from "./cells/cell";
-import { MARKDOWN, MarkdownCell } from "./cells/markdown_cell";
-import { CHAPTER, ChapterCell } from "./cells/chapter_cell";
-import { CHARACTER, CharacterCell } from "./cells/character_cell";
-import { PART, PartCell } from "./cells/part_cell";
-import { PLACE, PlaceCell } from "./cells/place_cell";
-import { DIVIDER, DividerCell } from "./cells/divider_cell";
-import { TITLE_PAGE, TitlePageCell } from "./cells/title_page_cell";
-import { IMAGE, ImageCell } from "./cells/image_cell";
+import type { Cell } from "../cells/cell";
+import { MARKDOWN, MarkdownCell } from "../cells/markdown_cell";
+import { CHAPTER, ChapterCell } from "../cells/chapter_cell";
+import { CHARACTER, CharacterCell } from "../cells/character_cell";
+import { PART, PartCell } from "../cells/part_cell";
+import { PLACE, PlaceCell } from "../cells/place_cell";
+import { DIVIDER, DividerCell } from "../cells/divider_cell";
+import { TITLE_PAGE, TitlePageCell } from "../cells/title_page_cell";
+import { IMAGE, ImageCell } from "../cells/image_cell";
 import {
     TABLE_OF_CONTENTS,
     TableOfContentsCell,
-} from "./cells/table_of_contents_cell";
-import { DISCLAIMER, DisclaimerCell } from "./cells/disclaimer_cell";
-import { ABOUT, AboutCell } from "./cells/about_cell";
-import { BLURB, BlurbCell } from "./cells/blurb_cell";
-import { NOTE, NoteCell } from "./cells/note_cell";
-import { RECAP, RecapCell } from "./cells/recap_cell";
+} from "../cells/table_of_contents_cell";
+import { DISCLAIMER, DisclaimerCell } from "../cells/disclaimer_cell";
+import { ABOUT, AboutCell } from "../cells/about_cell";
+import { BLURB, BlurbCell } from "../cells/blurb_cell";
+import { NOTE, NoteCell } from "../cells/note_cell";
+import { RECAP, RecapCell } from "../cells/recap_cell";
 import {
     SALIENT_CONCEPT,
     SalientConceptCell,
     SalientConceptReference,
-} from "./cells/salient_concept_cell";
-import { PLOT, PlotCell, PlotEdge, PlotNode } from "./cells/plot_cell";
-import { StoryWordRange } from "./cells/story_word_range";
-import { UnknownCell } from "./cells/unknown_cell";
+} from "../cells/salient_concept_cell";
+import { PLOT, PlotCell, PlotEdge, PlotNode } from "../cells/plot_cell";
+import { StoryWordRange } from "../cells/story_word_range";
+import { UnknownCell } from "../cells/unknown_cell";
 import {
     AUTHOR,
     COVER_DESIGNER,
@@ -53,9 +53,9 @@ import {
     VERSION,
     WEBSITE,
     MarkerAttributes,
-} from "./visitors/marker_attributes";
+} from "../visitors/marker_attributes";
 import { attributesIn, writtenAttributeValue } from "./written_attributes";
-import { ChangeMarker, Suggestion } from "./suggestion";
+import { ChangeMarker, Suggestion } from "../suggestion";
 
 const MARKER = /^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$/;
 

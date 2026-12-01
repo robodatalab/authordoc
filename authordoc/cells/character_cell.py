@@ -2,15 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
-from authordoc.cells.salient_concept_cell import SalientConceptCell
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
-    from authordoc.storydoc import Document
 
 CHARACTER = "character"
 
@@ -18,7 +16,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class CharacterCell(Cell):
+class CharacterCell(cell.Cell):
     kind: str = field(default=CHARACTER, init=False)
     title: str = ""
     source: str = ""
@@ -30,12 +28,12 @@ class CharacterCell(Cell):
     def __post_init__(self) -> None:
         object.__setattr__(self, "_concepts", tuple(self._concepts))
 
-    def concepts(self, document: Document) -> list[SalientConceptCell]:
+    def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
         referenced = [document.cell_with_id(concept_id) for concept_id in self._concepts]
-        concepts = [cell for cell in referenced if isinstance(cell, SalientConceptCell)]
+        concepts = [held for held in referenced if isinstance(held, cells.SalientConceptCell)]
         return concepts
 
-    def with_concepts(self, concepts: Sequence[SalientConceptCell]) -> CharacterCell:
+    def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> CharacterCell:
         concept_ids = [concept.unique_id for concept in concepts]
         supporting = replace(self, _concepts=concept_ids)
         return supporting
@@ -46,5 +44,5 @@ class CharacterCell(Cell):
     def with_folded(self, folded: bool) -> CharacterCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_character(self)

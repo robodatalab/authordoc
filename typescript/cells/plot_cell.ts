@@ -8,7 +8,7 @@ import { StoryWordRange } from "./story_word_range";
 import {
     attributesIn,
     writtenAttributeValue,
-} from "../written_attributes";
+} from "../parser/written_attributes";
 
 export const PLOT = "plot";
 

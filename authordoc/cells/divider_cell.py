@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
-from authordoc.cells.cell import Cell
+from authordoc import cells
+from authordoc.cells import cell
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
 
 DIVIDER = "divider"
 
@@ -15,7 +14,7 @@ _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class DividerCell(Cell):
+class DividerCell(cell.Cell):
     kind: str = field(default=DIVIDER, init=False)
     source: str = ""
     folded: bool = False
@@ -28,5 +27,5 @@ class DividerCell(Cell):
     def with_folded(self, folded: bool) -> DividerCell:
         return replace(self, folded=folded)
 
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result:
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result:
         return visitor.visit_divider(self)

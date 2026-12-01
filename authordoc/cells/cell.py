@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
-if TYPE_CHECKING:
-    from authordoc.cells.cell_visitor import CellVisitor
+from authordoc import cells
 
 _Result = TypeVar("_Result")
 
@@ -38,4 +37,4 @@ class Cell(ABC):
     def with_folded(self, folded: bool) -> Cell: ...
 
     @abstractmethod
-    def accept(self, visitor: CellVisitor[_Result]) -> _Result: ...
+    def accept(self, visitor: cells.CellVisitor[_Result]) -> _Result: ...

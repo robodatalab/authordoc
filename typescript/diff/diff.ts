@@ -3,7 +3,7 @@ import { Document } from "../storydoc";
 import { Suggestion } from "../suggestion";
 import { MarkerAttributes } from "../visitors/marker_attributes";
 import type { AuthorDocChange } from "./author_doc_change";
-import { ChangeMarkers, changeFromMarker } from "./change_markers";
+import { ChangeMarkers, changeFromMarker } from "../parser/change_markers";
 import { CellAdded } from "./changes/cell_added";
 import { CellHeaderChanged } from "./changes/cell_header_changed";
 import { CellRemoved } from "./changes/cell_removed";

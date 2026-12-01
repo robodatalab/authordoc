@@ -1,20 +1,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
-from authordoc.diff.author_doc_change import AuthorDocChange
-from authordoc.storydoc import Document
+from authordoc import cells
+from authordoc import storydoc
+from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_visitor
 
-if TYPE_CHECKING:
-    from authordoc.diff.author_doc_change_visitor import AuthorDocChangeVisitor
-    from authordoc.cells.cell import Cell
 
 _Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
-class CellTextChanged(AuthorDocChange):
+class CellTextChanged(author_doc_change.AuthorDocChange):
     cell_id: str
     from_character: int
     text_removed: str
@@ -42,7 +41,7 @@ class CellTextChanged(AuthorDocChange):
         changed = cls(cell_id, characters_same_at_the_start, text_removed, text_written)
         return changed
 
-    def accept(self, visitor: AuthorDocChangeVisitor[_Result]) -> _Result:
+    def accept(self, visitor: author_doc_change_visitor.AuthorDocChangeVisitor[_Result]) -> _Result:
         return visitor.visit_cell_text_changed(self)
 
     def invert(self) -> CellTextChanged:
@@ -54,14 +53,14 @@ class CellTextChanged(AuthorDocChange):
         text_behind = text_before[self.from_character + len(self.text_removed) :]
         return text_ahead + self.text_written + text_behind
 
-    def apply(self, doc: Document) -> Document:
-        cells: list[Cell] = []
+    def apply(self, doc: storydoc.Document) -> storydoc.Document:
+        cells_after: list[cells.Cell] = []
         for cell in doc.cells:
             if cell.unique_id != self.cell_id:
-                cells.append(cell)
+                cells_after.append(cell)
                 continue
             text_after = self.text_after(cell.source)
             rewritten = cell.with_source(text_after)
-            cells.append(rewritten)
-        applied = Document.from_cells(cells, doc.path, doc.suggestions)
+            cells_after.append(rewritten)
+        applied = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return applied
