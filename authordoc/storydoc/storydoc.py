@@ -9,25 +9,6 @@ the cell *is*:
     The lantern had gone out again.
 
     <!-- cell: image src="art/cover.jpg" full-page="yes" -->
-
-The marker is an HTML comment, so every reader that renders markdown renders the
-document and shows none of the scaffolding, and every editor that opens text can
-edit it. There is no custom editor a person is obliged to use — which is the
-whole point of not being a notebook full of escaped JSON strings.
-
-Two properties are load-bearing:
-
-**The format is open.** A cell's type is any name, and this module knows nothing
-about most of them. An unrecognised type is carried through parse and save
-untouched, so a document written by a newer version — or by hand — survives a
-round trip through an older one rather than losing the cells it could not name.
-
-**Plain markdown is already a story document.** A file with no markers at all
-parses as one `markdown` cell holding the lot. Nothing has to be converted, and a
-document whose markers are all deleted is still the story.
-
-The one ambiguity worth naming: a line inside a cell that itself looks like a
-marker opens a new cell. Markdown has the same bargain with fences.
 """
 
 from __future__ import annotations
