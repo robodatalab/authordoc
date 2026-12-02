@@ -3,12 +3,10 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import TypeVar
 from uuid import uuid4
 
 from authordoc.parser import written_attributes
 from authordoc.storydoc import cell
-from authordoc.storydoc import cell_visitor
 from authordoc.storydoc import cells
 from authordoc.storydoc import storydoc
 
@@ -95,8 +93,6 @@ class PlotEdge:
     from_node_id: str
     to_node_id: str
 
-_Result = TypeVar("_Result")
-
 
 @dataclass(frozen=True)
 class PlotCell(cell.Cell):
@@ -109,16 +105,16 @@ class PlotCell(cell.Cell):
     at: tuple[int, int] | None = field(default=None, compare=False)
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
     # The ids of the salient concepts the plot references.
-    _concepts: Sequence[str] = ()
-    _characters: Sequence[str] = ()
+    concept_ids: Sequence[str] = ()
+    character_ids: Sequence[str] = ()
 
     def __post_init__(self) -> None:
         # Kept as tuples, whatever sequences they come as, so that no one changes
         # them in place.
         object.__setattr__(self, "nodes", tuple(self.nodes))
         object.__setattr__(self, "edges", tuple(self.edges))
-        object.__setattr__(self, "_concepts", tuple(self._concepts))
-        object.__setattr__(self, "_characters", tuple(self._characters))
+        object.__setattr__(self, "concept_ids", tuple(self.concept_ids))
+        object.__setattr__(self, "character_ids", tuple(self.character_ids))
 
     @property
     def source(self) -> str:  # type: ignore[override]
@@ -159,7 +155,7 @@ class PlotCell(cell.Cell):
     def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
         """The salient concepts of `document` the plot references, in the order it
         references them; a concept the document no longer has is left out."""
-        referenced = [document.cell_with_id(concept_id) for concept_id in self._concepts]
+        referenced = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
         concepts = [held for held in referenced if isinstance(held, cells.SalientConceptCell)]
         return concepts
 
@@ -194,21 +190,26 @@ class PlotCell(cell.Cell):
     def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> PlotCell:
         """The plot referencing `concepts`, in their order."""
         concept_ids = [concept.unique_id for concept in concepts]
-        referencing = replace(self, _concepts=concept_ids)
+        referencing = replace(self, concept_ids=concept_ids)
         return referencing
 
     def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
-        referenced = [document.cell_with_id(character_id) for character_id in self._characters]
+        referenced = [document.cell_with_id(character_id) for character_id in self.character_ids]
         characters = [held for held in referenced if isinstance(held, cells.CharacterCell)]
         return characters
 
     def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotCell:
         character_ids = [character.unique_id for character in characters]
-        following = replace(self, _characters=character_ids)
+        following = replace(self, character_ids=character_ids)
         return following
 
-    def accept(self, visitor: cell_visitor.CellVisitor[_Result]) -> _Result:
-        return visitor.visit_plot(self)
+    @property
+    def annotated_passages(self) -> cells.AnnotatedPassages:
+        story_word_ranges = [
+            node.story_word_range for node in self.nodes if node.story_word_range is not None
+        ]
+        annotated_passages = cells.AnnotatedPassages(self.title, story_word_ranges)
+        return annotated_passages
 
 
 def written_plot_body(overview: str, nodes: list[PlotNode]) -> str:

@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const DIVIDER = "divider";
 
@@ -21,9 +20,5 @@ export class DividerCell extends Cell {
 
     withFolded(folded: boolean): DividerCell {
         return new DividerCell(this.source, folded, this.at, this.uniqueId);
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitDivider(this);
     }
 }

@@ -1479,7 +1479,7 @@ describe("a plot's characters", () => {
 
         const changed = change(plot);
 
-        expect(changed._characters).toEqual(["v1", "d1"]);
+        expect(changed.characterIds).toEqual(["v1", "d1"]);
     });
 
     it("are written into the plot's marker", () => {
@@ -1532,7 +1532,7 @@ describe("a character's concepts", () => {
 
         const changed = change(character);
 
-        expect(changed._concepts).toEqual(["k1", "k2"]);
+        expect(changed.conceptIds).toEqual(["k1", "k2"]);
     });
 
     it("are written into the character's marker", () => {
@@ -1585,7 +1585,7 @@ describe("a place's parent", () => {
 
         const placed = place.withParent(parent);
 
-        expect(placed._parent).toBe(expected);
+        expect(placed.parentId).toBe(expected);
     });
 
     it.each([
@@ -1596,7 +1596,7 @@ describe("a place's parent", () => {
 
         const changed = change(place);
 
-        expect(changed._parent).toBe("en");
+        expect(changed.parentId).toBe("en");
     });
 
     it("is written into the place's marker", () => {

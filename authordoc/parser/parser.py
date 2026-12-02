@@ -4,11 +4,11 @@ import re
 from collections.abc import Sequence
 from uuid import uuid4
 
+from authordoc.parser import marker_attributes
 from authordoc.parser import written_attributes
 from authordoc.storydoc import cell
 from authordoc.storydoc import cells
 from authordoc.storydoc import suggestion
-from authordoc.visitors import marker_attributes
 
 _UNIQUE_ID = "id"
 FOLDED = "folded"
@@ -111,10 +111,9 @@ def parse_suggestions(text: str) -> list[suggestion.Suggestion]:
 
 
 def serialize(document_cells: Sequence[cell.Cell], suggestions: Sequence[suggestion.Suggestion]) -> str:
-    marker_attributes_of = marker_attributes.MarkerAttributes()
     out: list[str] = []
     for c in document_cells:
-        marker = marker_for(c, marker_attributes_of)
+        marker = marker_for(c)
         out.append(marker)
         out.append("")
         if c.source:
@@ -333,8 +332,78 @@ def split_comments(lines: list[str], line_indices: list[int]) -> list[tuple[int,
     return ranges
 
 
-def marker_for(c: cell.Cell, marker_attributes_of: marker_attributes.MarkerAttributes) -> str:
-    attributes_of_the_kind = c.accept(marker_attributes_of)
+def marker_attributes_for(c: cell.Cell) -> dict[str, str]:
+    attributes: dict[str, str] = {}
+    if isinstance(c, (cells.ChapterCell, cells.PartCell, cells.DisclaimerCell)):
+        attributes = {marker_attributes.TITLE: c.title}
+    if isinstance(c, cells.TitlePageCell):
+        attributes = {
+            marker_attributes.TITLE: c.title,
+            marker_attributes.SUBTITLE: c.subtitle,
+            marker_attributes.AUTHOR: c.author,
+            marker_attributes.PUBLISHER: c.publisher,
+            marker_attributes.DATE: c.date,
+            marker_attributes.VERSION: c.version,
+            marker_attributes.ISBN: c.isbn,
+            marker_attributes.COVER_DESIGNER: c.cover_designer,
+            marker_attributes.LANGUAGE: c.language,
+        }
+    if isinstance(c, cells.ImageCell):
+        full_page = "" if c.full_page else marker_attributes.NO
+        attributes = {marker_attributes.SRC: c.src, marker_attributes.FULL_PAGE: full_page}
+    if isinstance(c, cells.AboutCell):
+        attributes = {
+            marker_attributes.KDP: c.kdp,
+            marker_attributes.WEBSITE: c.website,
+            marker_attributes.SUBSTACK: c.substack,
+            marker_attributes.PORTRAIT: c.portrait,
+        }
+    if isinstance(c, cells.RecapCell):
+        attributes = {marker_attributes.DOCUMENTS: c.documents}
+    if isinstance(c, cells.SalientConceptCell):
+        serialized_references = [
+            f"{reference.reference_id}:{reference.story_word_range.cell_id}"
+            f":{reference.story_word_range.start}-{reference.story_word_range.end}"
+            for reference in c.references
+        ]
+        references = ", ".join(serialized_references)
+        attributes = {
+            marker_attributes.TITLE: c.title,
+            marker_attributes.SALIENT_CONCEPT_REFERENCES: references,
+        }
+    if isinstance(c, cells.PlotCell):
+        serialized_edges = [
+            f"{edge.edge_id}:{edge.from_node_id}>{edge.to_node_id}" for edge in c.edges
+        ]
+        edges = ", ".join(serialized_edges)
+        concepts = ", ".join(c.concept_ids)
+        characters = ", ".join(c.character_ids)
+        attributes = {
+            marker_attributes.TITLE: c.title,
+            marker_attributes.PLOT_EDGES: edges,
+            marker_attributes.PLOT_CONCEPTS: concepts,
+            marker_attributes.PLOT_CHARACTERS: characters,
+        }
+    if isinstance(c, cells.CharacterCell):
+        concepts = ", ".join(c.concept_ids)
+        attributes = {
+            marker_attributes.TITLE: c.title,
+            marker_attributes.CHARACTER_CONCEPTS: concepts,
+        }
+    if isinstance(c, cells.PlaceCell):
+        attributes = {
+            marker_attributes.TITLE: c.title,
+            marker_attributes.PLACE_PARENT: c.parent_id,
+        }
+    if isinstance(c, cells.UnknownCell):
+        unknown_attributes = dict(c.attrs)
+        return unknown_attributes
+    attributes_with_values = {name: value for name, value in attributes.items() if value != ""}
+    return attributes_with_values
+
+
+def marker_for(c: cell.Cell) -> str:
+    attributes_of_the_kind = marker_attributes_for(c)
     folded = {FOLDED: _TRUE} if c.folded else {}
     written_attrs = {_UNIQUE_ID: c.unique_id, **attributes_of_the_kind, **folded}
     said = "".join(

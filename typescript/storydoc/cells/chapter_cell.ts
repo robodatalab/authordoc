@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const CHAPTER = "chapter";
 
@@ -34,9 +33,5 @@ export class ChapterCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitChapter(this);
     }
 }

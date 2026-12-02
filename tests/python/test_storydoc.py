@@ -1807,7 +1807,7 @@ class PlotCharacters(unittest.TestCase):
 
         changed = change(plot)
 
-        self.assertEqual(changed._characters, ("v1", "d1"))
+        self.assertEqual(changed.character_ids, ("v1", "d1"))
 
     def test_are_written_into_the_plots_marker(self) -> None:
         varn = CharacterCell("Captain Varn", "", False, None, "v1")
@@ -1857,7 +1857,7 @@ class CharacterConcepts(unittest.TestCase):
 
         changed = change(character)
 
-        self.assertEqual(changed._concepts, ("k1", "k2"))
+        self.assertEqual(changed.concept_ids, ("k1", "k2"))
 
     def test_are_written_into_the_characters_marker(self) -> None:
         motherhood = SalientConceptCell("Motherhood", [], "", False, None, "k1")
@@ -1910,7 +1910,7 @@ class PlaceParent(unittest.TestCase):
 
         placed = place.with_parent(parent)
 
-        self.assertEqual(placed._parent, expected)
+        self.assertEqual(placed.parent_id, expected)
 
     @parameterized.expand(
         [
@@ -1923,7 +1923,7 @@ class PlaceParent(unittest.TestCase):
 
         changed = change(place)
 
-        self.assertEqual(changed._parent, "en")
+        self.assertEqual(changed.parent_id, "en")
 
     def test_is_written_into_the_places_marker(self) -> None:
         england = PlaceCell("England", "", False, None, "en")

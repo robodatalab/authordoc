@@ -1,13 +1,12 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 import { SalientConceptCell } from "./salient_concept_cell";
 
 export const CHARACTER = "character";
 
 export class CharacterCell extends Cell {
     readonly kind = CHARACTER;
-    readonly _concepts: readonly string[];
+    readonly conceptIds: readonly string[];
 
     constructor(
         readonly title: string = "",
@@ -18,11 +17,11 @@ export class CharacterCell extends Cell {
         concepts: readonly string[] = [],
     ) {
         super(source, folded, at, uniqueId);
-        this._concepts = Object.freeze([...concepts]);
+        this.conceptIds = Object.freeze([...concepts]);
     }
 
     concepts(document: Document): SalientConceptCell[] {
-        const referenced = this._concepts.map((conceptId) =>
+        const referenced = this.conceptIds.map((conceptId) =>
             document.cellWithId(conceptId),
         );
         const concepts = referenced.filter(
@@ -51,7 +50,7 @@ export class CharacterCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
+            this.conceptIds,
         );
     }
 
@@ -62,11 +61,7 @@ export class CharacterCell extends Cell {
             folded,
             this.at,
             this.uniqueId,
-            this._concepts,
+            this.conceptIds,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitCharacter(this);
     }
 }

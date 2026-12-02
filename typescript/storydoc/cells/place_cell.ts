@@ -1,6 +1,5 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const PLACE = "place";
 
@@ -13,13 +12,13 @@ export class PlaceCell extends Cell {
         folded: boolean = false,
         at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
-        readonly _parent: string = "",
+        readonly parentId: string = "",
     ) {
         super(source, folded, at, uniqueId);
     }
 
     parent(document: Document): PlaceCell | undefined {
-        const referenced = document.cellWithId(this._parent);
+        const referenced = document.cellWithId(this.parentId);
         const parent = referenced instanceof PlaceCell ? referenced : undefined;
         return parent;
     }
@@ -72,7 +71,7 @@ export class PlaceCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._parent,
+            this.parentId,
         );
     }
 
@@ -83,11 +82,7 @@ export class PlaceCell extends Cell {
             folded,
             this.at,
             this.uniqueId,
-            this._parent,
+            this.parentId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitPlace(this);
     }
 }

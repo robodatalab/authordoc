@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const ABOUT = "about";
 
@@ -43,9 +42,5 @@ export class AboutCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitAbout(this);
     }
 }

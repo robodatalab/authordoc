@@ -1,16 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TypeVar
 from uuid import uuid4
 
 from authordoc.storydoc import cell
-from authordoc.storydoc import cell_visitor
 
 
 NOTE = "note"
-
-_Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
@@ -26,6 +22,3 @@ class NoteCell(cell.Cell):
 
     def with_folded(self, folded: bool) -> NoteCell:
         return replace(self, folded=folded)
-
-    def accept(self, visitor: cell_visitor.CellVisitor[_Result]) -> _Result:
-        return visitor.visit_note(self)

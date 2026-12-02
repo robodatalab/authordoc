@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from authordoc import diff
 from authordoc.diff import changes
+from authordoc.parser import marker_attributes
 from authordoc.parser import parser
 from authordoc.storydoc import cell
 from authordoc.storydoc import cells
 from authordoc.storydoc import suggestion
-from authordoc.visitors import marker_attributes
 
 _CELL_ADDED = "added"
 _CELL_REMOVED = "removed"
@@ -77,9 +77,6 @@ def change_from_marker(change_marker: suggestion.ChangeMarker, cell_id: str) -> 
 
 
 class ChangeMarkers(diff.AuthorDocChangeVisitor[suggestion.ChangeMarker]):
-    def __init__(self) -> None:
-        self._marker_attributes = marker_attributes.MarkerAttributes()
-
     def visit_cell_added(self, cell_added: changes.CellAdded) -> suggestion.ChangeMarker:
         header = self._header_of(cell_added.cell)
         header_after = _prefixed(_AFTER, header)
@@ -127,7 +124,7 @@ class ChangeMarkers(diff.AuthorDocChangeVisitor[suggestion.ChangeMarker]):
         raise ValueError(message)
 
     def _header_of(self, c: cell.Cell) -> dict[str, str]:
-        attributes_of_the_kind = c.accept(self._marker_attributes)
+        attributes_of_the_kind = parser.marker_attributes_for(c)
         folded = {marker_attributes.FOLDED: marker_attributes.TRUE} if c.folded else {}
         header = {**attributes_of_the_kind, **folded}
         return header

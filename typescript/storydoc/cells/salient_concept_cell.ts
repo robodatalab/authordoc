@@ -1,5 +1,5 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
+import { AnnotatedPassage, AnnotatedPassages } from "./annotated_passages";
 import type { StoryWordRange } from "./story_word_range";
 
 export const SALIENT_CONCEPT = "salient-concept";
@@ -51,7 +51,19 @@ export class SalientConceptCell extends Cell {
         );
     }
 
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitSalientConcept(this);
+    get annotatedPassages(): AnnotatedPassages {
+        const passages = this.references.map(
+            (reference) =>
+                new AnnotatedPassage(
+                    reference.referenceId,
+                    reference.storyWordRange,
+                ),
+        );
+        const annotatedPassages = new AnnotatedPassages(
+            this.title,
+            this.source,
+            passages,
+        );
+        return annotatedPassages;
     }
 }

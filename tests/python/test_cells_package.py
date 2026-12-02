@@ -4,6 +4,7 @@ from pathlib import Path
 import authordoc
 from authordoc.storydoc import cells
 from authordoc.storydoc.cells.about_cell import ABOUT, AboutCell
+from authordoc.storydoc.cells.annotated_passages import AnnotatedPassages
 from authordoc.storydoc.cells.blurb_cell import BLURB, BlurbCell
 from authordoc.storydoc.cells.chapter_cell import CHAPTER, ChapterCell
 from authordoc.storydoc.cells.character_cell import CHARACTER, CharacterCell
@@ -30,6 +31,7 @@ from authordoc.storydoc.cells.unknown_cell import UnknownCell
 class CellsPackage(unittest.TestCase):
     def test_exports_every_cell_type(self) -> None:
         self.assertIs(cells.AboutCell, AboutCell)
+        self.assertIs(cells.AnnotatedPassages, AnnotatedPassages)
         self.assertIs(cells.BlurbCell, BlurbCell)
         self.assertIs(cells.ChapterCell, ChapterCell)
         self.assertIs(cells.CharacterCell, CharacterCell)

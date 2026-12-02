@@ -9,7 +9,6 @@ from authordoc.diff import changes
 from authordoc.parser import change_markers
 from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
-from authordoc.visitors import marker_attributes
 
 
 @dataclass(frozen=True)
@@ -35,7 +34,6 @@ class AuthorDocDiff:
             moved = changes.CellsMoved(cell_ids_before, cell_ids_after)
             result_diff.append(moved)
 
-        marker_attributes_of = marker_attributes.MarkerAttributes()
         for cell_index, cell_in_rhs in enumerate(rhs.cells):
             cell_in_lhs = lhs.cell_with_id(cell_in_rhs.unique_id)
             if cell_in_lhs is None:
@@ -43,8 +41,8 @@ class AuthorDocDiff:
                 added = changes.CellAdded(cell_index, cell_in_rhs, suggestion_in_rhs)
                 result_diff.append(added)
                 continue
-            marker_in_lhs = parser.marker_for(cell_in_lhs, marker_attributes_of)
-            marker_in_rhs = parser.marker_for(cell_in_rhs, marker_attributes_of)
+            marker_in_lhs = parser.marker_for(cell_in_lhs)
+            marker_in_rhs = parser.marker_for(cell_in_rhs)
             if marker_in_lhs != marker_in_rhs:
                 header_before = cell_in_lhs.with_source("")
                 header_after = cell_in_rhs.with_source("")

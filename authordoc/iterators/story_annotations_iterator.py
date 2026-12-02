@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from authordoc.iterators import story_words_iterator
 from authordoc.storydoc import cells
 from authordoc.storydoc import storydoc
-from authordoc.visitors import annotated_passages_of
 
 
 @dataclass(frozen=True)
@@ -30,13 +29,12 @@ class StoryAnnotationsIterator:
     def __iter__(self) -> Iterator[StoryAnnotationInTheStory]:
         all_story_words = story_words_iterator.StoryWordsIterator(self._document)
         story_words = list(all_story_words)
-        passages_visitor = annotated_passages_of.AnnotatedPassagesOf()
         for cell in self._document.cells:
             if cell.kind != self._cell_kind:
                 continue
-            annotated = cell.accept(passages_visitor)
-            if annotated is None:
+            if not isinstance(cell, (cells.SalientConceptCell, cells.PlotCell)):
                 continue
+            annotated = cell.annotated_passages
             passages: list[StoryWordRangeInTheStory] = []
             for story_word_range in annotated.story_word_ranges:
                 words_covered = [

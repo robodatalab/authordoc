@@ -1,17 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TypeVar
 from uuid import uuid4
 
 from authordoc.storydoc import cell
-from authordoc.storydoc import cell_visitor
 from authordoc.storydoc import storydoc
 
 
 PLACE = "place"
-
-_Result = TypeVar("_Result")
 
 
 @dataclass(frozen=True)
@@ -22,10 +18,10 @@ class PlaceCell(cell.Cell):
     folded: bool = False
     at: tuple[int, int] | None = field(default=None, compare=False)
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
-    _parent: str = ""
+    parent_id: str = ""
 
     def parent(self, document: storydoc.Document) -> PlaceCell | None:
-        referenced = document.cell_with_id(self._parent)
+        referenced = document.cell_with_id(self.parent_id)
         parent = referenced if isinstance(referenced, PlaceCell) else None
         return parent
 
@@ -54,7 +50,7 @@ class PlaceCell(cell.Cell):
 
     def with_parent(self, parent: PlaceCell | None) -> PlaceCell:
         parent_id = "" if parent is None else parent.unique_id
-        placed = replace(self, _parent=parent_id)
+        placed = replace(self, parent_id=parent_id)
         return placed
 
     def with_source(self, source: str) -> PlaceCell:
@@ -62,6 +58,3 @@ class PlaceCell(cell.Cell):
 
     def with_folded(self, folded: bool) -> PlaceCell:
         return replace(self, folded=folded)
-
-    def accept(self, visitor: cell_visitor.CellVisitor[_Result]) -> _Result:
-        return visitor.visit_place(self)

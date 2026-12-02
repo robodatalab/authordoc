@@ -1,11 +1,6 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TypeVar
-
-from authordoc.storydoc import cell_visitor
-
-_Result = TypeVar("_Result")
 
 
 class Cell(ABC):
@@ -35,6 +30,3 @@ class Cell(ABC):
 
     @abstractmethod
     def with_folded(self, folded: bool) -> Cell: ...
-
-    @abstractmethod
-    def accept(self, visitor: cell_visitor.CellVisitor[_Result]) -> _Result: ...

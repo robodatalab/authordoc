@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const NOTE = "note";
 
@@ -21,9 +20,5 @@ export class NoteCell extends Cell {
 
     withFolded(folded: boolean): NoteCell {
         return new NoteCell(this.source, folded, this.at, this.uniqueId);
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitNote(this);
     }
 }

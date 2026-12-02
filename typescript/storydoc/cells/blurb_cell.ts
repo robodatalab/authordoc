@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const BLURB = "blurb";
 
@@ -21,9 +20,5 @@ export class BlurbCell extends Cell {
 
     withFolded(folded: boolean): BlurbCell {
         return new BlurbCell(this.source, folded, this.at, this.uniqueId);
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitBlurb(this);
     }
 }

@@ -52,8 +52,7 @@ import {
     UNIQUE_ID,
     VERSION,
     WEBSITE,
-    MarkerAttributes,
-} from "../visitors/marker_attributes";
+} from "./marker_attributes";
 import { attributesIn, writtenAttributeValue } from "./written_attributes";
 import { ChangeMarker, Suggestion } from "../storydoc/suggestion";
 
@@ -175,10 +174,9 @@ export function serialize(
     cells: readonly Cell[],
     suggestions: readonly Suggestion[],
 ): string {
-    const markerAttributes = new MarkerAttributes();
     const out: string[] = [];
     for (const cell of cells) {
-        const marker = markerFor(cell, markerAttributes);
+        const marker = markerFor(cell);
         out.push(marker);
         out.push("");
         if (cell.source) {
@@ -493,11 +491,88 @@ export function splitComments(
     return ranges;
 }
 
-export function markerFor(
-    cell: Cell,
-    markerAttributes: MarkerAttributes,
-): string {
-    const attributesOfTheKind = cell.accept(markerAttributes);
+export function markerAttributesFor(cell: Cell): Record<string, string> {
+    let attributes: Record<string, string> = {};
+    if (
+        cell instanceof ChapterCell ||
+        cell instanceof PartCell ||
+        cell instanceof DisclaimerCell
+    ) {
+        attributes = { [TITLE]: cell.title };
+    }
+    if (cell instanceof TitlePageCell) {
+        attributes = {
+            [TITLE]: cell.title,
+            [SUBTITLE]: cell.subtitle,
+            [AUTHOR]: cell.author,
+            [PUBLISHER]: cell.publisher,
+            [DATE]: cell.date,
+            [VERSION]: cell.version,
+            [ISBN]: cell.isbn,
+            [COVER_DESIGNER]: cell.coverDesigner,
+            [LANGUAGE]: cell.language,
+        };
+    }
+    if (cell instanceof ImageCell) {
+        const fullPage = cell.fullPage ? "" : NO;
+        attributes = { [SRC]: cell.src, [FULL_PAGE]: fullPage };
+    }
+    if (cell instanceof AboutCell) {
+        attributes = {
+            [KDP]: cell.kdp,
+            [WEBSITE]: cell.website,
+            [SUBSTACK]: cell.substack,
+            [PORTRAIT]: cell.portrait,
+        };
+    }
+    if (cell instanceof RecapCell) {
+        attributes = { [DOCUMENTS]: cell.documents };
+    }
+    if (cell instanceof SalientConceptCell) {
+        const serializedReferences = cell.references.map(
+            (reference) =>
+                `${reference.referenceId}:${reference.storyWordRange.cellId}:${reference.storyWordRange.start}-${reference.storyWordRange.end}`,
+        );
+        const references = serializedReferences.join(", ");
+        attributes = {
+            [TITLE]: cell.title,
+            [SALIENT_CONCEPT_REFERENCES]: references,
+        };
+    }
+    if (cell instanceof PlotCell) {
+        const serializedEdges = cell.edges.map(
+            (edge) => `${edge.edgeId}:${edge.fromNodeId}>${edge.toNodeId}`,
+        );
+        const edges = serializedEdges.join(", ");
+        const concepts = cell.conceptIds.join(", ");
+        const characters = cell.characterIds.join(", ");
+        attributes = {
+            [TITLE]: cell.title,
+            [PLOT_EDGES]: edges,
+            [PLOT_CONCEPTS]: concepts,
+            [PLOT_CHARACTERS]: characters,
+        };
+    }
+    if (cell instanceof CharacterCell) {
+        const concepts = cell.conceptIds.join(", ");
+        attributes = { [TITLE]: cell.title, [CHARACTER_CONCEPTS]: concepts };
+    }
+    if (cell instanceof PlaceCell) {
+        attributes = { [TITLE]: cell.title, [PLACE_PARENT]: cell.parentId };
+    }
+    if (cell instanceof UnknownCell) {
+        const unknownAttributes = { ...cell.attrs };
+        return unknownAttributes;
+    }
+    const entriesWithValues = Object.entries(attributes).filter(
+        ([, value]) => value !== "",
+    );
+    const attributesWithValues = Object.fromEntries(entriesWithValues);
+    return attributesWithValues;
+}
+
+export function markerFor(cell: Cell): string {
+    const attributesOfTheKind = markerAttributesFor(cell);
     const writtenAttrs = {
         [UNIQUE_ID]: cell.uniqueId,
         ...attributesOfTheKind,

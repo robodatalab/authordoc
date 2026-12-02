@@ -1,8 +1,8 @@
 import type { Cell } from "../storydoc/cell";
 import { MARKDOWN } from "../storydoc/cells/markdown_cell";
-import { cellFromMarker } from "./parser";
+import { cellFromMarker, markerAttributesFor } from "./parser";
 import { ChangeMarker } from "../storydoc/suggestion";
-import { FOLDED, MarkerAttributes, TRUE } from "../visitors/marker_attributes";
+import { FOLDED, TRUE } from "./marker_attributes";
 import type { AuthorDocChange } from "../diff/author_doc_change";
 import type { AuthorDocChangeVisitor } from "../diff/author_doc_change_visitor";
 import { CellAdded } from "../diff/changes/cell_added";
@@ -111,8 +111,6 @@ export function changeFromMarker(changeMarker: ChangeMarker, cellId: string): Au
 }
 
 export class ChangeMarkers implements AuthorDocChangeVisitor<ChangeMarker> {
-    private readonly markerAttributes = new MarkerAttributes();
-
     visitCellAdded(cellAdded: CellAdded): ChangeMarker {
         const header = this.headerOf(cellAdded.cell);
         const headerAfter = prefixed(AFTER, header);
@@ -181,7 +179,7 @@ export class ChangeMarkers implements AuthorDocChangeVisitor<ChangeMarker> {
     }
 
     private headerOf(cell: Cell): Record<string, string> {
-        const attributesOfTheKind = cell.accept(this.markerAttributes);
+        const attributesOfTheKind = markerAttributesFor(cell);
         const header = {
             ...attributesOfTheKind,
             ...(cell.folded ? { [FOLDED]: TRUE } : {}),

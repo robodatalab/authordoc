@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const TITLE_PAGE = "title-page";
 
@@ -58,9 +57,5 @@ export class TitlePageCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitTitlePage(this);
     }
 }

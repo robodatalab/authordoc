@@ -1,6 +1,7 @@
+import { PlotCell } from "../storydoc/cells/plot_cell";
+import { SalientConceptCell } from "../storydoc/cells/salient_concept_cell";
 import { StoryWordRange } from "../storydoc/cells/story_word_range";
 import type { Document } from "../storydoc/storydoc";
-import { AnnotatedPassagesOf } from "../visitors/annotated_passages_of";
 import { StoryWordsIterator } from "./story_words_iterator";
 
 export class StoryWordRangeInTheStory extends StoryWordRange {
@@ -33,15 +34,19 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
     *[Symbol.iterator](): Iterator<StoryAnnotationInTheStory> {
         const storyWordsIterator = new StoryWordsIterator(this.document);
         const storyWords = Array.from(storyWordsIterator);
-        const annotatedPassagesOf = new AnnotatedPassagesOf();
         for (const cell of this.document.cells) {
             if (cell.kind !== this.cellKind) {
                 continue;
             }
-            const annotated = cell.accept(annotatedPassagesOf);
-            if (annotated === null) {
+            if (
+                !(
+                    cell instanceof SalientConceptCell ||
+                    cell instanceof PlotCell
+                )
+            ) {
                 continue;
             }
+            const annotated = cell.annotatedPassages;
             const passages = annotated.passages.map((passage) => {
                 const range = passage.storyWordRange;
                 const wordsCovered = storyWords

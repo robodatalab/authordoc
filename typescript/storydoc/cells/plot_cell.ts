@@ -1,6 +1,6 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
+import { AnnotatedPassage, AnnotatedPassages } from "./annotated_passages";
 import { CharacterCell } from "./character_cell";
 import { PlaceCell } from "./place_cell";
 import { SalientConceptCell } from "./salient_concept_cell";
@@ -141,8 +141,8 @@ export class PlotCell extends Cell {
     readonly nodes: readonly PlotNode[];
     readonly edges: readonly PlotEdge[];
     // The ids of the salient concepts the plot references.
-    readonly _concepts: readonly string[];
-    readonly _characters: readonly string[];
+    readonly conceptIds: readonly string[];
+    readonly characterIds: readonly string[];
 
     constructor(
         readonly title: string = "",
@@ -160,8 +160,8 @@ export class PlotCell extends Cell {
         // changes them in place.
         this.nodes = Object.freeze([...nodes]);
         this.edges = Object.freeze([...edges]);
-        this._concepts = Object.freeze([...concepts]);
-        this._characters = Object.freeze([...characters]);
+        this.conceptIds = Object.freeze([...concepts]);
+        this.characterIds = Object.freeze([...characters]);
     }
 
     /** The plot whose body is `body`: its overview and events read from it. */
@@ -214,7 +214,7 @@ export class PlotCell extends Cell {
      * references them; a concept the document no longer has is left out.
      */
     concepts(document: Document): SalientConceptCell[] {
-        const referenced = this._concepts.map((conceptId) =>
+        const referenced = this.conceptIds.map((conceptId) =>
             document.cellWithId(conceptId),
         );
         const concepts = referenced.filter(
@@ -231,8 +231,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
     }
 
@@ -245,8 +245,8 @@ export class PlotCell extends Cell {
             folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
     }
 
@@ -259,8 +259,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
     }
 
@@ -273,8 +273,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
         return retitled;
     }
@@ -288,8 +288,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
         return withTheNodes;
     }
@@ -303,8 +303,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
         return withTheEdges;
     }
@@ -321,13 +321,13 @@ export class PlotCell extends Cell {
             this.at,
             this.uniqueId,
             conceptIds,
-            this._characters,
+            this.characterIds,
         );
         return referencing;
     }
 
     characters(document: Document): CharacterCell[] {
-        const referenced = this._characters.map((characterId) =>
+        const referenced = this.characterIds.map((characterId) =>
             document.cellWithId(characterId),
         );
         const characters = referenced.filter(
@@ -346,7 +346,7 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
+            this.conceptIds,
             characterIds,
         );
         return referencing;
@@ -365,8 +365,8 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
     }
 
@@ -392,13 +392,23 @@ export class PlotCell extends Cell {
             this.folded,
             this.at,
             this.uniqueId,
-            this._concepts,
-            this._characters,
+            this.conceptIds,
+            this.characterIds,
         );
     }
 
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitPlot(this);
+    get annotatedPassages(): AnnotatedPassages {
+        const passages = this.nodes.flatMap((node) =>
+            node.storyWordRange === null
+                ? []
+                : [new AnnotatedPassage(node.nodeId, node.storyWordRange)],
+        );
+        const annotatedPassages = new AnnotatedPassages(
+            this.title,
+            this.overview,
+            passages,
+        );
+        return annotatedPassages;
     }
 }
 

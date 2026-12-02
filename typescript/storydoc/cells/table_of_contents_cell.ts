@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export const TABLE_OF_CONTENTS = "contents";
 
@@ -31,9 +30,5 @@ export class TableOfContentsCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitTableOfContents(this);
     }
 }

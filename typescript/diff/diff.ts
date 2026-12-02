@@ -1,7 +1,6 @@
 import { markerFor } from "../parser";
 import { Document } from "../storydoc/storydoc";
 import { Suggestion } from "../storydoc/suggestion";
-import { MarkerAttributes } from "../visitors/marker_attributes";
 import type { AuthorDocChange } from "./author_doc_change";
 import { ChangeMarkers, changeFromMarker } from "../parser/change_markers";
 import { CellAdded } from "./changes/cell_added";
@@ -45,7 +44,6 @@ export class AuthorDocDiff {
             changes.push(new CellsMoved(cellIdsBefore, cellIdsAfter));
         }
 
-        const markerAttributes = new MarkerAttributes();
         for (const [cellIndex, cellInRhs] of rhs.cells.entries()) {
             const cellInLhs = lhs.cellWithId(cellInRhs.uniqueId);
             if (cellInLhs === undefined) {
@@ -54,8 +52,8 @@ export class AuthorDocDiff {
                 changes.push(added);
                 continue;
             }
-            const markerInLhs = markerFor(cellInLhs, markerAttributes);
-            const markerInRhs = markerFor(cellInRhs, markerAttributes);
+            const markerInLhs = markerFor(cellInLhs);
+            const markerInRhs = markerFor(cellInRhs);
             if (markerInLhs !== markerInRhs) {
                 const headerBefore = cellInLhs.withSource("");
                 const headerAfter = cellInRhs.withSource("");

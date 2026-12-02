@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import type { CellVisitor } from "../cell_visitor";
 
 export class UnknownCell extends Cell {
     readonly attrs: Readonly<Record<string, string>>;
@@ -38,9 +37,5 @@ export class UnknownCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    accept<Result>(visitor: CellVisitor<Result>): Result {
-        return visitor.visitUnknown(this);
     }
 }
