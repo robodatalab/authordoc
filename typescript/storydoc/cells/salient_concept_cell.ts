@@ -1,5 +1,4 @@
 import { Cell } from "../cell";
-import { AnnotatedPassage, AnnotatedPassages } from "./annotated_passages";
 import type { StoryWordRange } from "./story_word_range";
 
 export const SALIENT_CONCEPT = "salient-concept";
@@ -49,21 +48,5 @@ export class SalientConceptCell extends Cell {
             this.at,
             this.uniqueId,
         );
-    }
-
-    get annotatedPassages(): AnnotatedPassages {
-        const passages = this.references.map(
-            (reference) =>
-                new AnnotatedPassage(
-                    reference.referenceId,
-                    reference.storyWordRange,
-                ),
-        );
-        const annotatedPassages = new AnnotatedPassages(
-            this.title,
-            this.source,
-            passages,
-        );
-        return annotatedPassages;
     }
 }

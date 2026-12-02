@@ -37,9 +37,3 @@ class SalientConceptCell(cell.Cell):
 
     def with_folded(self, folded: bool) -> SalientConceptCell:
         return replace(self, folded=folded)
-
-    @property
-    def annotated_passages(self) -> cells.AnnotatedPassages:
-        story_word_ranges = [reference.story_word_range for reference in self.references]
-        annotated_passages = cells.AnnotatedPassages(self.title, story_word_ranges)
-        return annotated_passages

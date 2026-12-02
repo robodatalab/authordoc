@@ -38,17 +38,27 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
             if (cell.kind !== this.cellKind) {
                 continue;
             }
-            if (
-                !(
-                    cell instanceof SalientConceptCell ||
-                    cell instanceof PlotCell
-                )
-            ) {
+            const passageRanges: [string, StoryWordRange][] = [];
+            let description: string;
+            if (cell instanceof SalientConceptCell) {
+                description = cell.source;
+                for (const reference of cell.references) {
+                    passageRanges.push([
+                        reference.referenceId,
+                        reference.storyWordRange,
+                    ]);
+                }
+            } else if (cell instanceof PlotCell) {
+                description = cell.overview;
+                for (const node of cell.nodes) {
+                    if (node.storyWordRange !== null) {
+                        passageRanges.push([node.nodeId, node.storyWordRange]);
+                    }
+                }
+            } else {
                 continue;
             }
-            const annotated = cell.annotatedPassages;
-            const passages = annotated.passages.map((passage) => {
-                const range = passage.storyWordRange;
+            const passages = passageRanges.map(([passageId, range]) => {
                 const wordsCovered = storyWords
                     .filter(
                         (word) =>
@@ -59,19 +69,20 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
                     .map((word) => word.text);
                 const wordsItCovers = wordsCovered.join(" ");
                 return new StoryWordRangeInTheStory(
-                    passage.passageId,
+                    passageId,
                     range.cellId,
                     range.start,
                     range.end,
                     wordsItCovers,
                 );
             });
-            yield new StoryAnnotationInTheStory(
+            const annotation = new StoryAnnotationInTheStory(
                 cell.uniqueId,
-                annotated.title,
-                annotated.description,
+                cell.title,
+                description,
                 passages,
             );
+            yield annotation;
         }
     }
 }

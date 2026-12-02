@@ -1,6 +1,5 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
-import { AnnotatedPassage, AnnotatedPassages } from "./annotated_passages";
 import { CharacterCell } from "./character_cell";
 import { PlaceCell } from "./place_cell";
 import { SalientConceptCell } from "./salient_concept_cell";
@@ -395,20 +394,6 @@ export class PlotCell extends Cell {
             this.conceptIds,
             this.characterIds,
         );
-    }
-
-    get annotatedPassages(): AnnotatedPassages {
-        const passages = this.nodes.flatMap((node) =>
-            node.storyWordRange === null
-                ? []
-                : [new AnnotatedPassage(node.nodeId, node.storyWordRange)],
-        );
-        const annotatedPassages = new AnnotatedPassages(
-            this.title,
-            this.overview,
-            passages,
-        );
-        return annotatedPassages;
     }
 }
 

@@ -1,7 +1,6 @@
 """Definitions of cell implementations"""
 
 from authordoc.storydoc.cells.about_cell import ABOUT, AboutCell
-from authordoc.storydoc.cells.annotated_passages import AnnotatedPassages
 from authordoc.storydoc.cells.blurb_cell import BLURB, BlurbCell
 from authordoc.storydoc.cells.chapter_cell import CHAPTER, ChapterCell
 from authordoc.storydoc.cells.character_cell import CHARACTER, CharacterCell
@@ -42,7 +41,6 @@ __all__ = [
     "TABLE_OF_CONTENTS",
     "TITLE_PAGE",
     "AboutCell",
-    "AnnotatedPassages",
     "BlurbCell",
     "ChapterCell",
     "CharacterCell",

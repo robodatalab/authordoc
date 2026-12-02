@@ -10,6 +10,7 @@ from authordoc.storydoc import storydoc
 
 @dataclass(frozen=True)
 class StoryWordRangeInTheStory(cells.StoryWordRange):
+    passage_id: str
     words_it_covers: str
 
 
@@ -32,11 +33,22 @@ class StoryAnnotationsIterator:
         for cell in self._document.cells:
             if cell.kind != self._cell_kind:
                 continue
-            if not isinstance(cell, (cells.SalientConceptCell, cells.PlotCell)):
+            passage_ranges: list[tuple[str, cells.StoryWordRange]] = []
+            if isinstance(cell, cells.SalientConceptCell):
+                description = cell.source
+                for reference in cell.references:
+                    passage_range = (reference.reference_id, reference.story_word_range)
+                    passage_ranges.append(passage_range)
+            elif isinstance(cell, cells.PlotCell):
+                description = cell.overview
+                for node in cell.nodes:
+                    if node.story_word_range is not None:
+                        passage_range = (node.node_id, node.story_word_range)
+                        passage_ranges.append(passage_range)
+            else:
                 continue
-            annotated = cell.annotated_passages
             passages: list[StoryWordRangeInTheStory] = []
-            for story_word_range in annotated.story_word_ranges:
+            for passage_id, story_word_range in passage_ranges:
                 words_covered = [
                     word.text
                     for word in story_words
@@ -49,9 +61,11 @@ class StoryAnnotationsIterator:
                     story_word_range.cell_id,
                     story_word_range.start,
                     story_word_range.end,
+                    passage_id,
                     words_it_covers,
                 )
                 passages.append(passage)
-            yield StoryAnnotationInTheStory(
-                cell.unique_id, annotated.title, cell.source, passages
+            annotation = StoryAnnotationInTheStory(
+                cell.unique_id, cell.title, description, passages
             )
+            yield annotation

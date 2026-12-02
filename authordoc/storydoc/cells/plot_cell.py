@@ -203,14 +203,6 @@ class PlotCell(cell.Cell):
         following = replace(self, character_ids=character_ids)
         return following
 
-    @property
-    def annotated_passages(self) -> cells.AnnotatedPassages:
-        story_word_ranges = [
-            node.story_word_range for node in self.nodes if node.story_word_range is not None
-        ]
-        annotated_passages = cells.AnnotatedPassages(self.title, story_word_ranges)
-        return annotated_passages
-
 
 def written_plot_body(overview: str, nodes: list[PlotNode]) -> str:
     """A plot's body as the schema writes it; nothing at all for a plot with
