@@ -15,6 +15,10 @@
             "types": "./lib/diff/index.d.ts",
             "default": "./lib/diff/index.js"
         },
+        "./storydoc": {
+            "types": "./lib/storydoc/index.d.ts",
+            "default": "./lib/storydoc/index.js"
+        },
         "./*": {
             "types": "./lib/*.d.ts",
             "default": "./lib/*.js"
