@@ -126,6 +126,48 @@ if (cell instanceof MarkdownCell) {
 
 Cloning goes all the way down: a cloned document holds clones of its cells, and a cloned plot holds clones of its events. Nothing done to a clone changes the original, and nothing done to the original changes the clone.
 
+### Suggestions
+
+A suggestion catches the changes made to one cell, so that they can be accepted or rejected later. It is switched on for a cell, and while it is on the cell's getters and setters work exactly as they do without it: getters return the changed values, and setters keep changing them.
+
+| Operation | Python | TypeScript |
+|---|---|---|
+| Start catching the changes made to a cell | `cell.start_suggestion()` | `cell.startSuggestion()` |
+| Whether a suggestion is on | `cell.has_suggestion()` | `cell.hasSuggestion()` |
+| Keep the changes made since the start | `cell.accept_suggestion()` | `cell.acceptSuggestion()` |
+| Undo the changes made since the start | `cell.reject_suggestion()` | `cell.rejectSuggestion()` |
+
+- Accepting and rejecting both switch the suggestion off.
+- Starting a suggestion on a cell that already has one changes nothing: rejecting still takes the cell back to what it was at the first start.
+- Rejecting a cell that has no suggestion changes nothing.
+- A change made to an event of a plot is caught by the plot's suggestion.
+- `clone()` carries the suggestion, so a clone can be accepted or rejected on its own.
+
+```python
+from authordoc.storydoc import cells
+
+cell = document.cell_with_id("c1")
+if isinstance(cell, cells.MarkdownCell):
+    cell.start_suggestion()
+    cell.set_markdown_text("She saw the open door.")
+    cell.reject_suggestion()
+```
+
+```ts
+import { MarkdownCell } from "authordoc/storydoc/cells/markdown_cell";
+
+const cell = document.cellWithId("c1");
+if (cell instanceof MarkdownCell) {
+    cell.startSuggestion();
+    cell.setMarkdownText("She saw the open door.");
+    cell.rejectSuggestion();
+}
+```
+
+A suggestion started this way is kept in memory only. `serialize()` and `save()` write the cell's current values and nothing about the suggestion, so a document that is saved and read again comes back with the changes kept and no suggestion on. Applying a diff with `apply` has the same effect on the document it returns. Accept or reject before saving.
+
+These are separate from the suggestions stored in a document's file, which are read with `document.suggestions`.
+
 ### Tracking changes
 
 To change a document and know what changed, clone it, change the clone, and take the diff between the two:
