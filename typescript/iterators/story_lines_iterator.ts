@@ -1,4 +1,5 @@
-import { splitComments } from "../parser";
+import type { Cell } from "../storydoc/cell";
+import { MARKER, SUGGESTION_MARKER, splitComments } from "../storydoc/parser";
 import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
 
@@ -9,19 +10,51 @@ import { ProseCellsIterator } from "./prose_cells_iterator";
 export class StoryLinesIterator implements Iterable<[number, string]> {
     constructor(
         private readonly document: Document,
-        private readonly start: number = 0,
-        private readonly end: number | null = null,
+        private readonly cells: readonly Cell[] | null = null,
     ) {}
 
     *[Symbol.iterator](): Iterator<[number, string]> {
         const lines = this.document.lines;
-        const last = this.end === null ? lines.length - 1 : this.end;
-        const proseCells = new ProseCellsIterator(this.document);
-        for (const cell of proseCells) {
-            if (cell.at === null) {
+        const lineIndicesOfCells: number[][] = [];
+        let insideACell = false;
+        for (const [index, line] of lines.entries()) {
+            if (SUGGESTION_MARKER.test(line)) {
+                insideACell = false;
                 continue;
             }
-            const [first, final] = cell.at;
+            if (MARKER.test(line)) {
+                lineIndicesOfCells.push([]);
+                insideACell = true;
+                continue;
+            }
+            if (insideACell && line !== "") {
+                lineIndicesOfCells[lineIndicesOfCells.length - 1].push(index);
+            }
+        }
+
+        const proseCells = new ProseCellsIterator(this.document);
+        const proseCellIds = new Set<string>();
+        for (const proseCell of proseCells) {
+            proseCellIds.add(proseCell.uniqueId);
+        }
+        const documentCells = this.document.cells;
+        const cellsToRead = this.cells ?? documentCells;
+        const cellIdsToRead = new Set(
+            cellsToRead.map((cellToRead) => cellToRead.uniqueId),
+        );
+        for (const [cellIndex, cell] of documentCells.entries()) {
+            const lineIndices = lineIndicesOfCells[cellIndex];
+            if (
+                !proseCellIds.has(cell.uniqueId) ||
+                !cellIdsToRead.has(cell.uniqueId)
+            ) {
+                continue;
+            }
+            if (lineIndices === undefined || lineIndices.length === 0) {
+                continue;
+            }
+            const first = lineIndices[0];
+            const final = lineIndices[lineIndices.length - 1];
             const covered = Array.from(
                 { length: final + 1 - first },
                 (_, offset) => first + offset,
@@ -31,11 +64,7 @@ export class StoryLinesIterator implements Iterable<[number, string]> {
             // more story than the markers around them.
             const keptRanges = splitComments(coveredLines, covered);
             for (const [keptFirst, keptLast] of keptRanges) {
-                for (
-                    let index = Math.max(keptFirst, this.start);
-                    index < Math.min(keptLast, last) + 1;
-                    index += 1
-                ) {
+                for (let index = keptFirst; index < keptLast + 1; index += 1) {
                     if (lines[index].trim()) {
                         yield [index, lines[index]];
                     }

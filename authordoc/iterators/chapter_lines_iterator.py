@@ -13,12 +13,8 @@ class ChapterLinesIterator:
         self._cells = cells
 
     def __iter__(self) -> Iterator[tuple[int, str]]:
-        for c in self._cells:
-            if c.at is None:
-                continue
-            first, final = c.at
-            lines_of_the_cell = story_lines_iterator.StoryLinesIterator(self._document, first, final)
-            yield from lines_of_the_cell
+        lines_of_the_cells = story_lines_iterator.StoryLinesIterator(self._document, self._cells)
+        yield from lines_of_the_cells
 
     def text(self) -> str:
         lines = [line for _, line in self]

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from authordoc import passages_synchronizer
 from authordoc.storydoc import cell
 from authordoc.storydoc import cells
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 
 
@@ -57,9 +58,13 @@ def cells_by_section(document_cells: list[cell.Cell]) -> list[CellsInASection]:
     whole_document: list[CellsInASection] = []
     open_sections: list[CellsInASection] = []
     for c in document_cells:
-        while open_sections and not a_section_of_kind_holds(
-            open_sections[-1].cell.kind, c.kind
-        ):
+        cell_text = c.serialize()
+        kind = parser.deserialize_kind(cell_text)
+        while open_sections:
+            section_text = open_sections[-1].cell.serialize()
+            section_kind = parser.deserialize_kind(section_text)
+            if a_section_of_kind_holds(section_kind, kind):
+                break
             open_sections.pop()
         section = CellsInASection(c)
         holder = open_sections[-1].within if open_sections else whole_document

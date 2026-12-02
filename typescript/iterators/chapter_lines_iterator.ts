@@ -9,18 +9,11 @@ export class ChapterLinesIterator implements Iterable<[number, string]> {
     ) {}
 
     *[Symbol.iterator](): Iterator<[number, string]> {
-        for (const cell of this.cells) {
-            if (cell.at === null) {
-                continue;
-            }
-            const [first, final] = cell.at;
-            const linesOfTheCell = new StoryLinesIterator(
-                this.document,
-                first,
-                final,
-            );
-            yield* linesOfTheCell;
-        }
+        const linesOfTheCells = new StoryLinesIterator(
+            this.document,
+            this.cells,
+        );
+        yield* linesOfTheCells;
     }
 
     text(): string {

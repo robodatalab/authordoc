@@ -1,13 +1,18 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
+import {
+    attributesIn,
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+    writtenAttributeValue,
+} from "../parser";
 import { CharacterCell } from "./character_cell";
 import { PlaceCell } from "./place_cell";
 import { SalientConceptCell } from "./salient_concept_cell";
 import { StoryWordRange } from "./story_word_range";
-import {
-    attributesIn,
-    writtenAttributeValue,
-} from "../../parser/written_attributes";
 
 export const PLOT = "plot";
 
@@ -38,6 +43,15 @@ const TIMESTAMP = "timestamp";
 const PLACE = "place";
 const CHARACTERS = "characters";
 const WORDS = "words";
+
+const PLOT_TITLE = "title";
+const PLOT_EDGES = "edges";
+const PLOT_CONCEPTS = "concepts";
+const PLOT_CHARACTERS = "characters";
+const PLOT_LEGACY_NODES = "nodes";
+
+const PLOT_EDGE = /^\s*([^:\s]+):([^>\s]+)>(\S+)\s*$/;
+const PLOT_LEGACY_NODE = /^\s*([^:\s]+):([^:\s]+):(\d+)-(\d+)\s*$/;
 
 export class PlotNode {
     readonly characterIds: readonly string[];
@@ -136,7 +150,6 @@ export class PlotEdge {
 }
 
 export class PlotCell extends Cell {
-    readonly kind = PLOT;
     readonly nodes: readonly PlotNode[];
     readonly edges: readonly PlotEdge[];
     // The ids of the salient concepts the plot references.
@@ -149,12 +162,11 @@ export class PlotCell extends Cell {
         edges: readonly PlotEdge[] = [],
         readonly overview: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
         concepts: readonly string[] = [],
         characters: readonly string[] = [],
     ) {
-        super(writtenPlotBody(overview, nodes), folded, at, uniqueId);
+        super(writtenPlotBody(overview, nodes), folded, uniqueId);
         // Kept as frozen copies, whatever arrays they come as, so that no one
         // changes them in place.
         this.nodes = Object.freeze([...nodes]);
@@ -169,7 +181,6 @@ export class PlotCell extends Cell {
         edges: readonly PlotEdge[],
         body: string,
         folded: boolean,
-        at: readonly [number, number] | null,
         uniqueId: string,
         concepts: readonly string[],
         characters: readonly string[],
@@ -181,7 +192,6 @@ export class PlotCell extends Cell {
             edges,
             overview,
             folded,
-            at,
             uniqueId,
             concepts,
             characters,
@@ -228,7 +238,6 @@ export class PlotCell extends Cell {
             this.edges,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -242,7 +251,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -256,7 +264,6 @@ export class PlotCell extends Cell {
             this.edges,
             overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -270,7 +277,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -285,7 +291,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -300,7 +305,6 @@ export class PlotCell extends Cell {
             edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -317,7 +321,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             conceptIds,
             this.characterIds,
@@ -343,7 +346,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             characterIds,
@@ -362,7 +364,6 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
@@ -389,11 +390,76 @@ export class PlotCell extends Cell {
             this.edges,
             this.overview,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
             this.characterIds,
         );
+    }
+
+    serialize(): string {
+        const serializedEdges = this.edges.map(
+            (edge) => `${edge.edgeId}:${edge.fromNodeId}>${edge.toNodeId}`,
+        );
+        const edges = serializedEdges.join(", ");
+        const concepts = this.conceptIds.join(", ");
+        const characters = this.characterIds.join(", ");
+        const allAttributes = {
+            [PLOT_TITLE]: this.title,
+            [PLOT_EDGES]: edges,
+            [PLOT_CONCEPTS]: concepts,
+            [PLOT_CHARACTERS]: characters,
+        };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            PLOT,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): PlotCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const title = attributes[PLOT_TITLE] ?? "";
+        const serializedEdges = attributes[PLOT_EDGES] ?? "";
+        const edges = deserializeEdges(serializedEdges);
+        const serializedConceptIds = attributes[PLOT_CONCEPTS] ?? "";
+        const conceptIds = deserializeCellIds(serializedConceptIds);
+        const serializedCharacterIds = attributes[PLOT_CHARACTERS] ?? "";
+        const characterIds = deserializeCellIds(serializedCharacterIds);
+        const serializedLegacyNodes = attributes[PLOT_LEGACY_NODES];
+        if (serializedLegacyNodes !== undefined) {
+            const legacyNodes = deserializeLegacyNodes(serializedLegacyNodes);
+            const legacyPlot = new PlotCell(
+                title,
+                legacyNodes,
+                edges,
+                source,
+                folded,
+                uniqueId,
+                conceptIds,
+                characterIds,
+            );
+            return legacyPlot;
+        }
+        const plot = PlotCell.fromBody(
+            title,
+            edges,
+            source,
+            folded,
+            uniqueId,
+            conceptIds,
+            characterIds,
+        );
+        return plot;
     }
 }
 
@@ -490,4 +556,46 @@ function writtenAttributes(attributes: readonly [string, string][]): string {
         .filter(([, value]) => value !== "")
         .map(([name, value]) => ` ${name}="${writtenAttributeValue(value)}"`)
         .join("");
+}
+
+function deserializeEdges(serializedEdges: string): PlotEdge[] {
+    const edges: PlotEdge[] = [];
+    for (const serializedEdge of serializedEdges.split(",")) {
+        const edgeMatch = PLOT_EDGE.exec(serializedEdge);
+        if (edgeMatch === null) {
+            continue;
+        }
+        const edgeId = edgeMatch[1];
+        const fromNodeId = edgeMatch[2];
+        const toNodeId = edgeMatch[3];
+        const edge = new PlotEdge(edgeId, fromNodeId, toNodeId);
+        edges.push(edge);
+    }
+    return edges;
+}
+
+function deserializeLegacyNodes(serializedNodes: string): PlotNode[] {
+    const nodes: PlotNode[] = [];
+    for (const serializedNode of serializedNodes.split(",")) {
+        const nodeMatch = PLOT_LEGACY_NODE.exec(serializedNode);
+        if (nodeMatch === null) {
+            continue;
+        }
+        const nodeId = nodeMatch[1];
+        const cellId = nodeMatch[2];
+        const start = Number(nodeMatch[3]);
+        const end = Number(nodeMatch[4]);
+        const storyWordRange = new StoryWordRange(cellId, start, end);
+        const node = new PlotNode(nodeId, storyWordRange);
+        nodes.push(node);
+    }
+    return nodes;
+}
+
+function deserializeCellIds(serializedCellIds: string): string[] {
+    const trimmedCellIds = serializedCellIds
+        .split(",")
+        .map((cellId) => cellId.trim());
+    const cellIds = trimmedCellIds.filter((cellId) => cellId !== "");
+    return cellIds;
 }

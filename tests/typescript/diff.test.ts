@@ -10,8 +10,8 @@ const THE_STORY = THE_CHAPTER + "\n" + SHE_SAW + "\n" + HE_HEARD;
 
 function theDifferenceBetween(lhsText: string, rhsText: string): AuthorDocDiff {
     return AuthorDocDiff.diff(
-        new Document(lhsText),
-        new Document(rhsText),
+        Document.deserialize(lhsText),
+        Document.deserialize(rhsText),
     );
 }
 
@@ -30,8 +30,8 @@ describe("inverting a difference", () => {
 });
 
 function turningOneIntoTheOther(lhsText: string, rhsText: string): void {
-    const lhs = new Document(lhsText);
-    const rhs = new Document(rhsText);
+    const lhs = Document.deserialize(lhsText);
+    const rhs = Document.deserialize(rhsText);
     const change = AuthorDocDiff.diff(lhs, rhs);
 
     expect(change.applyTheDiff(lhs).text).toEqual(rhs.text);

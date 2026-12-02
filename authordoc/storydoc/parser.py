@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import re
+from uuid import uuid4
+
+WRITTEN_ATTRIBUTE = re.compile(r'([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"')
+
+MARKER = re.compile(r"^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$")
+SUGGESTION_MARKER = re.compile(r"^<!--\s*suggestion:\s*(.*?)\s*-->\s*$")
+CHANGE_MARKER = re.compile(r"^<!--\s*change:\s*([a-z]+)\s*(.*?)\s*-->\s*$")
+
+FOLDED = "folded"
+TRUE = "true"
+
+_UNIQUE_ID = "id"
+
+_COMMENT_OPEN = "<!--"
+_COMMENT_CLOSE = "-->"
+
+
+def serialize_cell(
+    kind: str, unique_id: str, attributes: dict[str, str], folded: bool, source: str
+) -> str:
+    folded_attributes = {FOLDED: TRUE} if folded else {}
+    marker_attributes = {_UNIQUE_ID: unique_id, **attributes, **folded_attributes}
+    serialized_attributes = "".join(
+        f' {name}="{written_attribute_value(value)}"'
+        for name, value in marker_attributes.items()
+    )
+    marker = f"<!-- cell: {kind}{serialized_attributes} -->"
+    if source == "":
+        return marker
+    text = "\n".join([marker, "", source])
+    return text
+
+
+def deserialize_kind(text: str) -> str:
+    marker_match = _marker_match(text)
+    kind = marker_match.group(1)
+    return kind
+
+
+def deserialize_attributes(text: str) -> dict[str, str]:
+    marker_attributes = _marker_attributes(text)
+    attributes = {
+        name: value
+        for name, value in marker_attributes.items()
+        if name not in (_UNIQUE_ID, FOLDED)
+    }
+    return attributes
+
+
+def deserialize_unique_id(text: str) -> str:
+    marker_attributes = _marker_attributes(text)
+    unique_id = marker_attributes.get(_UNIQUE_ID, "") or str(uuid4())
+    return unique_id
+
+
+def deserialize_folded(text: str) -> bool:
+    marker_attributes = _marker_attributes(text)
+    folded = marker_attributes.get(FOLDED, "") == TRUE
+    return folded
+
+
+def deserialize_source(text: str) -> str:
+    lines = text.split("\n")
+    body = "\n".join(lines[1:])
+    source = body.strip("\n")
+    return source
+
+
+def _marker_match(text: str) -> re.Match[str]:
+    lines = text.split("\n", 1)
+    marker = lines[0]
+    marker_match = MARKER.match(marker)
+    if marker_match is None:
+        raise ValueError(f'No cell is written as "{marker}"')
+    return marker_match
+
+
+def _marker_attributes(text: str) -> dict[str, str]:
+    marker_match = _marker_match(text)
+    serialized_attributes = marker_match.group(2)
+    marker_attributes = attributes_in(serialized_attributes)
+    return marker_attributes
+
+
+def split_comments(lines: list[str], line_indices: list[int]) -> list[tuple[int, int]]:
+    ranges: list[tuple[int, int]] = []
+    kept_indices: list[int] = []
+    inside = False
+
+    for line, index in zip(lines, line_indices):
+        # A comment may open on one line and close on another, and one never
+        # closed runs to the end, so a line is only known by what came above it.
+        commented = inside
+        remainder: list[str] = []
+        rest = line
+
+        while rest:
+            if inside:
+                close = rest.find(_COMMENT_CLOSE)
+                if close < 0:
+                    break
+                inside = False
+                rest = rest[close + len(_COMMENT_CLOSE) :]
+            else:
+                opened = rest.find(_COMMENT_OPEN)
+                if opened < 0:
+                    remainder.append(rest)
+                    break
+                remainder.append(rest[:opened])
+                commented = True
+                inside = True
+                rest = rest[opened + len(_COMMENT_OPEN) :]
+
+        # Prose standing beside a comment is still prose; only a line the comment
+        # left nothing of is a comment line. A blank line the author wrote is not.
+        if commented and not "".join(remainder).strip():
+            if kept_indices:
+                ranges.append((kept_indices[0], kept_indices[-1]))
+                kept_indices = []
+        else:
+            kept_indices.append(index)
+
+    if kept_indices:
+        ranges.append((kept_indices[0], kept_indices[-1]))
+
+    return ranges
+
+
+def attributes_in(text: str) -> dict[str, str]:
+    return {name: _unescaped(value) for name, value in WRITTEN_ATTRIBUTE.findall(text)}
+
+
+def written_attribute_value(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def _unescaped(value: str) -> str:
+    return re.sub(
+        r"\\(.)",
+        lambda escape: "\n" if escape.group(1) == "n" else escape.group(1),
+        value,
+        flags=re.DOTALL,
+    )

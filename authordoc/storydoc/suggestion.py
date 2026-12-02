@@ -3,7 +3,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from authordoc.parser import written_attributes
+from authordoc.storydoc import parser
+
+_CELL_ID = "id"
 
 
 @dataclass(frozen=True)
@@ -11,9 +13,24 @@ class ChangeMarker:
     change: str
     attributes: dict[str, str]
 
-    def __str__(self) -> str:
-        said = "".join(f' {name}="{written_attributes.written_attribute_value(value)}"' for name, value in self.attributes.items())
+    def serialize(self) -> str:
+        said = "".join(f' {name}="{parser.written_attribute_value(value)}"' for name, value in self.attributes.items())
         marker = f"<!-- change: {self.change}{said} -->"
+        return marker
+
+    @classmethod
+    def deserialize(cls, text: str) -> ChangeMarker:
+        change_marker_match = parser.CHANGE_MARKER.match(text)
+        if change_marker_match is None:
+            raise ValueError(f'No change marker is written as "{text}"')
+        change = change_marker_match.group(1)
+        serialized_attributes = change_marker_match.group(2)
+        attributes = parser.attributes_in(serialized_attributes)
+        change_marker = cls(change, attributes)
+        return change_marker
+
+    def __str__(self) -> str:
+        marker = self.serialize()
         return marker
 
 
@@ -25,14 +42,28 @@ class Suggestion:
     def __post_init__(self) -> None:
         object.__setattr__(self, "change_markers", tuple(self.change_markers))
 
-    def lines(self) -> list[str]:
-        cell_id_written = written_attributes.written_attribute_value(self.cell_id)
-        marker = f'<!-- suggestion: id="{cell_id_written}" -->'
-        changes_written = [str(change_marker) for change_marker in self.change_markers]
-        lines = [marker, *changes_written]
-        return lines
+    def serialize(self) -> str:
+        cell_id_written = parser.written_attribute_value(self.cell_id)
+        marker = f'<!-- suggestion: {_CELL_ID}="{cell_id_written}" -->'
+        changes_written = [change_marker.serialize() for change_marker in self.change_markers]
+        text = "\n".join([marker, *changes_written])
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> Suggestion:
+        lines = text.split("\n")
+        marker = lines[0]
+        suggestion_marker_match = parser.SUGGESTION_MARKER.match(marker)
+        if suggestion_marker_match is None:
+            raise ValueError(f'No suggestion marker is written as "{marker}"')
+        serialized_attributes = suggestion_marker_match.group(1)
+        attributes = parser.attributes_in(serialized_attributes)
+        cell_id = attributes.get(_CELL_ID, "")
+        change_markers = [ChangeMarker.deserialize(line) for line in lines[1:]]
+        suggestion = cls(cell_id, change_markers)
+        return suggestion
 
     def __str__(self) -> str:
-        lines = self.lines()
-        text = "\n".join([*lines, ""])
+        serialized = self.serialize()
+        text = f"{serialized}\n"
         return text

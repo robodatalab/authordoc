@@ -1,18 +1,24 @@
 import { Cell } from "../cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const RECAP = "recap";
 
-export class RecapCell extends Cell {
-    readonly kind = RECAP;
+const DOCUMENTS = "documents";
 
+export class RecapCell extends Cell {
     constructor(
         readonly documents: string = "",
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     withSource(source: string): RecapCell {
@@ -20,7 +26,6 @@ export class RecapCell extends Cell {
             this.documents,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
         );
     }
@@ -30,8 +35,38 @@ export class RecapCell extends Cell {
             this.documents,
             this.source,
             folded,
-            this.at,
             this.uniqueId,
         );
+    }
+
+    serialize(): string {
+        const allAttributes = { [DOCUMENTS]: this.documents };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            RECAP,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): RecapCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const documents = attributes[DOCUMENTS] ?? "";
+        const recap = new RecapCell(
+            documents,
+            source,
+            folded,
+            uniqueId,
+        );
+        return recap;
     }
 }

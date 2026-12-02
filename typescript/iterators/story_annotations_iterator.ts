@@ -1,3 +1,4 @@
+import { deserializeKind } from "../storydoc/parser";
 import { PlotCell } from "../storydoc/cells/plot_cell";
 import { SalientConceptCell } from "../storydoc/cells/salient_concept_cell";
 import { StoryWordRange } from "../storydoc/cells/story_word_range";
@@ -35,7 +36,9 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
         const storyWordsIterator = new StoryWordsIterator(this.document);
         const storyWords = Array.from(storyWordsIterator);
         for (const cell of this.document.cells) {
-            if (cell.kind !== this.cellKind) {
+            const cellText = cell.serialize();
+            const kind = deserializeKind(cellText);
+            if (kind !== this.cellKind) {
                 continue;
             }
             const passageRanges: [string, StoryWordRange][] = [];

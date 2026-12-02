@@ -24,8 +24,8 @@ function thePlot(nodes: string, edges: string): string {
 }
 
 function withThePassagesInStep(beforeText: string, afterText: string): Document {
-    const before = new Document(beforeText);
-    const after = new Document(afterText);
+    const before = Document.deserialize(beforeText);
+    const after = Document.deserialize(afterText);
     const passagesMoved = synchronizePassages(before, after);
     return passagesMoved.applyTheDiff(after);
 }
@@ -226,10 +226,10 @@ describe("a plot's nodes", () => {
 
 describe("a change that moves no passage", () => {
     it("asks for no change of its own", () => {
-        const before = new Document(
+        const before = Document.deserialize(
             [sheSaw("She saw the door."), HE_HEARD, theConcept("r1:c2:8-17")].join("\n"),
         );
-        const after = new Document(
+        const after = Document.deserialize(
             [
                 sheSaw("She saw the door."),
                 '<!-- cell: markdown id="c3" -->\n\nHe heard the bells.\n',

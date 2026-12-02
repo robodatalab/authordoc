@@ -6,34 +6,17 @@ export function splitlines(text: string): string[] {
     return lines;
 }
 
-/**
- * One thing the document is made of, and what it says it is.
- *
- * `kind` is the cell's identity and is never inferred from its text — a chapter
- * called "Disclaimer" is still a chapter.
- */
+/** One thing the document is made of, and what it says it is. */
 export abstract class Cell {
-    abstract readonly kind: string;
-
     constructor(
         readonly source: string,
         readonly folded: boolean,
-        readonly at: readonly [number, number] | null,
         readonly uniqueId: string,
     ) {}
-
-    offsetOf(line: number, character: number): number {
-        if (this.at === null) {
-            throw new Error(`Cell ${this.uniqueId} stands on no line`);
-        }
-        const above = splitlines(this.source).slice(0, line - this.at[0]);
-        return (
-            above.reduce((sum, written) => sum + written.length + 1, 0) +
-            character
-        );
-    }
 
     abstract withSource(source: string): Cell;
 
     abstract withFolded(folded: boolean): Cell;
+
+    abstract serialize(): string;
 }

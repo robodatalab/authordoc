@@ -18,7 +18,7 @@ const THE_CHAPTER_AFTER =
 
 describe("Suggestion — a change proposed to a cell, kept beside it as the diff the diff tool takes", () => {
     it("is read after the cell it patches, leaving the cells as they are", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
 
         const [suggestion] = document.suggestions;
 
@@ -30,7 +30,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("carries a diff that patches its cell", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
         const suggestion = document.suggestionFor("c1")!;
 
         const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestion);
@@ -40,25 +40,25 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("is written back as it was read", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
 
         expect(document.serialize()).toBe(WITH_A_SUGGESTION);
     });
 
     it("is written back by the deprecated text, too, until it is retired", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
 
         expect(document.text).toBe(WITH_A_SUGGESTION);
     });
 
     it("keeps every change of the diff the diff tool gives, through writing and reading back", () => {
-        const before = new Document(THE_CHAPTER_BEFORE);
-        const after = new Document(THE_CHAPTER_AFTER);
+        const before = Document.deserialize(THE_CHAPTER_BEFORE);
+        const after = Document.deserialize(THE_CHAPTER_AFTER);
         const diff = AuthorDocDiff.diff(before, after);
         const suggestion = diff.toSuggestion("h1");
         const suggested = before.withSuggestion(suggestion);
 
-        const readBack = new Document(suggested.serialize());
+        const readBack = Document.deserialize(suggested.serialize());
         const suggestionReadBack = readBack.suggestionFor("h1")!;
         const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestionReadBack);
         const patched = diffOfTheSuggestion.applyTheDiff(readBack);
@@ -68,7 +68,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("is refused for a cell the document does not have, when added to it", () => {
-        const document = new Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
+        const document = Document.deserialize('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
         const emptyDiff = new AuthorDocDiff([]);
         const suggestion = emptyDiff.toSuggestion("c9");
 
@@ -78,7 +78,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("is refused for a cell the document does not have, when the document is built with it", () => {
-        const document = new Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
+        const document = Document.deserialize('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n');
         const emptyDiff = new AuthorDocDiff([]);
         const suggestion = emptyDiff.toSuggestion("c9");
 
@@ -93,13 +93,13 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
             '<!-- suggestion: id="c9" -->\n' +
             '<!-- change: text from="0" removed="" written="He heard the bell." -->\n';
 
-        expect(() => new Document(text)).toThrow(
+        expect(() => Document.deserialize(text)).toThrow(
             "The suggestion is for cell c9, which the document does not have",
         );
     });
 
     it("is one per cell: a new one for a cell takes the place of the one before", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
         const emptyDiff = new AuthorDocDiff([]);
 
         const suggestion = emptyDiff.toSuggestion("c1");
@@ -110,7 +110,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("can be taken off its cell", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
 
         const withoutIt = document.withoutSuggestion("c1");
 
@@ -121,7 +121,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("stays with the document while its cells change", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
         const [, heHeard] = document.cells;
 
         const heHeardTwice = heHeard.withSource("He heard the bell twice.");
@@ -132,7 +132,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
     });
 
     it("deleting a cell deletes its suggestion", () => {
-        const document = new Document(WITH_A_SUGGESTION);
+        const document = Document.deserialize(WITH_A_SUGGESTION);
         const [sheSaw, heHeard] = document.cells;
         const sheSawRemoved = new CellRemoved(0, sheSaw);
         const removal = new AuthorDocDiff([sheSawRemoved]);
@@ -167,8 +167,8 @@ describe("Suggestion — as a string", () => {
     it("is its marker followed by a change to the title of a chapter", () => {
         const suggestion = new AuthorDocDiff([
             new CellHeaderChanged(
-                new ChapterCell("Bell", "", false, null, "h1"),
-                new ChapterCell("The bell tolls", "", false, null, "h1"),
+                new ChapterCell("Bell", "", false, "h1"),
+                new ChapterCell("The bell tolls", "", false, "h1"),
             ),
         ]).toSuggestion("h1");
 

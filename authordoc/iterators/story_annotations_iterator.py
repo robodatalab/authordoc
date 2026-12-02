@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from authordoc.iterators import story_words_iterator
 from authordoc.storydoc import cells
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 
 
@@ -31,7 +32,9 @@ class StoryAnnotationsIterator:
         all_story_words = story_words_iterator.StoryWordsIterator(self._document)
         story_words = list(all_story_words)
         for cell in self._document.cells:
-            if cell.kind != self._cell_kind:
+            cell_text = cell.serialize()
+            kind = parser.deserialize_kind(cell_text)
+            if kind != self._cell_kind:
                 continue
             passage_ranges: list[tuple[str, cells.StoryWordRange]] = []
             if isinstance(cell, cells.SalientConceptCell):

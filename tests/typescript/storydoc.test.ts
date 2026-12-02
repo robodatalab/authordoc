@@ -40,7 +40,7 @@ import {
 import { SalientConceptsIterator } from "../../typescript/iterators/salient_concepts_iterator";
 import { TopLevelPlacesIterator } from "../../typescript/iterators/top_level_places_iterator";
 import { AuthorDocDiff } from "../../typescript/diff";
-import { parse, parseSuggestions } from "../../typescript/parser";
+import { deserializeKind } from "../../typescript/storydoc/parser";
 import { withSynchronizedPassages } from "../../typescript/passages_synchronizer";
 
 interface CorpusCase {
@@ -57,17 +57,19 @@ const CORPUS: { cases: CorpusCase[] } = JSON.parse(
 
 describe("the shared corpus — the same documents authordoc/parser.py reads", () => {
     it.each(CORPUS.cases)("reads $name", ({ text, cells }) => {
-        const parsed = parse(text).map((cell) => ({
-            kind: cell.kind,
-            source: cell.source,
-            id: cell.uniqueId,
-        }));
+        const document = Document.deserialize(text);
+        const parsed = document.cells.map((cell) => {
+            const cellText = cell.serialize();
+            const kind = deserializeKind(cellText);
+            return { kind, source: cell.source, id: cell.uniqueId };
+        });
 
         expect(parsed).toEqual(cells);
     });
 
     it.each(CORPUS.cases)("reads the suggestions of $name", ({ text, suggestions }) => {
-        const parsed = parseSuggestions(text).map((suggestion) => ({
+        const document = Document.deserialize(text);
+        const parsed = document.suggestions.map((suggestion) => ({
             id: suggestion.cellId,
             changes: AuthorDocDiff.fromSuggestion(suggestion).changes.map((change) => change.constructor.name),
         }));
@@ -78,7 +80,7 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
     it.each(CORPUS.cases)(
         "writes back byte for byte: $name",
         ({ text, dumped }) => {
-            const document = new Document(text);
+            const document = Document.deserialize(text);
 
             const written = document.serialize();
 
@@ -87,10 +89,10 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
     );
 
     it.each(CORPUS.cases)("survives a round trip: $name", ({ text }) => {
-        const document = new Document(text);
+        const document = Document.deserialize(text);
         const written = document.serialize();
 
-        const readBack = new Document(written);
+        const readBack = Document.deserialize(written);
         const writtenAgain = readBack.serialize();
 
         expect(writtenAgain).toBe(written);
@@ -99,7 +101,7 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
 
 describe("a salient concept's references", () => {
     it("are read with their ids", () => {
-        const document = new Document(
+        const document = Document.deserialize(
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, r2:m1:0-7" -->\n',
         );
 
@@ -117,7 +119,7 @@ describe("a salient concept's references", () => {
         vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(
             "3f1c0e2a-0000-4000-8000-000000000001",
         );
-        const document = new Document(
+        const document = Document.deserialize(
             '<!-- cell: salient-concept id="k1" title="Door" words="m1:8-17" -->\n',
         );
 
@@ -142,7 +144,6 @@ describe("a salient concept's references", () => {
             ],
             "",
             false,
-            null,
             "k1",
         );
 
@@ -166,7 +167,7 @@ describe("a plot's events", () => {
     ].join("\n");
 
     it("are read with their timestamp, place, characters, words and summary", () => {
-        const [plot] = new Document(THE_PLOT).cells;
+        const [plot] = Document.deserialize(THE_PLOT).cells;
 
         expect(plot).toMatchObject({
             title: "Captain Varn and her daughter",
@@ -203,7 +204,6 @@ describe("a plot's events", () => {
             [new PlotEdge("x1", "e1", "e2")],
             "She finds a door, and opens it.",
             false,
-            null,
             "p1",
         );
 
@@ -223,7 +223,7 @@ describe("a plot's events", () => {
     });
 
     it("are none in a body that is not a list of them, which is all overview", () => {
-        const [plot] = new Document(
+        const [plot] = Document.deserialize(
             '<!-- cell: plot id="p1" title="The door" -->\n\nShe finds the door.\n',
         ).cells;
 
@@ -234,7 +234,7 @@ describe("a plot's events", () => {
     });
 
     it("are kept when the overview is rewritten", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
         const redescribed = plot.withOverview("How a mother bought her daughter time.");
 
@@ -243,7 +243,7 @@ describe("a plot's events", () => {
     });
 
     it("are read again from the body when the body is rewritten", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
         const rewritten = plot.withSource(
             '<ol title="A mother.">\n<li id="e1" timestamp="2.1" place="o1">Varn calls her daughter.</li>\n</ol>',
@@ -257,7 +257,7 @@ describe("a plot's events", () => {
     });
 
     it("are found by their id", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
         const found = plot.getNodeById("e2");
 
@@ -265,18 +265,18 @@ describe("a plot's events", () => {
     });
 
     it("are not found by an id no event has", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
         expect(() => plot.getNodeById("e3")).toThrow();
     });
 
     it("take a new moment, place, characters, summary and words, one at a time", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [event] = plot.nodes;
 
         const timed = event.withTimestamp("2.1");
-        const moved = timed.withPlace(new PlaceCell("Orbit", "", false, null, "o1"));
-        const recast = moved.withCharacters([new CharacterCell("Lia", "", false, null, "d1")]);
+        const moved = timed.withPlace(new PlaceCell("Orbit", "", false, "o1"));
+        const recast = moved.withCharacters([new CharacterCell("Lia", "", false, "d1")]);
         const retold = recast.withSummary("Varn calls her daughter.");
         const untold = retold.withStoryWordRange(null);
 
@@ -285,7 +285,7 @@ describe("a plot's events", () => {
     });
 
     it("happen in no place once given none", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [event] = plot.nodes;
 
         const nowhere = event.withPlace(null);
@@ -294,13 +294,13 @@ describe("a plot's events", () => {
     });
 
     it.each([
-        ["the place of its id", "h1", new PlaceCell("Varn's house", "", false, null, "h1")],
+        ["the place of its id", "h1", new PlaceCell("Varn's house", "", false, "h1")],
         ["none when no cell has its id", "h9", undefined],
         ["none when the cell of its id is not a place", "v1", undefined],
     ] as const)("find in the document %s", (_, placeId, expected) => {
         const document = Document.fromCells([
-            new PlaceCell("Varn's house", "", false, null, "h1"),
-            new CharacterCell("Captain Varn", "", false, null, "v1"),
+            new PlaceCell("Varn's house", "", false, "h1"),
+            new CharacterCell("Captain Varn", "", false, "v1"),
         ]);
         const event = new PlotNode("e1", null, "1.1", placeId, [], "");
 
@@ -314,8 +314,8 @@ describe("a plot's events", () => {
             "the characters of their ids, in the event's order",
             ["d1", "v1"],
             [
-                new CharacterCell("Lia", "", false, null, "d1"),
-                new CharacterCell("Captain Varn", "", false, null, "v1"),
+                new CharacterCell("Lia", "", false, "d1"),
+                new CharacterCell("Captain Varn", "", false, "v1"),
             ],
         ],
         ["no character when no cell has its id", ["v9"], []],
@@ -323,9 +323,9 @@ describe("a plot's events", () => {
         ["no characters when the event references none", [], []],
     ] as const)("find in the document %s", (_, characterIds, expected) => {
         const document = Document.fromCells([
-            new PlaceCell("Varn's house", "", false, null, "h1"),
-            new CharacterCell("Captain Varn", "", false, null, "v1"),
-            new CharacterCell("Lia", "", false, null, "d1"),
+            new PlaceCell("Varn's house", "", false, "h1"),
+            new CharacterCell("Captain Varn", "", false, "v1"),
+            new CharacterCell("Lia", "", false, "d1"),
         ]);
         const event = new PlotNode("e1", null, "1.1", "", characterIds, "");
 
@@ -335,7 +335,7 @@ describe("a plot's events", () => {
     });
 
     it("one is put in place of the event of its id", () => {
-        const [plot] = new Document(THE_PLOT).cells as PlotCell[];
+        const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [first, second] = plot.nodes;
         const retold = second.withSummary("Varn takes command of the corvette.");
 
@@ -355,7 +355,6 @@ describe("a plot's edges", () => {
             [new PlotEdge("x1", "e1", "e2")],
             "",
             false,
-            null,
             "p1",
         );
         const theBell = new PlotCell(
@@ -364,7 +363,6 @@ describe("a plot's edges", () => {
             [new PlotEdge("x2", "e3", "e4")],
             "",
             false,
-            null,
             "p2",
         );
         const document = Document.fromCells([theDoor, theBell]);
@@ -384,7 +382,6 @@ describe("the plot of an event", () => {
                 [new PlotEdge("x1", "e1", "e2")],
                 "",
                 false,
-                null,
                 "p1",
             ),
             new PlotCell(
@@ -393,7 +390,6 @@ describe("the plot of an event", () => {
                 [new PlotEdge("x2", "e3", "e4")],
                 "",
                 false,
-                null,
                 "p2",
             ),
         ]);
@@ -419,7 +415,6 @@ describe("a plot's edges of an event", () => {
             [new PlotEdge("x1", "e1", "e2"), new PlotEdge("x2", "e1", "e3"), new PlotEdge("x3", "e2", "e3")],
             "",
             false,
-            null,
             "p1",
         );
 
@@ -459,8 +454,8 @@ describe("a plot's edges of an event", () => {
 describe("replacing a cell", () => {
     const writtenDocument = () =>
         Document.fromCells([
-            new MarkdownCell("The lantern had gone out.", false, null, "m1"),
-            new MarkdownCell("The door stood open.", false, null, "m2"),
+            new MarkdownCell("The lantern had gone out.", false, "m1"),
+            new MarkdownCell("The door stood open.", false, "m2"),
         ]);
 
     it("gives a new document with the cell in the place of the one with its id", () => {
@@ -480,7 +475,7 @@ describe("replacing a cell", () => {
     it("leaves the document it is asked of as it was", () => {
         const document = writtenDocument();
         const cellsBefore = [...document.cells];
-        const lit = new MarkdownCell("The lantern was lit.", false, null, "m1");
+        const lit = new MarkdownCell("The lantern was lit.", false, "m1");
 
         document.withCell(lit);
 
@@ -489,7 +484,7 @@ describe("replacing a cell", () => {
 
     it("gives the same cells when no cell has the id", () => {
         const document = writtenDocument();
-        const bell = new MarkdownCell("A bell rang.", false, null, "m3");
+        const bell = new MarkdownCell("A bell rang.", false, "m3");
 
         const replaced = document.withCell(bell);
 
@@ -499,15 +494,14 @@ describe("replacing a cell", () => {
 
 // The story: "She saw the door." in c2, "He heard the bell." in c3.
 // The concept points at "the bell." in c3, the event at all of c3.
-const SHE_SAW = new MarkdownCell("She saw the door.", false, null, "c2");
-const HE_HEARD = new MarkdownCell("He heard the bell.", false, null, "c3");
-const IT_RANG = new MarkdownCell("It rang.", false, null, "c4");
+const SHE_SAW = new MarkdownCell("She saw the door.", false, "c2");
+const HE_HEARD = new MarkdownCell("He heard the bell.", false, "c3");
+const IT_RANG = new MarkdownCell("It rang.", false, "c4");
 const THE_BELL = new SalientConceptCell(
     "Bell",
     [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
     "What he heard.",
     false,
-    null,
     "k1",
 );
 const THE_PLOT = new PlotCell(
@@ -516,7 +510,6 @@ const THE_PLOT = new PlotCell(
     [],
     "",
     false,
-    null,
     "p1",
 );
 
@@ -526,19 +519,19 @@ describe("changing a document", () => {
     it.each([
         [
             "a word written in a cell before them leaves them",
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
             [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
             new StoryWordRange("c3", 0, 18),
         ],
         [
             "a word of theirs written over keeps them",
-            new MarkdownCell("He heard the bells.", false, null, "c3"),
+            new MarkdownCell("He heard the bells.", false, "c3"),
             [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 19))],
             new StoryWordRange("c3", 0, 19),
         ],
         [
             "the words they point at deleted lose them",
-            new MarkdownCell("He heard", false, null, "c3"),
+            new MarkdownCell("He heard", false, "c3"),
             [],
             new StoryWordRange("c3", 0, 8),
         ],
@@ -592,47 +585,46 @@ describe("Document.withCells", () => {
     // The concept points at "the bell." in c3, the event at all of c3.
     const writtenDocument = () =>
         Document.fromCells([
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
             new SalientConceptCell(
                 "Bell",
                 [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
                 "What he heard.",
                 false,
-                null,
                 "k1",
             ),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
         ]);
 
     it.each<[string, Cell[], string]>([
         [
             "a cell added",
             [
-                new MarkdownCell("She saw the door.", false, null, "c2"),
-                new MarkdownCell("It rang.", false, null, "c4"),
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("She saw the door.", false, "c2"),
+                new MarkdownCell("It rang.", false, "c4"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
             "She saw the door. It rang. He heard the bell.",
         ],
         [
             "a cell removed",
             [
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
             "He heard the bell.",
         ],
         [
             "the cells reordered",
             [
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new MarkdownCell("She saw the door.", false, null, "c2"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new MarkdownCell("She saw the door.", false, "c2"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
             "He heard the bell. She saw the door.",
         ],
@@ -651,28 +643,28 @@ describe("Document.withCells", () => {
         [
             "a cell is added",
             [
-                new MarkdownCell("She saw the door.", false, null, "c2"),
-                new MarkdownCell("It rang.", false, null, "c4"),
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("She saw the door.", false, "c2"),
+                new MarkdownCell("It rang.", false, "c4"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
         ],
         [
             "a cell before them is removed",
             [
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
         ],
         [
             "the cells are reordered",
             [
-                new MarkdownCell("He heard the bell.", false, null, "c3"),
-                new MarkdownCell("She saw the door.", false, null, "c2"),
-                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+                new MarkdownCell("He heard the bell.", false, "c3"),
+                new MarkdownCell("She saw the door.", false, "c2"),
+                new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+                new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
             ],
         ],
     ])("passages and events keep their words when %s", (_, cells) => {
@@ -694,9 +686,9 @@ describe("Document.withCells", () => {
         const document = writtenDocument();
 
         const newDocument = document.withCells([
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
         ]);
         const changed = withSynchronizedPassages(document, newDocument);
 
@@ -711,11 +703,11 @@ describe("Document.withCells", () => {
         const document = writtenDocument();
 
         const newDocument = document.withCells([
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new SalientConceptCell("Door", [new SalientConceptReference("r2", new StoryWordRange("c2", 8, 17))], "What she saw.", false, null, "k2"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new SalientConceptCell("Door", [new SalientConceptReference("r2", new StoryWordRange("c2", 8, 17))], "What she saw.", false, "k2"),
         ]);
         const changed = withSynchronizedPassages(document, newDocument);
 
@@ -727,76 +719,76 @@ describe("Document.withCells", () => {
 
     it.each<Cell[]>([
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
     ])("content is invariant under different ordering of the cells when prose before an event is rewritten: %#", (...cells) => {
         const document = writtenDocument();
@@ -815,76 +807,76 @@ describe("Document.withCells", () => {
 
     it.each<Cell[]>([
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
         [
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the door.", false, null, "c2"),
-            new MarkdownCell("He heard the old bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 22))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the door.", false, "c2"),
+            new MarkdownCell("He heard the old bell.", false, "c3"),
         ],
     ])("content is invariant under different ordering of the cells when the event's own prose is rewritten: %#", (...cells) => {
         const document = writtenDocument();
@@ -903,76 +895,76 @@ describe("Document.withCells", () => {
 
     it.each<Cell[]>([
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
         [
-            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, null, "p1"),
-            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, null, "k1"),
-            new MarkdownCell("She saw the old door.", false, null, "c2"),
-            new MarkdownCell("He heard the bell.", false, null, "c3"),
+            new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18)), new PlotNode("n-door", new StoryWordRange("c2", 8, 21))], [], "", false, "p1"),
+            new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
+            new MarkdownCell("She saw the old door.", false, "c2"),
+            new MarkdownCell("He heard the bell.", false, "c3"),
         ],
     ])("content is invariant under different ordering of the cells when a new event is set against new prose: %#", (...cells) => {
         const document = writtenDocument();
@@ -1064,9 +1056,9 @@ describe("a cell's collections", () => {
 describe("changing a section", () => {
     const writtenDocument = () =>
         Document.fromCells([
-            new ChapterCell("One", "", false, null, "ch1"),
+            new ChapterCell("One", "", false, "ch1"),
             SHE_SAW,
-            new ChapterCell("Two", "", false, null, "ch2"),
+            new ChapterCell("Two", "", false, "ch2"),
             HE_HEARD,
             THE_BELL,
             THE_PLOT,
@@ -1114,9 +1106,9 @@ describe("changing a section", () => {
 describe("getting a cell", () => {
     const writtenDocument = () =>
         Document.fromCells([
-            new MarkdownCell("The lantern had gone out.", false, null, "m1"),
-            new UnknownCell("epigraph", {}, "A line.", false, null, "e1"),
-            new UnknownCell("epigraph", {}, "Another line.", false, null, "e2"),
+            new MarkdownCell("The lantern had gone out.", false, "m1"),
+            new UnknownCell("epigraph", {}, "A line.", false, "e1"),
+            new UnknownCell("epigraph", {}, "Another line.", false, "e2"),
         ]);
 
     it("gives a cell of a known type", () => {
@@ -1162,7 +1154,7 @@ describe("a plot's concepts", () => {
     ].join("\n");
 
     it("are the salient concepts the plot references, in its order", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
         const concepts = plot.concepts(document);
@@ -1172,7 +1164,7 @@ describe("a plot's concepts", () => {
     });
 
     it("leave out a concept the document no longer has", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
         const [motherhood] = new SalientConceptsIterator(document);
         const withoutThePromise = Document.fromCells([motherhood, plot]);
@@ -1183,7 +1175,7 @@ describe("a plot's concepts", () => {
     });
 
     it("are the ones given when replaced", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
         const [motherhood] = new SalientConceptsIterator(document);
 
@@ -1194,9 +1186,9 @@ describe("a plot's concepts", () => {
     });
 
     it("are written into the plot's marker", () => {
-        const motherhood = new SalientConceptCell("Motherhood", [], "", false, null, "k1");
-        const promise = new SalientConceptCell("The promise", [], "", false, null, "k2");
-        const plot = new PlotCell("The door", [], [], "She finds the door.", false, null, "p1");
+        const motherhood = new SalientConceptCell("Motherhood", [], "", false, "k1");
+        const promise = new SalientConceptCell("The promise", [], "", false, "k2");
+        const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
         const referencing = plot.withConcepts([motherhood, promise]);
 
@@ -1214,7 +1206,7 @@ describe("a plot's concepts", () => {
     });
 
     it("are kept when the body is rewritten", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
         const rewritten = plot.withSource('<ol title="A mother.">\n</ol>');
@@ -1225,7 +1217,7 @@ describe("a plot's concepts", () => {
     });
 
     it("are kept when the plot is retitled", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
         const retitled = plot.withTitle("A mother");
@@ -1236,7 +1228,7 @@ describe("a plot's concepts", () => {
     });
 
     it("are kept when the events change", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
         const nodes = [new PlotNode("e1", null, "1", "h1", [], "Varn calls her daughter.")];
 
@@ -1248,7 +1240,7 @@ describe("a plot's concepts", () => {
     });
 
     it("are kept when the edges change", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
         const edges = [new PlotEdge("x1", "e1", "e2")];
 
@@ -1330,7 +1322,7 @@ describe("the story text of a document", () => {
     ])(
         "is the text the story words $words cover",
         ({ text, startWordIdx, endWordIdx, storyText }) => {
-            const document = new Document(text);
+            const document = Document.deserialize(text);
             const storyWords = new StoryWordsIterator(document);
             const words = Array.from(storyWords);
             const firstWord = words[startWordIdx];
@@ -1349,7 +1341,7 @@ describe("the story text of a document", () => {
 });
 
 function storyWhereSheSaw(): Document {
-    return new Document(
+    return Document.deserialize(
         [
             '<!-- cell: chapter title="One" id="c1" -->',
             "",
@@ -1458,7 +1450,7 @@ describe("a plot's characters", () => {
     ].join("\n");
 
     it("are the characters the plot follows, in its order, leaving out what is no character", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
         const characters = plot.characters(document);
@@ -1475,7 +1467,7 @@ describe("a plot's characters", () => {
         ["its concepts change", (plot: PlotCell) => plot.withConcepts([])],
         ["it is folded", (plot: PlotCell) => plot.withFolded(true)],
     ])("are kept when %s", (_, change) => {
-        const plot = new PlotCell("The door", [], [], "", false, null, "p1", [], ["v1", "d1"]);
+        const plot = new PlotCell("The door", [], [], "", false, "p1", [], ["v1", "d1"]);
 
         const changed = change(plot);
 
@@ -1483,9 +1475,9 @@ describe("a plot's characters", () => {
     });
 
     it("are written into the plot's marker", () => {
-        const varn = new CharacterCell("Captain Varn", "", false, null, "v1");
-        const lia = new CharacterCell("Lia", "", false, null, "d1");
-        const plot = new PlotCell("The door", [], [], "She finds the door.", false, null, "p1");
+        const varn = new CharacterCell("Captain Varn", "", false, "v1");
+        const lia = new CharacterCell("Lia", "", false, "d1");
+        const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
         const following = plot.withCharacters([varn, lia]);
 
@@ -1515,7 +1507,7 @@ describe("a character's concepts", () => {
     ].join("\n");
 
     it("are the salient concepts the character supports, in its order, leaving out what is no concept", () => {
-        const document = new Document(THE_STORY);
+        const document = Document.deserialize(THE_STORY);
         const varn = document.cellWithId("v1") as CharacterCell;
 
         const concepts = varn.concepts(document);
@@ -1528,7 +1520,7 @@ describe("a character's concepts", () => {
         ["its backstory is rewritten", (character: CharacterCell) => character.withSource("She came back.")],
         ["it is folded", (character: CharacterCell) => character.withFolded(true)],
     ])("are kept when %s", (_, change) => {
-        const character = new CharacterCell("Captain Varn", "", false, null, "v1", ["k1", "k2"]);
+        const character = new CharacterCell("Captain Varn", "", false, "v1", ["k1", "k2"]);
 
         const changed = change(character);
 
@@ -1536,8 +1528,8 @@ describe("a character's concepts", () => {
     });
 
     it("are written into the character's marker", () => {
-        const motherhood = new SalientConceptCell("Motherhood", [], "", false, null, "k1");
-        const character = new CharacterCell("Captain Varn", "She left the fleet.", false, null, "v1");
+        const motherhood = new SalientConceptCell("Motherhood", [], "", false, "k1");
+        const character = new CharacterCell("Captain Varn", "She left the fleet.", false, "v1");
 
         const supporting = character.withConcepts([motherhood]);
 
@@ -1569,8 +1561,8 @@ describe("a place's parent", () => {
         ["none when the cell of its id is not a place", "v1", undefined],
         ["none when it names none", "", undefined],
     ])("is %s", (_, parentId, expected) => {
-        const document = new Document(THE_STORY);
-        const place = new PlaceCell("The lane", "", false, null, "l1", parentId);
+        const document = Document.deserialize(THE_STORY);
+        const place = new PlaceCell("The lane", "", false, "l1", parentId);
 
         const parent = place.parent(document);
 
@@ -1578,10 +1570,10 @@ describe("a place's parent", () => {
     });
 
     it.each([
-        ["the place given", new PlaceCell("England", "", false, null, "en"), "en"],
+        ["the place given", new PlaceCell("England", "", false, "en"), "en"],
         ["none, given none", null, ""],
     ])("is %s when replaced", (_, parent, expected) => {
-        const place = new PlaceCell("Hollowmere village", "", false, null, "hv", "x9");
+        const place = new PlaceCell("Hollowmere village", "", false, "hv", "x9");
 
         const placed = place.withParent(parent);
 
@@ -1592,7 +1584,7 @@ describe("a place's parent", () => {
         ["its description is rewritten", (place: PlaceCell) => place.withSource("A village of weavers.")],
         ["it is folded", (place: PlaceCell) => place.withFolded(true)],
     ])("is kept when %s", (_, change) => {
-        const place = new PlaceCell("Hollowmere village", "", false, null, "hv", "en");
+        const place = new PlaceCell("Hollowmere village", "", false, "hv", "en");
 
         const changed = change(place);
 
@@ -1600,8 +1592,8 @@ describe("a place's parent", () => {
     });
 
     it("is written into the place's marker", () => {
-        const england = new PlaceCell("England", "", false, null, "en");
-        const village = new PlaceCell("Hollowmere village", "A village of weavers.", false, null, "hv");
+        const england = new PlaceCell("England", "", false, "en");
+        const village = new PlaceCell("Hollowmere village", "A village of weavers.", false, "hv");
 
         const placed = village.withParent(england);
 
@@ -1635,8 +1627,8 @@ describe("a place's ancestors", () => {
         ["none when its parent is gone", "x9", []],
         ["none when the places it lies within lie within one another in a circle", "a", []],
     ])("are %s", (_, parentId, expected) => {
-        const document = new Document(THE_STORY);
-        const place = new PlaceCell("The lane", "", false, null, "ln", parentId);
+        const document = Document.deserialize(THE_STORY);
+        const place = new PlaceCell("The lane", "", false, "ln", parentId);
 
         const ancestors = place.ancestors(document);
 
@@ -1665,7 +1657,7 @@ describe("a document's places", () => {
             ["o", "a", "b"],
         ],
     ])("are %s", (_, written, expected) => {
-        const document = new Document(written.join("\n\n"));
+        const document = Document.deserialize(written.join("\n\n"));
 
         const topLevelPlaces = new TopLevelPlacesIterator(document);
         const places = [...topLevelPlaces];
@@ -1695,8 +1687,8 @@ describe("a place's children", () => {
         ["none for a place with none within it", "ln", []],
         ["none for a place that lies within another in a circle", "a", []],
     ])("are %s", (_, placeId, expected) => {
-        const document = new Document(THE_STORY);
-        const place = new PlaceCell("", "", false, null, placeId);
+        const document = Document.deserialize(THE_STORY);
+        const place = new PlaceCell("", "", false, placeId);
 
         const children = place.children(document);
 
@@ -1727,8 +1719,8 @@ describe("the places within a place", () => {
         ["none for a place with none within it", "ln", []],
         ["none for a place that lies within another in a circle", "a", []],
     ])("are %s", (_, placeId, expected) => {
-        const document = new Document(THE_STORY);
-        const place = new PlaceCell("", "", false, null, placeId);
+        const document = Document.deserialize(THE_STORY);
+        const place = new PlaceCell("", "", false, placeId);
 
         const placesBreadthFirst = new BreadthFirstPlacesIterator(document, place);
 
@@ -1740,8 +1732,8 @@ describe("the places within a place", () => {
         ["none for a place with none within it", "ln", []],
         ["none for a place that lies within another in a circle", "a", []],
     ])("are %s", (_, placeId, expected) => {
-        const document = new Document(THE_STORY);
-        const place = new PlaceCell("", "", false, null, placeId);
+        const document = Document.deserialize(THE_STORY);
+        const place = new PlaceCell("", "", false, placeId);
 
         const placesDepthFirst = new DepthFirstPlacesIterator(document, place);
 

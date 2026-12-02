@@ -1,24 +1,46 @@
 import { Cell } from "../cell";
+import {
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const BLURB = "blurb";
 
 export class BlurbCell extends Cell {
-    readonly kind = BLURB;
-
     constructor(
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     withSource(source: string): BlurbCell {
-        return new BlurbCell(source, this.folded, this.at, this.uniqueId);
+        return new BlurbCell(source, this.folded, this.uniqueId);
     }
 
     withFolded(folded: boolean): BlurbCell {
-        return new BlurbCell(this.source, folded, this.at, this.uniqueId);
+        return new BlurbCell(this.source, folded, this.uniqueId);
+    }
+
+    serialize(): string {
+        const text = serializeCell(
+            BLURB,
+            this.uniqueId,
+            {},
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): BlurbCell {
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const blurb = new BlurbCell(source, folded, uniqueId);
+        return blurb;
     }
 }

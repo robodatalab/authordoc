@@ -6,8 +6,49 @@ import { AuthorDocDiff, CellHeaderChanged, CellSuggestionChanged, CellTextChange
 import { Document } from "../../typescript/storydoc/storydoc";
 
 describe("CellSuggestionChanged — a change to the suggestion for a cell", () => {
+    it("survives being serialized and deserialized", () => {
+        const suggestionBefore = new AuthorDocDiff([
+            new CellTextChanged("c1", 16, "", " at last"),
+        ]).toSuggestion("c1");
+        const suggestionAfter = new AuthorDocDiff([
+            new CellTextChanged("c1", 16, "", ' "at last"\nslowly'),
+        ]).toSuggestion("c1");
+        const change = new CellSuggestionChanged("c1", suggestionBefore, suggestionAfter);
+
+        const text = change.serialize();
+        const deserialized = CellSuggestionChanged.deserialize(text, "c1");
+
+        expect(deserialized).toEqual(change);
+    });
+
+    it("survives being serialized and deserialized without a suggestion before", () => {
+        const suggestionAfter = new AuthorDocDiff([
+            new CellTextChanged("c1", 16, "", " at last"),
+        ]).toSuggestion("c1");
+        const change = new CellSuggestionChanged("c1", undefined, suggestionAfter);
+
+        const text = change.serialize();
+        const deserialized = CellSuggestionChanged.deserialize(text, "c1");
+
+        expect(deserialized).toEqual(change);
+    });
+
+    it("is carried by a suggestion", () => {
+        const suggestionAfter = new AuthorDocDiff([
+            new CellTextChanged("c1", 16, "", " at last"),
+        ]).toSuggestion("c1");
+        const diff = new AuthorDocDiff([
+            new CellSuggestionChanged("c1", undefined, suggestionAfter),
+        ]);
+
+        const suggestion = diff.toSuggestion("c1");
+        const diffReadBack = AuthorDocDiff.fromSuggestion(suggestion);
+
+        expect(diffReadBack).toEqual(diff);
+    });
+
     it("changes the suggestion for the markdown of a cell", () => {
-        const document = new Document(`<!-- cell: markdown id="c1" -->
+        const document = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -47,7 +88,7 @@ He heard the bell.
     });
 
     it("changes the suggestion for the title of a chapter", () => {
-        const document = new Document(`<!-- cell: chapter id="h1" title="Bell" -->
+        const document = Document.deserialize(`<!-- cell: chapter id="h1" title="Bell" -->
 
 The bell rings.
 
@@ -59,24 +100,22 @@ The bell rings.
                 "h1",
                 new AuthorDocDiff([
                     new CellHeaderChanged(
-                        new ChapterCell("Bell", "", false, null, "h1"),
+                        new ChapterCell("Bell", "", false, "h1"),
                         new ChapterCell(
                             "The bell tolls",
                             "",
                             false,
-                            null,
                             "h1",
                         ),
                     ),
                 ]).toSuggestion("h1"),
                 new AuthorDocDiff([
                     new CellHeaderChanged(
-                        new ChapterCell("Bell", "", false, null, "h1"),
+                        new ChapterCell("Bell", "", false, "h1"),
                         new ChapterCell(
                             "Night bell",
                             "",
                             false,
-                            null,
                             "h1",
                         ),
                     ),
@@ -97,7 +136,7 @@ The bell rings.
     });
 
     it("changes the suggestion for the title of a character", () => {
-        const document = new Document(`<!-- cell: character id="v1" title="Varn" -->
+        const document = Document.deserialize(`<!-- cell: character id="v1" title="Varn" -->
 
 A quiet man.
 
@@ -109,24 +148,22 @@ A quiet man.
                 "v1",
                 new AuthorDocDiff([
                     new CellHeaderChanged(
-                        new CharacterCell("Varn", "", false, null, "v1"),
+                        new CharacterCell("Varn", "", false, "v1"),
                         new CharacterCell(
                             "Varn the Quiet",
                             "",
                             false,
-                            null,
                             "v1",
                         ),
                     ),
                 ]).toSuggestion("v1"),
                 new AuthorDocDiff([
                     new CellHeaderChanged(
-                        new CharacterCell("Varn", "", false, null, "v1"),
+                        new CharacterCell("Varn", "", false, "v1"),
                         new CharacterCell(
                             "Varn of the Hill",
                             "",
                             false,
-                            null,
                             "v1",
                         ),
                     ),
@@ -147,7 +184,7 @@ A quiet man.
     });
 
     it("adds a suggestion for a cell that has none", () => {
-        const document = new Document(`<!-- cell: markdown id="c1" -->
+        const document = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -182,7 +219,7 @@ He heard the bell.
     });
 
     it("removes the suggestion for a cell", () => {
-        const document = new Document(`<!-- cell: markdown id="c1" -->
+        const document = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -217,7 +254,7 @@ He heard the bell.
     });
 
     it("puts the suggestion back as it was when inverted", () => {
-        const document = new Document(`<!-- cell: markdown id="c1" -->
+        const document = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -261,7 +298,7 @@ He heard the bell.
 
 describe("AuthorDocDiff — the change to the suggestions between two documents", () => {
     it("is a change to the suggestion when only the suggestion changed", () => {
-        const documentBefore = new Document(`<!-- cell: markdown id="c1" -->
+        const documentBefore = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -272,7 +309,7 @@ She saw the door.
 
 He heard the bell.
 `);
-        const documentAfter = new Document(`<!-- cell: markdown id="c1" -->
+        const documentAfter = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -307,7 +344,7 @@ He heard the bell.
     });
 
     it("brings back a deleted cell with its suggestion when inverted", () => {
-        const documentBefore = new Document(`<!-- cell: markdown id="c1" -->
+        const documentBefore = Document.deserialize(`<!-- cell: markdown id="c1" -->
 
 She saw the door.
 
@@ -318,7 +355,7 @@ She saw the door.
 
 He heard the bell.
 `);
-        const documentAfter = new Document(`<!-- cell: markdown id="c2" -->
+        const documentAfter = Document.deserialize(`<!-- cell: markdown id="c2" -->
 
 He heard the bell.
 `);

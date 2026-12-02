@@ -5,9 +5,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
-from authordoc.parser import written_attributes
 from authordoc.storydoc import cell
 from authordoc.storydoc import cells
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 
 
@@ -40,6 +40,15 @@ _TIMESTAMP = "timestamp"
 _PLACE = "place"
 _CHARACTERS = "characters"
 _WORDS = "words"
+
+_PLOT_TITLE = "title"
+_PLOT_EDGES = "edges"
+_PLOT_CONCEPTS = "concepts"
+_PLOT_CHARACTERS = "characters"
+_PLOT_LEGACY_NODES = "nodes"
+
+_PLOT_EDGE = re.compile(r"^\s*([^:\s]+):([^>\s]+)>(\S+)\s*$")
+_PLOT_LEGACY_NODE = re.compile(r"^\s*([^:\s]+):([^:\s]+):(\d+)-(\d+)\s*$")
 
 
 @dataclass(frozen=True)
@@ -96,13 +105,11 @@ class PlotEdge:
 
 @dataclass(frozen=True)
 class PlotCell(cell.Cell):
-    kind: str = field(default=PLOT, init=False)
     title: str = ""
     nodes: Sequence[PlotNode] = ()
     edges: Sequence[PlotEdge] = ()
     overview: str = ""
     folded: bool = False
-    at: tuple[int, int] | None = field(default=None, compare=False)
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
     # The ids of the salient concepts the plot references.
     concept_ids: Sequence[str] = ()
@@ -127,14 +134,13 @@ class PlotCell(cell.Cell):
         edges: list[PlotEdge],
         body: str,
         folded: bool,
-        at: tuple[int, int] | None,
         unique_id: str,
         concepts: list[str],
         characters: list[str],
     ) -> PlotCell:
         """The plot whose body is `body`: its overview and events read from it."""
         overview, nodes = plot_body_read(body)
-        return cls(title, nodes, edges, overview, folded, at, unique_id, concepts, characters)
+        return cls(title, nodes, edges, overview, folded, unique_id, concepts, characters)
 
     def get_node_by_id(self, node_id: str) -> PlotNode:
         for node in self.nodes:
@@ -203,6 +209,57 @@ class PlotCell(cell.Cell):
         following = replace(self, character_ids=character_ids)
         return following
 
+    def serialize(self) -> str:
+        serialized_edges = [
+            f"{edge.edge_id}:{edge.from_node_id}>{edge.to_node_id}" for edge in self.edges
+        ]
+        edges = ", ".join(serialized_edges)
+        concepts = ", ".join(self.concept_ids)
+        characters = ", ".join(self.character_ids)
+        all_attributes = {
+            _PLOT_TITLE: self.title,
+            _PLOT_EDGES: edges,
+            _PLOT_CONCEPTS: concepts,
+            _PLOT_CHARACTERS: characters,
+        }
+        attributes = {name: value for name, value in all_attributes.items() if value != ""}
+        text = parser.serialize_cell(
+            PLOT, self.unique_id, attributes, self.folded, self.source
+        )
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> PlotCell:
+        attributes = parser.deserialize_attributes(text)
+        source = parser.deserialize_source(text)
+        folded = parser.deserialize_folded(text)
+        unique_id = parser.deserialize_unique_id(text)
+        title = attributes.get(_PLOT_TITLE, "")
+        serialized_edges = attributes.get(_PLOT_EDGES, "")
+        edges = _deserialize_edges(serialized_edges)
+        serialized_concept_ids = attributes.get(_PLOT_CONCEPTS, "")
+        concept_ids = _deserialize_cell_ids(serialized_concept_ids)
+        serialized_character_ids = attributes.get(_PLOT_CHARACTERS, "")
+        character_ids = _deserialize_cell_ids(serialized_character_ids)
+        if _PLOT_LEGACY_NODES in attributes:
+            serialized_legacy_nodes = attributes[_PLOT_LEGACY_NODES]
+            legacy_nodes = _deserialize_legacy_nodes(serialized_legacy_nodes)
+            legacy_plot = cls(
+                title,
+                legacy_nodes,
+                edges,
+                source,
+                folded,
+                unique_id,
+                concept_ids,
+                character_ids,
+            )
+            return legacy_plot
+        plot = cls.from_body(
+            title, edges, source, folded, unique_id, concept_ids, character_ids
+        )
+        return plot
+
 
 def written_plot_body(overview: str, nodes: list[PlotNode]) -> str:
     """A plot's body as the schema writes it; nothing at all for a plot with
@@ -223,7 +280,7 @@ def plot_body_read(body: str) -> tuple[str, list[PlotNode]]:
     opened = _EVENTS_OPENED.match(lines[0]) if lines else None
     if opened is None:
         return body, []
-    overview = written_attributes.attributes_in(opened.group(1)).get(_OVERVIEW, "")
+    overview = parser.attributes_in(opened.group(1)).get(_OVERVIEW, "")
     nodes: list[PlotNode] = []
     for line in lines[1:]:
         if line == _EVENTS_CLOSED:
@@ -237,7 +294,7 @@ def plot_body_read(body: str) -> tuple[str, list[PlotNode]]:
 
 
 def _plot_event_read(attributes_written: str, summary: str) -> PlotNode:
-    attributes = written_attributes.attributes_in(attributes_written)
+    attributes = parser.attributes_in(attributes_written)
     node_id = attributes.get(_EVENT_ID) or str(uuid4())
     words = _EVENT_WORDS.match(attributes.get(_WORDS, ""))
     story_word_range = (
@@ -282,7 +339,43 @@ def _written_plot_event(node: PlotNode) -> str:
 
 def _written_attributes(attributes: list[tuple[str, str]]) -> str:
     return "".join(
-        f' {name}="{written_attributes.written_attribute_value(value)}"'
+        f' {name}="{parser.written_attribute_value(value)}"'
         for name, value in attributes
         if value != ""
     )
+
+
+def _deserialize_edges(serialized_edges: str) -> list[PlotEdge]:
+    edges: list[PlotEdge] = []
+    for serialized_edge in serialized_edges.split(","):
+        edge_match = _PLOT_EDGE.match(serialized_edge)
+        if edge_match is None:
+            continue
+        edge_id = edge_match.group(1)
+        from_node_id = edge_match.group(2)
+        to_node_id = edge_match.group(3)
+        edge = PlotEdge(edge_id, from_node_id, to_node_id)
+        edges.append(edge)
+    return edges
+
+
+def _deserialize_legacy_nodes(serialized_nodes: str) -> list[PlotNode]:
+    nodes: list[PlotNode] = []
+    for serialized_node in serialized_nodes.split(","):
+        node_match = _PLOT_LEGACY_NODE.match(serialized_node)
+        if node_match is None:
+            continue
+        node_id = node_match.group(1)
+        cell_id = node_match.group(2)
+        start = int(node_match.group(3))
+        end = int(node_match.group(4))
+        story_word_range = cells.StoryWordRange(cell_id, start, end)
+        node = PlotNode(node_id, story_word_range)
+        nodes.append(node)
+    return nodes
+
+
+def _deserialize_cell_ids(serialized_cell_ids: str) -> list[str]:
+    stripped_cell_ids = [cell_id.strip() for cell_id in serialized_cell_ids.split(",")]
+    cell_ids = [cell_id for cell_id in stripped_cell_ids if cell_id]
+    return cell_ids

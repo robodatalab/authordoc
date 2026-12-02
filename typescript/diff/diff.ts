@@ -1,14 +1,21 @@
-import { markerFor } from "../parser";
 import { Document } from "../storydoc/storydoc";
-import { Suggestion } from "../storydoc/suggestion";
+import { ChangeMarker, Suggestion } from "../storydoc/suggestion";
 import type { AuthorDocChange } from "./author_doc_change";
-import { ChangeMarkers, changeFromMarker } from "../parser/change_markers";
-import { CellAdded } from "./changes/cell_added";
-import { CellHeaderChanged } from "./changes/cell_header_changed";
-import { CellRemoved } from "./changes/cell_removed";
-import { CellSuggestionChanged } from "./changes/cell_suggestion_changed";
-import { CellTextChanged } from "./changes/cell_text_changed";
-import { CellsMoved } from "./changes/cells_moved";
+import { CELL_ADDED, CellAdded } from "./changes/cell_added";
+import {
+    CELL_HEADER_CHANGED,
+    CellHeaderChanged,
+} from "./changes/cell_header_changed";
+import { CELL_REMOVED, CellRemoved } from "./changes/cell_removed";
+import {
+    CELL_SUGGESTION_CHANGED,
+    CellSuggestionChanged,
+} from "./changes/cell_suggestion_changed";
+import {
+    CELL_TEXT_CHANGED,
+    CellTextChanged,
+} from "./changes/cell_text_changed";
+import { CELLS_MOVED, CellsMoved } from "./changes/cells_moved";
 
 export class AuthorDocDiff {
     constructor(readonly changes: readonly AuthorDocChange[]) {}
@@ -52,11 +59,11 @@ export class AuthorDocDiff {
                 changes.push(added);
                 continue;
             }
-            const markerInLhs = markerFor(cellInLhs);
-            const markerInRhs = markerFor(cellInRhs);
-            if (markerInLhs !== markerInRhs) {
-                const headerBefore = cellInLhs.withSource("");
-                const headerAfter = cellInRhs.withSource("");
+            const headerBefore = cellInLhs.withSource("");
+            const headerAfter = cellInRhs.withSource("");
+            const serializedHeaderBefore = headerBefore.serialize();
+            const serializedHeaderAfter = headerAfter.serialize();
+            if (serializedHeaderBefore !== serializedHeaderAfter) {
                 changes.push(new CellHeaderChanged(headerBefore, headerAfter));
             }
             if (cellInLhs.source !== cellInRhs.source) {
@@ -95,16 +102,42 @@ export class AuthorDocDiff {
     }
 
     static fromSuggestion(suggestion: Suggestion): AuthorDocDiff {
-        const changes = suggestion.changeMarkers.map((changeMarker) =>
-            changeFromMarker(changeMarker, suggestion.cellId),
-        );
+        const changeTypes = new Map<
+            string,
+            { deserialize(text: string, cellId: string): AuthorDocChange }
+        >([
+            [CELL_ADDED, CellAdded],
+            [CELL_REMOVED, CellRemoved],
+            [CELLS_MOVED, CellsMoved],
+            [CELL_HEADER_CHANGED, CellHeaderChanged],
+            [CELL_TEXT_CHANGED, CellTextChanged],
+            [CELL_SUGGESTION_CHANGED, CellSuggestionChanged],
+        ]);
+        const changes: AuthorDocChange[] = [];
+        for (const changeMarker of suggestion.changeMarkers) {
+            const changeType = changeTypes.get(changeMarker.change);
+            if (changeType === undefined) {
+                throw new Error(
+                    `No change is written as "${changeMarker.change}"`,
+                );
+            }
+            const changeText = changeMarker.serialize();
+            const change = changeType.deserialize(
+                changeText,
+                suggestion.cellId,
+            );
+            changes.push(change);
+        }
         const fromTheSuggestion = new AuthorDocDiff(changes);
         return fromTheSuggestion;
     }
 
     toSuggestion(cellId: string): Suggestion {
-        const changeMarkersOf = new ChangeMarkers();
-        const changeMarkers = this.changes.map((change) => change.accept(changeMarkersOf));
+        const changeMarkers = this.changes.map((change) => {
+            const changeText = change.serialize();
+            const changeMarker = ChangeMarker.deserialize(changeText);
+            return changeMarker;
+        });
         const suggestion = new Suggestion(cellId, changeMarkers);
         return suggestion;
     }

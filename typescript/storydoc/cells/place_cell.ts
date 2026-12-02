@@ -1,20 +1,27 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const PLACE = "place";
 
-export class PlaceCell extends Cell {
-    readonly kind = PLACE;
+const TITLE = "title";
+const PARENT = "parent";
 
+export class PlaceCell extends Cell {
     constructor(
         readonly title: string = "",
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
         readonly parentId: string = "",
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     parent(document: Document): PlaceCell | undefined {
@@ -57,7 +64,6 @@ export class PlaceCell extends Cell {
             this.title,
             this.source,
             this.folded,
-            this.at,
             this.uniqueId,
             parentId,
         );
@@ -69,7 +75,6 @@ export class PlaceCell extends Cell {
             this.title,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
             this.parentId,
         );
@@ -80,9 +85,41 @@ export class PlaceCell extends Cell {
             this.title,
             this.source,
             folded,
-            this.at,
             this.uniqueId,
             this.parentId,
         );
+    }
+
+    serialize(): string {
+        const allAttributes = { [TITLE]: this.title, [PARENT]: this.parentId };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            PLACE,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): PlaceCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const title = attributes[TITLE] ?? "";
+        const parentId = attributes[PARENT] ?? "";
+        const place = new PlaceCell(
+            title,
+            source,
+            folded,
+            uniqueId,
+            parentId,
+        );
+        return place;
     }
 }

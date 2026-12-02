@@ -6,19 +6,21 @@ from uuid import uuid4
 
 from authordoc.storydoc import cell
 from authordoc.storydoc import cells
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 
 
 CHARACTER = "character"
 
+_TITLE = "title"
+_CONCEPTS = "concepts"
+
 
 @dataclass(frozen=True)
 class CharacterCell(cell.Cell):
-    kind: str = field(default=CHARACTER, init=False)
     title: str = ""
     source: str = ""
     folded: bool = False
-    at: tuple[int, int] | None = field(default=None, compare=False)
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
     concept_ids: Sequence[str] = ()
 
@@ -40,3 +42,27 @@ class CharacterCell(cell.Cell):
 
     def with_folded(self, folded: bool) -> CharacterCell:
         return replace(self, folded=folded)
+
+    def serialize(self) -> str:
+        concepts = ", ".join(self.concept_ids)
+        all_attributes = {_TITLE: self.title, _CONCEPTS: concepts}
+        attributes = {name: value for name, value in all_attributes.items() if value != ""}
+        text = parser.serialize_cell(
+            CHARACTER, self.unique_id, attributes, self.folded, self.source
+        )
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> CharacterCell:
+        attributes = parser.deserialize_attributes(text)
+        source = parser.deserialize_source(text)
+        folded = parser.deserialize_folded(text)
+        unique_id = parser.deserialize_unique_id(text)
+        title = attributes.get(_TITLE, "")
+        serialized_concept_ids = attributes.get(_CONCEPTS, "")
+        stripped_concept_ids = [
+            concept_id.strip() for concept_id in serialized_concept_ids.split(",")
+        ]
+        concept_ids = [concept_id for concept_id in stripped_concept_ids if concept_id]
+        character = cls(title, source, folded, unique_id, concept_ids)
+        return character

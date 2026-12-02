@@ -36,8 +36,7 @@ import warnings
 from collections.abc import Sequence
 from pathlib import Path
 
-from authordoc import parser
-from authordoc.storydoc import cell, suggestion
+from authordoc.storydoc import cell, cells, parser, suggestion
 
 EXTENSION = ".author"
 
@@ -45,10 +44,15 @@ EXTENSION = ".author"
 class Document:
     """An .author document"""
 
-    def __init__(self, text: str, path: Path | None = None) -> None:
+    def __init__(
+        self,
+        cells: Sequence[cell.Cell],
+        path: Path | None = None,
+        suggestions: Sequence[suggestion.Suggestion] = (),
+    ) -> None:
         self._path = path
-        self._cells = parser.parse(text)
-        self._suggestions = parser.parse_suggestions(text)
+        self._cells = list(cells)
+        self._suggestions = list(suggestions)
         suggestion_without_its_cell = next(
             (suggestion for suggestion in self._suggestions if self.cell_with_id(suggestion.cell_id) is None),
             None,
@@ -59,6 +63,13 @@ class Document:
             )
 
     @classmethod
+    def deserialize(cls, text: str, path: Path | None = None) -> Document:
+        deserialized_cells = _deserialize_cells(text)
+        deserialized_suggestions = _deserialize_suggestions(text)
+        document = cls(deserialized_cells, path, deserialized_suggestions)
+        return document
+
+    @classmethod
     def from_cells(
         cls, 
         cells: Sequence[cell.Cell], path: Path | None = None, 
@@ -66,11 +77,9 @@ class Document:
         """A new document made of `cells`, in their order. The cells are written
         out and read back, so every cell is as a fresh read of the file gives it,
         with the lines it is written on."""
-        written = cls("", path)
-        written._cells = list(cells)
-        written._suggestions = list(suggestions)
+        written = cls(cells, path, suggestions)
         serialized = written.serialize()
-        built = cls(serialized, path)
+        built = cls.deserialize(serialized, path)
         return built
 
     @property
@@ -94,8 +103,23 @@ class Document:
         return serialized
 
     def serialize(self) -> str:
-        """The document as text, such that `parse(text) == cells`."""
-        serialized = parser.serialize(self._cells, self._suggestions)
+        out: list[str] = []
+        for c in self._cells:
+            cell_text = c.serialize()
+            out.append(cell_text)
+            out.append("")
+            suggestion_of_the_cell = self.suggestion_for(c.unique_id)
+            if suggestion_of_the_cell is not None:
+                suggestion_text = suggestion_of_the_cell.serialize()
+                out.append(suggestion_text)
+                out.append("")
+        cell_ids = [c.unique_id for c in self._cells]
+        suggestions_for_no_cell = [held for held in self._suggestions if held.cell_id not in cell_ids]
+        for suggestion_for_no_cell in suggestions_for_no_cell:
+            suggestion_text = suggestion_for_no_cell.serialize()
+            out.append(suggestion_text)
+            out.append("")
+        serialized = "\n".join(out)
         return serialized
 
     @property
@@ -113,7 +137,9 @@ class Document:
 
     @classmethod
     def load(cls, path: Path) -> "Document":
-        return cls(path.read_text(encoding="utf-8"), path)
+        text = path.read_text(encoding="utf-8")
+        document = cls.deserialize(text, path)
+        return document
 
     def save(self) -> None:
         assert self._path is not None
@@ -126,11 +152,12 @@ class Document:
     def get_cell(self, cell_type: type[cell.Cell], kind: str) -> cell.Cell | None:
         """The first cell of `cell_type` whose kind is `kind`; None when the
         document has no such cell."""
-        found = next(
-            (cell for cell in self._cells if isinstance(cell, cell_type) and cell.kind == kind),
-            None,
-        )
-        return found
+        for c in self._cells:
+            cell_text = c.serialize()
+            kind_of_the_cell = parser.deserialize_kind(cell_text)
+            if isinstance(c, cell_type) and kind_of_the_cell == kind:
+                return c
+        return None
 
     def with_cells(self, cells: Sequence[cell.Cell]) -> Document:
         """A new document made of `cells`, in their order: a cell with a new id is
@@ -160,9 +187,72 @@ class Document:
     def __str__(self) -> str:
         return self.serialize()
 
-    def cell_at(self, line: int) -> cell.Cell | None:
-        """The cell `line` falls in."""
-        for c in self._cells:
-            if c.at and c.at[0] <= line <= c.at[1]:
-                return c
-        return None
+
+def _deserialize_cells(text: str) -> list[cell.Cell]:
+    cell_types: dict[str, type[cell.Cell]] = {
+        cells.MARKDOWN: cells.MarkdownCell,
+        cells.CHAPTER: cells.ChapterCell,
+        cells.PART: cells.PartCell,
+        cells.DIVIDER: cells.DividerCell,
+        cells.TITLE_PAGE: cells.TitlePageCell,
+        cells.IMAGE: cells.ImageCell,
+        cells.TABLE_OF_CONTENTS: cells.TableOfContentsCell,
+        cells.DISCLAIMER: cells.DisclaimerCell,
+        cells.ABOUT: cells.AboutCell,
+        cells.BLURB: cells.BlurbCell,
+        cells.NOTE: cells.NoteCell,
+        cells.RECAP: cells.RecapCell,
+        cells.SALIENT_CONCEPT: cells.SalientConceptCell,
+        cells.PLOT: cells.PlotCell,
+        cells.CHARACTER: cells.CharacterCell,
+        cells.PLACE: cells.PlaceCell,
+    }
+    deserialized_cells: list[cell.Cell] = []
+    cell_lines: list[str] = []
+
+    def close() -> None:
+        if cell_lines:
+            cell_text = "\n".join(cell_lines)
+            kind = parser.deserialize_kind(cell_text)
+            cell_type = cell_types.get(kind, cells.UnknownCell)
+            c = cell_type.deserialize(cell_text)
+            deserialized_cells.append(c)
+
+    for line in text.split("\n"):
+        if parser.SUGGESTION_MARKER.match(line):
+            close()
+            cell_lines = []
+            continue
+        if not parser.MARKER.match(line):
+            if cell_lines:
+                cell_lines.append(line)
+            continue
+        close()
+        cell_lines = [line]
+    close()
+    return deserialized_cells
+
+
+def _deserialize_suggestions(text: str) -> list[suggestion.Suggestion]:
+    deserialized_suggestions: list[suggestion.Suggestion] = []
+    suggestion_lines: list[str] = []
+
+    def close() -> None:
+        if suggestion_lines:
+            suggestion_text = "\n".join(suggestion_lines)
+            s = suggestion.Suggestion.deserialize(suggestion_text)
+            deserialized_suggestions.append(s)
+
+    for line in text.split("\n"):
+        if parser.SUGGESTION_MARKER.match(line):
+            close()
+            suggestion_lines = [line]
+            continue
+        if parser.CHANGE_MARKER.match(line) and suggestion_lines:
+            suggestion_lines.append(line)
+            continue
+        if line.strip():
+            close()
+            suggestion_lines = []
+    close()
+    return deserialized_suggestions

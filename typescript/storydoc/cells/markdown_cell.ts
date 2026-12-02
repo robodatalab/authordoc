@@ -1,24 +1,46 @@
 import { Cell } from "../cell";
+import {
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const MARKDOWN = "markdown";
 
 export class MarkdownCell extends Cell {
-    readonly kind = MARKDOWN;
-
     constructor(
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     withSource(source: string): MarkdownCell {
-        return new MarkdownCell(source, this.folded, this.at, this.uniqueId);
+        return new MarkdownCell(source, this.folded, this.uniqueId);
     }
 
     withFolded(folded: boolean): MarkdownCell {
-        return new MarkdownCell(this.source, folded, this.at, this.uniqueId);
+        return new MarkdownCell(this.source, folded, this.uniqueId);
+    }
+
+    serialize(): string {
+        const text = serializeCell(
+            MARKDOWN,
+            this.uniqueId,
+            {},
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): MarkdownCell {
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const markdown = new MarkdownCell(source, folded, uniqueId);
+        return markdown;
     }
 }

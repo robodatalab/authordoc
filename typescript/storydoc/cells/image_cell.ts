@@ -1,19 +1,27 @@
 import { Cell } from "../cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const IMAGE = "image";
 
-export class ImageCell extends Cell {
-    readonly kind = IMAGE;
+const SRC = "src";
+const FULL_PAGE = "full-page";
+const NO = "no";
 
+export class ImageCell extends Cell {
     constructor(
         readonly src: string = "",
         readonly fullPage: boolean = true,
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     withSource(source: string): ImageCell {
@@ -22,7 +30,6 @@ export class ImageCell extends Cell {
             this.fullPage,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
         );
     }
@@ -33,8 +40,41 @@ export class ImageCell extends Cell {
             this.fullPage,
             this.source,
             folded,
-            this.at,
             this.uniqueId,
         );
+    }
+
+    serialize(): string {
+        const fullPage = this.fullPage ? "" : NO;
+        const allAttributes = { [SRC]: this.src, [FULL_PAGE]: fullPage };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            IMAGE,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): ImageCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const src = attributes[SRC] ?? "";
+        const fullPage = attributes[FULL_PAGE] !== NO;
+        const image = new ImageCell(
+            src,
+            fullPage,
+            source,
+            folded,
+            uniqueId,
+        );
+        return image;
     }
 }

@@ -1,3 +1,4 @@
+import { deserializeKind } from "./storydoc/parser";
 import { withSynchronizedPassages } from "./passages_synchronizer";
 import { type Document } from "./storydoc/storydoc";
 import { ABOUT } from "./storydoc/cells/about_cell";
@@ -15,7 +16,7 @@ import { TABLE_OF_CONTENTS } from "./storydoc/cells/table_of_contents_cell";
 import { TITLE_PAGE } from "./storydoc/cells/title_page_cell";
 
 export interface CellOfADocument {
-    readonly kind: string;
+    serialize(): string;
     readonly uniqueId: string;
 }
 
@@ -70,13 +71,15 @@ export function cellsBySection<CellInTheDocument extends CellOfADocument>(
     const wholeDocument: CellsInASection<CellInTheDocument>[] = [];
     const openSections: CellsInASection<CellInTheDocument>[] = [];
     for (const cell of cells) {
-        while (
-            openSections.length > 0 &&
-            !aSectionOfKindHolds(
-                openSections[openSections.length - 1].cell.kind,
-                cell.kind,
-            )
-        ) {
+        const cellText = cell.serialize();
+        const kind = deserializeKind(cellText);
+        while (openSections.length > 0) {
+            const lastSection = openSections[openSections.length - 1];
+            const sectionText = lastSection.cell.serialize();
+            const sectionKind = deserializeKind(sectionText);
+            if (aSectionOfKindHolds(sectionKind, kind)) {
+                break;
+            }
             openSections.pop();
         }
         const section: CellsInASection<CellInTheDocument> = {

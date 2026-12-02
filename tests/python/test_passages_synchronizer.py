@@ -125,8 +125,8 @@ class SalientConceptPassages(unittest.TestCase):
     ) -> None:
         before_text = "\n".join(cells_before)
         after_text = "\n".join(cells_after)
-        before = Document(before_text)
-        after = Document(after_text)
+        before = Document.deserialize(before_text)
+        after = Document.deserialize(after_text)
 
         passages_moved = synchronize_passages(before, after)
 
@@ -176,8 +176,8 @@ class PlotNodes(unittest.TestCase):
     ) -> None:
         before_text = "\n".join(cells_before)
         after_text = "\n".join(cells_after)
-        before = Document(before_text)
-        after = Document(after_text)
+        before = Document.deserialize(before_text)
+        after = Document.deserialize(after_text)
 
         passages_moved = synchronize_passages(before, after)
 
@@ -197,8 +197,8 @@ class AChangeThatMovesNoPassage(unittest.TestCase):
                 the_concept("r1:c2:8-17"),
             ]
         )
-        before = Document(before_text)
-        after = Document(after_text)
+        before = Document.deserialize(before_text)
+        after = Document.deserialize(after_text)
 
         passages_moved = synchronize_passages(before, after)
 

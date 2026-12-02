@@ -31,9 +31,37 @@
  * marker opens a new cell. Markdown has the same bargain with fences.
  */
 
+import {
+    CHANGE_MARKER,
+    MARKER,
+    SUGGESTION_MARKER,
+    deserializeKind,
+} from "./parser";
 import { Cell, splitlines } from "./cell";
-import { parse, parseSuggestions, serialize } from "../parser";
-import type { Suggestion } from "./suggestion";
+import { ABOUT, AboutCell } from "./cells/about_cell";
+import { BLURB, BlurbCell } from "./cells/blurb_cell";
+import { CHAPTER, ChapterCell } from "./cells/chapter_cell";
+import { CHARACTER, CharacterCell } from "./cells/character_cell";
+import { DISCLAIMER, DisclaimerCell } from "./cells/disclaimer_cell";
+import { DIVIDER, DividerCell } from "./cells/divider_cell";
+import { IMAGE, ImageCell } from "./cells/image_cell";
+import { MARKDOWN, MarkdownCell } from "./cells/markdown_cell";
+import { NOTE, NoteCell } from "./cells/note_cell";
+import { PART, PartCell } from "./cells/part_cell";
+import { PLACE, PlaceCell } from "./cells/place_cell";
+import { PLOT, PlotCell } from "./cells/plot_cell";
+import { RECAP, RecapCell } from "./cells/recap_cell";
+import {
+    SALIENT_CONCEPT,
+    SalientConceptCell,
+} from "./cells/salient_concept_cell";
+import {
+    TABLE_OF_CONTENTS,
+    TableOfContentsCell,
+} from "./cells/table_of_contents_cell";
+import { TITLE_PAGE, TitlePageCell } from "./cells/title_page_cell";
+import { UnknownCell } from "./cells/unknown_cell";
+import { Suggestion } from "./suggestion";
 
 export const EXTENSION = ".author";
 
@@ -43,11 +71,12 @@ export class Document {
     private _suggestions: readonly Suggestion[];
 
     constructor(
-        text: string,
+        cells: readonly Cell[],
         private readonly _path: string | null = null,
+        suggestions: readonly Suggestion[] = [],
     ) {
-        this._cells = parse(text);
-        this._suggestions = parseSuggestions(text);
+        this._cells = [...cells];
+        this._suggestions = [...suggestions];
         const suggestionWithoutItsCell = this._suggestions.find(
             (suggestion) => this.cellWithId(suggestion.cellId) === undefined,
         );
@@ -56,6 +85,17 @@ export class Document {
                 `The suggestion is for cell ${suggestionWithoutItsCell.cellId}, which the document does not have`,
             );
         }
+    }
+
+    static deserialize(text: string, path: string | null = null): Document {
+        const deserializedCells = deserializeCells(text);
+        const deserializedSuggestions = deserializeSuggestions(text);
+        const document = new Document(
+            deserializedCells,
+            path,
+            deserializedSuggestions,
+        );
+        return document;
     }
 
     /**
@@ -68,11 +108,9 @@ export class Document {
         path: string | null = null,
         suggestions: readonly Suggestion[] = [],
     ): Document {
-        const written = new Document("", path);
-        written._cells = [...cells];
-        written._suggestions = [...suggestions];
+        const written = new Document(cells, path, suggestions);
         const serialized = written.serialize();
-        const built = new Document(serialized, path);
+        const built = Document.deserialize(serialized, path);
         return built;
     }
 
@@ -92,9 +130,29 @@ export class Document {
         return serialized;
     }
 
-    /** The document as text, such that `parse(text) == cells`. */
     serialize(): string {
-        const serialized = serialize(this._cells, this._suggestions);
+        const out: string[] = [];
+        for (const cell of this._cells) {
+            const cellText = cell.serialize();
+            out.push(cellText);
+            out.push("");
+            const suggestion = this.suggestionFor(cell.uniqueId);
+            if (suggestion !== undefined) {
+                const suggestionText = suggestion.serialize();
+                out.push(suggestionText);
+                out.push("");
+            }
+        }
+        const cellIds = this._cells.map((cell) => cell.uniqueId);
+        const suggestionsForNoCell = this._suggestions.filter(
+            (suggestion) => !cellIds.includes(suggestion.cellId),
+        );
+        for (const suggestion of suggestionsForNoCell) {
+            const suggestionText = suggestion.serialize();
+            out.push(suggestionText);
+            out.push("");
+        }
+        const serialized = out.join("\n");
         return serialized;
     }
 
@@ -126,10 +184,14 @@ export class Document {
         cellType: abstract new (...args: never[]) => Cell,
         kind: string,
     ): Cell | undefined {
-        const found = this._cells.find(
-            (cell) => cell instanceof cellType && cell.kind === kind,
-        );
-        return found;
+        for (const cell of this._cells) {
+            const cellText = cell.serialize();
+            const kindOfTheCell = deserializeKind(cellText);
+            if (cell instanceof cellType && kindOfTheCell === kind) {
+                return cell;
+            }
+        }
+        return undefined;
     }
 
     /**
@@ -187,15 +249,86 @@ export class Document {
     toString(): string {
         return this.serialize();
     }
+}
 
-    /** The cell `line` falls in. */
+function deserializeCells(text: string): Cell[] {
+    const cellTypes = new Map<string, { deserialize(text: string): Cell }>([
+        [MARKDOWN, MarkdownCell],
+        [CHAPTER, ChapterCell],
+        [PART, PartCell],
+        [DIVIDER, DividerCell],
+        [TITLE_PAGE, TitlePageCell],
+        [IMAGE, ImageCell],
+        [TABLE_OF_CONTENTS, TableOfContentsCell],
+        [DISCLAIMER, DisclaimerCell],
+        [ABOUT, AboutCell],
+        [BLURB, BlurbCell],
+        [NOTE, NoteCell],
+        [RECAP, RecapCell],
+        [SALIENT_CONCEPT, SalientConceptCell],
+        [PLOT, PlotCell],
+        [CHARACTER, CharacterCell],
+        [PLACE, PlaceCell],
+    ]);
+    const deserializedCells: Cell[] = [];
+    let cellLines: string[] = [];
 
-    cellAt(line: number): Cell | null {
-        for (const cell of this._cells) {
-            if (cell.at && cell.at[0] <= line && line <= cell.at[1]) {
-                return cell;
-            }
+    function close(): void {
+        if (cellLines.length > 0) {
+            const cellText = cellLines.join("\n");
+            const kind = deserializeKind(cellText);
+            const cellType = cellTypes.get(kind) ?? UnknownCell;
+            const cell = cellType.deserialize(cellText);
+            deserializedCells.push(cell);
         }
-        return null;
     }
+
+    for (const line of text.split("\n")) {
+        if (SUGGESTION_MARKER.test(line)) {
+            close();
+            cellLines = [];
+            continue;
+        }
+        if (!MARKER.test(line)) {
+            if (cellLines.length > 0) {
+                cellLines.push(line);
+            }
+            continue;
+        }
+        close();
+        cellLines = [line];
+    }
+    close();
+    return deserializedCells;
+}
+
+function deserializeSuggestions(text: string): Suggestion[] {
+    const deserializedSuggestions: Suggestion[] = [];
+    let suggestionLines: string[] = [];
+
+    function close(): void {
+        if (suggestionLines.length > 0) {
+            const suggestionText = suggestionLines.join("\n");
+            const suggestion = Suggestion.deserialize(suggestionText);
+            deserializedSuggestions.push(suggestion);
+        }
+    }
+
+    for (const line of text.split("\n")) {
+        if (SUGGESTION_MARKER.test(line)) {
+            close();
+            suggestionLines = [line];
+            continue;
+        }
+        if (CHANGE_MARKER.test(line) && suggestionLines.length > 0) {
+            suggestionLines.push(line);
+            continue;
+        }
+        if (line.trim() !== "") {
+            close();
+            suggestionLines = [];
+        }
+    }
+    close();
+    return deserializedSuggestions;
 }

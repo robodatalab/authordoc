@@ -160,7 +160,6 @@ function fromPassages(cell: Cell, passages: Map<string, Passage>, deletedPassage
             references,
             cell.source,
             cell.folded,
-            cell.at,
             cell.uniqueId,
         );
         return concept;

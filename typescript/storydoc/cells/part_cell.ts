@@ -1,18 +1,24 @@
 import { Cell } from "../cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 
 export const PART = "part";
 
-export class PartCell extends Cell {
-    readonly kind = PART;
+const TITLE = "title";
 
+export class PartCell extends Cell {
     constructor(
         readonly title: string = "",
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
     }
 
     withSource(source: string): PartCell {
@@ -20,7 +26,6 @@ export class PartCell extends Cell {
             this.title,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
         );
     }
@@ -30,8 +35,38 @@ export class PartCell extends Cell {
             this.title,
             this.source,
             folded,
-            this.at,
             this.uniqueId,
         );
+    }
+
+    serialize(): string {
+        const allAttributes = { [TITLE]: this.title };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            PART,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): PartCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const title = attributes[TITLE] ?? "";
+        const part = new PartCell(
+            title,
+            source,
+            folded,
+            uniqueId,
+        );
+        return part;
     }
 }

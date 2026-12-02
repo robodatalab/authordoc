@@ -13,8 +13,8 @@ THE_STORY = THE_CHAPTER + "\n" + SHE_SAW + "\n" + HE_HEARD
 
 class Diff(unittest.TestCase):
     def test_says_nothing_about_two_documents_written_the_same(self) -> None:
-        lhs = Document(SHE_SAW)
-        rhs = Document(SHE_SAW)
+        lhs = Document.deserialize(SHE_SAW)
+        rhs = Document.deserialize(SHE_SAW)
 
         difference = AuthorDocDiff.diff(lhs, rhs)
 
@@ -23,8 +23,8 @@ class Diff(unittest.TestCase):
 
 class InvertingADifference(unittest.TestCase):
     def test_leaves_a_difference_that_says_nothing_saying_nothing(self) -> None:
-        lhs = Document(SHE_SAW)
-        rhs = Document(SHE_SAW)
+        lhs = Document.deserialize(SHE_SAW)
+        rhs = Document.deserialize(SHE_SAW)
         difference = AuthorDocDiff.diff(lhs, rhs)
 
         inverted = difference.invert()
@@ -84,8 +84,8 @@ class ApplyingADifference(unittest.TestCase):
         ]
     )
     def test_turns_one_document_into_the_other_and_back(self, _, lhs_text: str, rhs_text: str) -> None:
-        lhs = Document(lhs_text)
-        rhs = Document(rhs_text)
+        lhs = Document.deserialize(lhs_text)
+        rhs = Document.deserialize(rhs_text)
         change = AuthorDocDiff.diff(lhs, rhs)
 
         turned = change.apply_the_diff(lhs)

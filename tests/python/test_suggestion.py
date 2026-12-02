@@ -18,7 +18,7 @@ THE_CHAPTER_AFTER = '<!-- cell: chapter id="h1" title="The bell tolls" folded="t
 
 class SuggestionInADocument(unittest.TestCase):
     def test_is_read_after_the_cell_it_patches_leaving_the_cells_as_they_are(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
 
         [suggestion] = document.suggestions
 
@@ -28,7 +28,7 @@ class SuggestionInADocument(unittest.TestCase):
         )
 
     def test_carries_a_diff_that_patches_its_cell(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
         suggestion = document.suggestion_for("c1")
         assert suggestion is not None
 
@@ -40,12 +40,12 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(patched_cell.source, "She saw the door at last.")
 
     def test_is_written_back_as_it_was_read(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
 
         self.assertEqual(document.serialize(), WITH_A_SUGGESTION)
 
     def test_is_written_back_by_the_deprecated_text_too_until_it_is_retired(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
 
         with self.assertWarns(DeprecationWarning):
             text = document.text
@@ -53,13 +53,13 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(text, WITH_A_SUGGESTION)
 
     def test_keeps_every_change_of_the_diff_the_diff_tool_gives_through_writing_and_reading_back(self) -> None:
-        before = Document(THE_CHAPTER_BEFORE)
-        after = Document(THE_CHAPTER_AFTER)
+        before = Document.deserialize(THE_CHAPTER_BEFORE)
+        after = Document.deserialize(THE_CHAPTER_AFTER)
         diff = AuthorDocDiff.diff(before, after)
         suggestion_made = diff.to_suggestion("h1")
         suggested = before.with_suggestion(suggestion_made)
 
-        read_back = Document(suggested.serialize())
+        read_back = Document.deserialize(suggested.serialize())
         suggestion = read_back.suggestion_for("h1")
         assert suggestion is not None
         diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
@@ -69,7 +69,7 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(patched_written, THE_CHAPTER_AFTER)
 
     def test_is_refused_for_a_cell_the_document_does_not_have_when_added_to_it(self) -> None:
-        document = Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
+        document = Document.deserialize('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
         empty_diff = AuthorDocDiff([])
         suggestion = empty_diff.to_suggestion("c9")
 
@@ -79,7 +79,7 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(str(refused.exception), "The suggestion is for cell c9, which the document does not have")
 
     def test_is_refused_for_a_cell_the_document_does_not_have_when_the_document_is_built_with_it(self) -> None:
-        document = Document('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
+        document = Document.deserialize('<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n')
         empty_diff = AuthorDocDiff([])
         suggestion = empty_diff.to_suggestion("c9")
 
@@ -96,12 +96,12 @@ class SuggestionInADocument(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError) as refused:
-            Document(text)
+            Document.deserialize(text)
 
         self.assertEqual(str(refused.exception), "The suggestion is for cell c9, which the document does not have")
 
     def test_is_one_per_cell_a_new_one_for_a_cell_taking_the_place_of_the_one_before(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
         empty_diff = AuthorDocDiff([])
 
         suggestion = empty_diff.to_suggestion("c1")
@@ -111,7 +111,7 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(resuggested.suggestions, [empty_diff.to_suggestion("c1")])
 
     def test_can_be_taken_off_its_cell(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
 
         without_it = document.without_suggestion("c1")
 
@@ -125,7 +125,7 @@ class SuggestionInADocument(unittest.TestCase):
         )
 
     def test_stays_with_the_document_while_its_cells_change(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
         _, he_heard = document.cells
 
         he_heard_twice = he_heard.with_source("He heard the bell twice.")
@@ -135,7 +135,7 @@ class SuggestionInADocument(unittest.TestCase):
         self.assertEqual(changed.suggestion_for("c1"), document.suggestion_for("c1"))
 
     def test_deleting_a_cell_deletes_its_suggestion(self) -> None:
-        document = Document(WITH_A_SUGGESTION)
+        document = Document.deserialize(WITH_A_SUGGESTION)
         she_saw, he_heard = document.cells
         she_saw_removed = CellRemoved(0, she_saw)
         removal = AuthorDocDiff([she_saw_removed])
@@ -171,8 +171,8 @@ class SuggestionAsAString(unittest.TestCase):
         suggestion = AuthorDocDiff(
             [
                 CellHeaderChanged(
-                    ChapterCell("Bell", "", False, None, "h1"),
-                    ChapterCell("The bell tolls", "", False, None, "h1"),
+                    ChapterCell("Bell", "", False, "h1"),
+                    ChapterCell("The bell tolls", "", False, "h1"),
                 )
             ]
         ).to_suggestion("h1")

@@ -10,7 +10,6 @@ from parameterized import parameterized
 
 from authordoc.storydoc import storydoc
 from authordoc.diff import AuthorDocDiff
-from authordoc.parser import parse, parse_suggestions
 from authordoc.passages_synchronizer import with_synchronized_passages
 from authordoc.iterators.chapters_iterator import ChaptersIterator
 from authordoc.iterators.breadth_first_places_iterator import BreadthFirstPlacesIterator
@@ -22,6 +21,7 @@ from authordoc.iterators.top_level_places_iterator import TopLevelPlacesIterator
 from authordoc.iterators.story_lines_iterator import StoryLinesIterator
 from authordoc.iterators.story_words_iterator import StoryWordsIterator
 from authordoc.storydoc.storydoc import Document
+from authordoc.storydoc.parser import deserialize_kind
 from authordoc.story_sections import (
     move_the_section_down,
     move_the_section_up,
@@ -32,7 +32,7 @@ from authordoc.storydoc.cells.blurb_cell import BlurbCell
 from authordoc.storydoc.cell import Cell
 from authordoc.storydoc.cells.chapter_cell import ChapterCell
 from authordoc.storydoc.cells.character_cell import CharacterCell
-from authordoc.storydoc.cells.divider_cell import DIVIDER, DividerCell
+from authordoc.storydoc.cells.divider_cell import DividerCell
 from authordoc.storydoc.cells.image_cell import ImageCell
 from authordoc.storydoc.cells.markdown_cell import MarkdownCell
 from authordoc.storydoc.cells.note_cell import NoteCell
@@ -94,10 +94,9 @@ class StoryLines(unittest.TestCase):
     def test_can_be_asked_for_one_stretch_of_the_document(self) -> None:
         document = self.build_document()
         lantern = document.cells[2]
-        assert lantern.at is not None
 
         self.assertEqual(
-            [line for _, line in StoryLinesIterator(document, *lantern.at)],
+            [line for _, line in StoryLinesIterator(document, [lantern])],
             ["The lantern had gone out.", "She did not light it."],
         )
 
@@ -109,19 +108,22 @@ class Corpus(unittest.TestCase):
         for case in CORPUS["cases"]:
             with self.subTest(case=case["name"]):
                 expected = [(c["kind"], c["source"], c["id"]) for c in case["cells"]]
-                parsed = [
-                    (cell.kind, cell.source, cell.unique_id)
-                    for cell in parse(case["text"])
-                ]
+                document = Document.deserialize(case["text"])
+                parsed = []
+                for cell in document.cells:
+                    cell_text = cell.serialize()
+                    kind = deserialize_kind(cell_text)
+                    parsed.append((kind, cell.source, cell.unique_id))
                 self.assertEqual(parsed, expected)
 
     def test_every_document_reads_the_suggestions_the_corpus_says(self) -> None:
         for case in CORPUS["cases"]:
             with self.subTest(case=case["name"]):
                 expected = [(s["id"], s["changes"]) for s in case["suggestions"]]
+                document = Document.deserialize(case["text"])
                 parsed = [
                     (suggestion.cell_id, [type(change).__name__ for change in AuthorDocDiff.from_suggestion(suggestion).changes])
-                    for suggestion in parse_suggestions(case["text"])
+                    for suggestion in document.suggestions
                 ]
                 self.assertEqual(parsed, expected)
 
@@ -131,52 +133,53 @@ class Corpus(unittest.TestCase):
         # corpus pins the bytes rather than the behaviour.
         for case in CORPUS["cases"]:
             with self.subTest(case=case["name"]):
-                written = Document(case["text"]).serialize()
+                written = Document.deserialize(case["text"]).serialize()
                 self.assertEqual(written, case["dumped"])
 
     def test_every_document_survives_a_round_trip(self) -> None:
         for case in CORPUS["cases"]:
             with self.subTest(case=case["name"]):
-                cells = parse(case["text"])
+                document = Document.deserialize(case["text"])
+                cells = document.cells
                 self.assertEqual(Document.from_cells(cells).cells, cells)
 
 
 class Writing(unittest.TestCase):
     def test_a_cell_is_written_as_a_marker_and_its_text(self) -> None:
-        written = Document.from_cells([MarkdownCell("Prose.", False, None, "m1")]).text
+        written = Document.from_cells([MarkdownCell("Prose.", False, "m1")]).text
         self.assertEqual(written, '<!-- cell: markdown id="m1" -->\n\nProse.\n')
 
     def test_a_chapter_is_written_as_its_marker_alone(self) -> None:
         # A chapter names a place in the book; the prose under it is its own cell.
-        written = Document.from_cells([ChapterCell("One", "", False, None, "c1")]).text
+        written = Document.from_cells([ChapterCell("One", "", False, "c1")]).text
         self.assertEqual(written, '<!-- cell: chapter id="c1" title="One" -->\n')
 
     def test_a_part_is_written_as_its_marker_alone(self) -> None:
         # A part names a division of the story; the chapters under it are their
         # own cells, exactly as the prose under a chapter is.
-        written = Document.from_cells([PartCell("Book One", "", False, None, "p1")]).text
+        written = Document.from_cells([PartCell("Book One", "", False, "p1")]).text
         self.assertEqual(written, '<!-- cell: part id="p1" title="Book One" -->\n')
 
     def test_a_divider_is_written_as_its_marker_alone(self) -> None:
         # Where the author cuts the files, and nothing the reader ever meets.
         self.assertEqual(
-            Document.from_cells([DividerCell("", False, None, "d1")]).text,
+            Document.from_cells([DividerCell("", False, "d1")]).text,
             '<!-- cell: divider id="d1" -->\n',
         )
 
     def test_a_divider_survives_the_round_trip(self) -> None:
         back = Document.from_cells([DividerCell()]).cells
-        self.assertEqual(back[0].kind, DIVIDER)
+        self.assertIsInstance(back[0], DividerCell)
 
     def test_a_cell_with_no_text_is_written_as_its_marker_alone(self) -> None:
         self.assertEqual(
-            Document.from_cells([TableOfContentsCell("", False, None, "t1")]).text,
+            Document.from_cells([TableOfContentsCell("", False, "t1")]).text,
             '<!-- cell: contents id="t1" -->\n',
         )
 
     def test_an_unknown_kind_is_written_back_as_it_was_read(self) -> None:
         text = '<!-- cell: epigraph id="e1" attribution="Anon" -->\n\nA line.\n'
-        self.assertEqual(Document(text).text, text)
+        self.assertEqual(Document.deserialize(text).text, text)
 
     def test_a_quote_in_an_attribute_is_escaped_on_the_way_out(self) -> None:
         written = Document.from_cells([ChapterCell('She said "no"')]).text
@@ -204,8 +207,8 @@ class ReplacingACell(unittest.TestCase):
     def setUp(self) -> None:
         self.document = Document.from_cells(
             [
-                MarkdownCell("The lantern had gone out.", False, None, "m1"),
-                MarkdownCell("The door stood open.", False, None, "m2"),
+                MarkdownCell("The lantern had gone out.", False, "m1"),
+                MarkdownCell("The door stood open.", False, "m2"),
             ]
         )
 
@@ -224,14 +227,14 @@ class ReplacingACell(unittest.TestCase):
 
     def test_leaves_the_document_it_is_asked_of_as_it_was(self) -> None:
         cells_before = list(self.document.cells)
-        lit = MarkdownCell("The lantern was lit.", False, None, "m1")
+        lit = MarkdownCell("The lantern was lit.", False, "m1")
 
         self.document.with_cell(lit)
 
         self.assertEqual(self.document.cells, cells_before)
 
     def test_gives_the_same_cells_when_no_cell_has_the_id(self) -> None:
-        bell = MarkdownCell("A bell rang.", False, None, "m3")
+        bell = MarkdownCell("A bell rang.", False, "m3")
 
         replaced = self.document.with_cell(bell)
 
@@ -240,13 +243,13 @@ class ReplacingACell(unittest.TestCase):
 
 # The story: "She saw the door." in c2, "He heard the bell." in c3.
 # The concept points at "the bell." in c3, the event at all of c3.
-SHE_SAW = MarkdownCell("She saw the door.", False, None, "c2")
-HE_HEARD = MarkdownCell("He heard the bell.", False, None, "c3")
-IT_RANG = MarkdownCell("It rang.", False, None, "c4")
+SHE_SAW = MarkdownCell("She saw the door.", False, "c2")
+HE_HEARD = MarkdownCell("He heard the bell.", False, "c3")
+IT_RANG = MarkdownCell("It rang.", False, "c4")
 THE_BELL = SalientConceptCell(
-    "Bell", (SalientConceptReference("r1", StoryWordRange("c3", 9, 18)),), "What he heard.", False, None, "k1"
+    "Bell", (SalientConceptReference("r1", StoryWordRange("c3", 9, 18)),), "What he heard.", False, "k1"
 )
-THE_PLOT = PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1")
+THE_PLOT = PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1")
 
 
 class ChangingADocument(unittest.TestCase):
@@ -257,19 +260,19 @@ class ChangingADocument(unittest.TestCase):
         [
             (
                 "a_word_written_in_a_cell_before_them_leaves_them",
-                MarkdownCell("She saw the old door.", False, None, "c2"),
+                MarkdownCell("She saw the old door.", False, "c2"),
                 (SalientConceptReference("r1", StoryWordRange("c3", 9, 18)),),
                 StoryWordRange("c3", 0, 18),
             ),
             (
                 "a_word_of_theirs_written_over_keeps_them",
-                MarkdownCell("He heard the bells.", False, None, "c3"),
+                MarkdownCell("He heard the bells.", False, "c3"),
                 (SalientConceptReference("r1", StoryWordRange("c3", 9, 19)),),
                 StoryWordRange("c3", 0, 19),
             ),
             (
                 "the_words_they_point_at_deleted_lose_them",
-                MarkdownCell("He heard", False, None, "c3"),
+                MarkdownCell("He heard", False, "c3"),
                 (),
                 StoryWordRange("c3", 0, 8),
             ),
@@ -309,12 +312,12 @@ class DocumentWithCells(unittest.TestCase):
         # The concept points at "the bell." in c3, the event at all of c3.
         self.document = Document.from_cells(
             [
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
                 SalientConceptCell(
-                    "Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"
+                    "Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"
                 ),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
             ]
         )
 
@@ -323,30 +326,30 @@ class DocumentWithCells(unittest.TestCase):
             (
                 "a_cell_added",
                 [
-                    MarkdownCell("She saw the door.", False, None, "c2"),
-                    MarkdownCell("It rang.", False, None, "c4"),
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("She saw the door.", False, "c2"),
+                    MarkdownCell("It rang.", False, "c4"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
                 "She saw the door. It rang. He heard the bell.",
             ),
             (
                 "a_cell_removed",
                 [
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
                 "He heard the bell.",
             ),
             (
                 "the_cells_reordered",
                 [
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    MarkdownCell("She saw the door.", False, None, "c2"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    MarkdownCell("She saw the door.", False, "c2"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
                 "He heard the bell. She saw the door.",
             ),
@@ -367,28 +370,28 @@ class DocumentWithCells(unittest.TestCase):
             (
                 "a_cell_is_added",
                 [
-                    MarkdownCell("She saw the door.", False, None, "c2"),
-                    MarkdownCell("It rang.", False, None, "c4"),
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("She saw the door.", False, "c2"),
+                    MarkdownCell("It rang.", False, "c4"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
             ),
             (
                 "a_cell_before_them_is_removed",
                 [
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
             ),
             (
                 "the_cells_are_reordered",
                 [
-                    MarkdownCell("He heard the bell.", False, None, "c3"),
-                    MarkdownCell("She saw the door.", False, None, "c2"),
-                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                    MarkdownCell("He heard the bell.", False, "c3"),
+                    MarkdownCell("She saw the door.", False, "c2"),
+                    SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                    PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
                 ],
             ),
         ]
@@ -408,9 +411,9 @@ class DocumentWithCells(unittest.TestCase):
     def test_passages_and_events_lose_the_words_of_a_removed_cell(self) -> None:
         new_document = self.document.with_cells(
             [
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
             ]
         )
         changed = with_synchronized_passages(self.document, new_document)
@@ -424,11 +427,11 @@ class DocumentWithCells(unittest.TestCase):
     def test_a_cell_added_points_at_the_words_it_sets(self) -> None:
         new_document = self.document.with_cells(
             [
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                SalientConceptCell("Door", [SalientConceptReference("r2", StoryWordRange("c2", 8, 17))], "What she saw.", False, None, "k2"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                SalientConceptCell("Door", [SalientConceptReference("r2", StoryWordRange("c2", 8, 17))], "What she saw.", False, "k2"),
             ]
         )
         changed = with_synchronized_passages(self.document, new_document)
@@ -441,76 +444,76 @@ class DocumentWithCells(unittest.TestCase):
     @parameterized.expand(
         [
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
         ]
     )
@@ -529,76 +532,76 @@ class DocumentWithCells(unittest.TestCase):
     @parameterized.expand(
         [
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
             (
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the door.", False, None, "c2"),
-                MarkdownCell("He heard the old bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 22))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the door.", False, "c2"),
+                MarkdownCell("He heard the old bell.", False, "c3"),
             ),
         ]
     )
@@ -617,76 +620,76 @@ class DocumentWithCells(unittest.TestCase):
     @parameterized.expand(
         [
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
             (
-                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, None, "p1"),
-                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, None, "k1"),
-                MarkdownCell("She saw the old door.", False, None, "c2"),
-                MarkdownCell("He heard the bell.", False, None, "c3"),
+                PlotCell("The bell", [PlotNode("n-bell", StoryWordRange("c3", 0, 18)), PlotNode("n-door", StoryWordRange("c2", 8, 21))], [], "", False, "p1"),
+                SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
+                MarkdownCell("She saw the old door.", False, "c2"),
+                MarkdownCell("He heard the bell.", False, "c3"),
             ),
         ]
     )
@@ -761,9 +764,9 @@ class ChangingASection(unittest.TestCase):
     def setUp(self) -> None:
         self.document = Document.from_cells(
             [
-                ChapterCell("One", "", False, None, "ch1"),
+                ChapterCell("One", "", False, "ch1"),
                 SHE_SAW,
-                ChapterCell("Two", "", False, None, "ch2"),
+                ChapterCell("Two", "", False, "ch2"),
                 HE_HEARD,
                 THE_BELL,
                 THE_PLOT,
@@ -823,9 +826,9 @@ class GettingACell(unittest.TestCase):
     def setUp(self) -> None:
         self.document = Document.from_cells(
             [
-                MarkdownCell("The lantern had gone out.", False, None, "m1"),
-                UnknownCell("epigraph", {}, "A line.", False, None, "e1"),
-                UnknownCell("epigraph", {}, "Another line.", False, None, "e2"),
+                MarkdownCell("The lantern had gone out.", False, "m1"),
+                UnknownCell("epigraph", {}, "A line.", False, "e1"),
+                UnknownCell("epigraph", {}, "Another line.", False, "e2"),
             ]
         )
 
@@ -835,13 +838,13 @@ class GettingACell(unittest.TestCase):
                 "a_cell_of_a_known_type",
                 MarkdownCell,
                 "markdown",
-                MarkdownCell("The lantern had gone out.", False, None, "m1"),
+                MarkdownCell("The lantern had gone out.", False, "m1"),
             ),
             (
                 "the_first_of_two_cells_of_the_kind",
                 UnknownCell,
                 "epigraph",
-                UnknownCell("epigraph", {}, "A line.", False, None, "e1"),
+                UnknownCell("epigraph", {}, "A line.", False, "e1"),
             ),
             (
                 "none_when_no_cell_has_the_kind",
@@ -940,7 +943,7 @@ class SalientConcepts(unittest.TestCase):
             '<!-- cell: salient-concept id="k1" title="Door" -->\n'
             '\n'
             'What she saw.\n',
-            [SalientConceptCell("Door", [], "What she saw.", False, None, "k1")],
+            [SalientConceptCell("Door", [], "What she saw.", False, "k1")],
         ),
         (
             "a_range_within_a_cell",
@@ -951,7 +954,7 @@ class SalientConcepts(unittest.TestCase):
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17" -->\n'
             '\n'
             'What she saw.\n',
-            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "What she saw.", False, None, "k1")],
+            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "What she saw.", False, "k1")],
         ),
         (
             "a_range_of_one_word",
@@ -960,7 +963,7 @@ class SalientConcepts(unittest.TestCase):
             'She saw the door.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Her" words="r1:m1:0-3" -->\n',
-            [SalientConceptCell("Her", (SalientConceptReference("r1", StoryWordRange("m1", 0, 3)),), "", False, None, "k1")],
+            [SalientConceptCell("Her", (SalientConceptReference("r1", StoryWordRange("m1", 0, 3)),), "", False, "k1")],
         ),
         (
             "a_range_across_paragraphs_of_a_cell",
@@ -971,7 +974,7 @@ class SalientConcepts(unittest.TestCase):
             'He heard the bell.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Arrival" words="r1:m1:8-27" -->\n',
-            [SalientConceptCell("Arrival", (SalientConceptReference("r1", StoryWordRange("m1", 8, 27)),), "", False, None, "k1")],
+            [SalientConceptCell("Arrival", (SalientConceptReference("r1", StoryWordRange("m1", 8, 27)),), "", False, "k1")],
         ),
         (
             "cells_other_than_markdown_hold_no_story_words",
@@ -992,7 +995,7 @@ class SalientConcepts(unittest.TestCase):
             '<!-- cell: salient-concept id="k1" title="Him" words="r1:m2:0-2" -->\n'
             '\n'
             'The one who heard.\n',
-            [SalientConceptCell("Him", (SalientConceptReference("r1", StoryWordRange("m2", 0, 2)),), "The one who heard.", False, None, "k1")],
+            [SalientConceptCell("Him", (SalientConceptReference("r1", StoryWordRange("m2", 0, 2)),), "The one who heard.", False, "k1")],
         ),
         (
             "a_run_without_a_letter_or_a_digit_is_not_a_word",
@@ -1001,7 +1004,7 @@ class SalientConcepts(unittest.TestCase):
             'She — saw 2 doors.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Seeing" words="r1:m1:0-11" -->\n',
-            [SalientConceptCell("Seeing", (SalientConceptReference("r1", StoryWordRange("m1", 0, 11)),), "", False, None, "k1")],
+            [SalientConceptCell("Seeing", (SalientConceptReference("r1", StoryWordRange("m1", 0, 11)),), "", False, "k1")],
         ),
         (
             "a_run_of_letters_outside_ascii_alone_is_not_a_word",
@@ -1010,7 +1013,7 @@ class SalientConcepts(unittest.TestCase):
             'She saw é café.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Café" words="r1:m1:10-15" -->\n',
-            [SalientConceptCell("Café", (SalientConceptReference("r1", StoryWordRange("m1", 10, 15)),), "", False, None, "k1")],
+            [SalientConceptCell("Café", (SalientConceptReference("r1", StoryWordRange("m1", 10, 15)),), "", False, "k1")],
         ),
         (
             "the_words_of_a_comment_in_a_markdown_cell_are_story_words",
@@ -1019,7 +1022,7 @@ class SalientConcepts(unittest.TestCase):
             'She saw <!-- a note --> the door.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:24-33" -->\n',
-            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 24, 33)),), "", False, None, "k1")],
+            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 24, 33)),), "", False, "k1")],
         ),
         (
             "ranges_keep_the_order_they_are_written_in",
@@ -1029,7 +1032,7 @@ class SalientConcepts(unittest.TestCase):
             '\n'
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, r2:m1:0-7" -->\n',
             [
-                SalientConceptCell("Door", [SalientConceptReference("r1", StoryWordRange("m1", 8, 17)), SalientConceptReference("r2", StoryWordRange("m1", 0, 7))], "", False, None, "k1")
+                SalientConceptCell("Door", [SalientConceptReference("r1", StoryWordRange("m1", 8, 17)), SalientConceptReference("r2", StoryWordRange("m1", 0, 7))], "", False, "k1")
             ],
         ),
         (
@@ -1040,7 +1043,7 @@ class SalientConcepts(unittest.TestCase):
             '\n'
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, x, 5-, -1, r2:m1:0-3" -->\n',
             [
-                SalientConceptCell("Door", [SalientConceptReference("r1", StoryWordRange("m1", 8, 17)), SalientConceptReference("r2", StoryWordRange("m1", 0, 3))], "", False, None, "k1")
+                SalientConceptCell("Door", [SalientConceptReference("r1", StoryWordRange("m1", 8, 17)), SalientConceptReference("r2", StoryWordRange("m1", 0, 3))], "", False, "k1")
             ],
         ),
         (
@@ -1050,7 +1053,7 @@ class SalientConcepts(unittest.TestCase):
             'She saw the door.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:40-50" -->\n',
-            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 40, 50)),), "", False, None, "k1")],
+            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 40, 50)),), "", False, "k1")],
         ),
         (
             "a_range_running_past_the_end_covers_the_words_up_to_the_end",
@@ -1059,7 +1062,7 @@ class SalientConcepts(unittest.TestCase):
             'She saw the door.\n'
             '\n'
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-50" -->\n',
-            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 50)),), "", False, None, "k1")],
+            [SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 50)),), "", False, "k1")],
         ),
         (
             "several_concepts_in_the_order_of_the_document",
@@ -1075,8 +1078,8 @@ class SalientConcepts(unittest.TestCase):
             '\n'
             '<!-- cell: salient-concept id="k2" title="Door" words="r1:m1:8-17" -->\n',
             [
-                SalientConceptCell("Bell", (SalientConceptReference("r1", StoryWordRange("m2", 9, 18)),), "", False, None, "k1"),
-                SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "", False, None, "k2"),
+                SalientConceptCell("Bell", (SalientConceptReference("r1", StoryWordRange("m2", 9, 18)),), "", False, "k1"),
+                SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "", False, "k2"),
             ],
         ),
         (
@@ -1089,15 +1092,15 @@ class SalientConcepts(unittest.TestCase):
             '\n'
             '<!-- cell: salient-concept id="k2" title="Seeing" words="r1:m1:0-17" -->\n',
             [
-                SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "", False, None, "k1"),
-                SalientConceptCell("Seeing", (SalientConceptReference("r1", StoryWordRange("m1", 0, 17)),), "", False, None, "k2"),
+                SalientConceptCell("Door", (SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),), "", False, "k1"),
+                SalientConceptCell("Seeing", (SalientConceptReference("r1", StoryWordRange("m1", 0, 17)),), "", False, "k2"),
             ],
         ),
     ])
     def test_are_read_with_the_story_text_their_word_ranges_cover(
         self, _, text: str, expected: list[SalientConceptCell]
     ) -> None:
-        document = Document(text)
+        document = Document.deserialize(text)
 
         salient_concepts_iterator = SalientConceptsIterator(document)
 
@@ -1105,9 +1108,9 @@ class SalientConcepts(unittest.TestCase):
 
         self.assertEqual(salient_concepts, expected)
 
-    @patch("authordoc.parser.parser.uuid4", return_value=UUID("3f1c0e2a-0000-4000-8000-000000000001"))
+    @patch("authordoc.storydoc.cells.salient_concept_cell.uuid4", return_value=UUID("3f1c0e2a-0000-4000-8000-000000000001"))
     def test_a_reference_written_without_an_id_is_given_one(self, _uuid4) -> None:
-        document = Document(
+        document = Document.deserialize(
             '<!-- cell: markdown id="m1" -->\n'
             '\n'
             'She saw the door.\n'
@@ -1124,7 +1127,7 @@ class SalientConcepts(unittest.TestCase):
             [
                 SalientConceptCell("Door", [
                         SalientConceptReference("3f1c0e2a-0000-4000-8000-000000000001", StoryWordRange("m1", 8, 17)),
-                    ], "", False, None, "k1")
+                    ], "", False, "k1")
             ],
         )
 
@@ -1133,7 +1136,7 @@ class SalientConcepts(unittest.TestCase):
             SalientConceptCell("Door", [
                     SalientConceptReference("r1", StoryWordRange("m1", 8, 17)),
                     SalientConceptReference("r2", StoryWordRange("m1", 0, 7)),
-                ], "", False, None, "k1")
+                ], "", False, "k1")
         ]).text
 
         self.assertEqual(written, '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, r2:m1:0-7" -->\n')
@@ -1157,7 +1160,7 @@ class Plots(unittest.TestCase):
             '<!-- cell: plot id="k1" title="The door" -->\n'
             '\n'
             'She finds the door.\n',
-            [PlotCell("The door", [], [], "She finds the door.", False, None, "k1")],
+            [PlotCell("The door", [], [], "She finds the door.", False, "k1")],
         ),
         (
             "nodes_in_the_order_they_are_written",
@@ -1176,7 +1179,7 @@ class Plots(unittest.TestCase):
                 PlotCell("The bell", [
                         PlotNode("n-bell", StoryWordRange("m2", 9, 18)),
                         PlotNode("n-door", StoryWordRange("m1", 8, 17)),
-                    ], [], "He hears the bell.", False, None, "k1")
+                    ], [], "He hears the bell.", False, "k1")
             ],
         ),
         (
@@ -1196,7 +1199,7 @@ class Plots(unittest.TestCase):
                         PlotEdge("e-1", "n-she", "n-saw"),
                         PlotEdge("e-2", "n-she", "n-door"),
                         PlotEdge("e-3", "n-saw", "n-door"),
-                    ], "", False, None, "k1")
+                    ], "", False, "k1")
             ],
         ),
         (
@@ -1207,14 +1210,14 @@ class Plots(unittest.TestCase):
             '\n'
             '<!-- cell: plot id="k1" title="Seeing" nodes="n-she:m1:0-3, 2-3" edges="e-1:n-she, e-2:n-she>n-she" -->\n',
             [
-                PlotCell("Seeing", [PlotNode("n-she", StoryWordRange("m1", 0, 3))], [PlotEdge("e-2", "n-she", "n-she")], "", False, None, "k1")
+                PlotCell("Seeing", [PlotNode("n-she", StoryWordRange("m1", 0, 3))], [PlotEdge("e-2", "n-she", "n-she")], "", False, "k1")
             ],
         ),
     ])
     def test_are_read_with_their_nodes_and_edges(
         self, _, text: str, expected: list[PlotCell]
     ) -> None:
-        document = Document(text)
+        document = Document.deserialize(text)
 
         plots_iterator = PlotsIterator(document)
 
@@ -1236,7 +1239,7 @@ class PlotEvents(unittest.TestCase):
     )
 
     def test_are_read_with_their_timestamp_place_characters_words_and_summary(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
         self.assertEqual(
@@ -1264,7 +1267,6 @@ class PlotEvents(unittest.TestCase):
                 [PlotEdge("x1", "e1", "e2")],
                 "How Captain Varn gave her life to buy her daughter time.",
                 False,
-                None,
                 "p2",
             ),
         )
@@ -1279,7 +1281,6 @@ class PlotEvents(unittest.TestCase):
             [PlotEdge("x1", "e1", "e2")],
             "She finds a door, and opens it.",
             False,
-            None,
             "p1",
         )
 
@@ -1296,7 +1297,7 @@ class PlotEvents(unittest.TestCase):
         )
 
     def test_are_kept_when_the_overview_is_rewritten(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
         redescribed = plot.with_overview("How a mother bought her daughter time.")
@@ -1305,7 +1306,7 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(redescribed.nodes, plot.nodes)
 
     def test_are_read_again_from_the_body_when_the_body_is_rewritten(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
         rewritten = plot.with_source(
@@ -1321,7 +1322,7 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(rewritten.edges, plot.edges)
 
     def test_are_found_by_their_id(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
         found = plot.get_node_by_id("e2")
@@ -1329,20 +1330,20 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(found, plot.nodes[1])
 
     def test_an_id_no_event_has_is_not_found(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
         with self.assertRaises(KeyError):
             plot.get_node_by_id("e3")
 
     def test_take_a_new_moment_place_characters_summary_and_words_one_at_a_time(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
         timed = event.with_timestamp("2.1")
-        moved = timed.with_place(PlaceCell("Orbit", "", False, None, "o1"))
-        recast = moved.with_characters([CharacterCell("Lia", "", False, None, "d1")])
+        moved = timed.with_place(PlaceCell("Orbit", "", False, "o1"))
+        recast = moved.with_characters([CharacterCell("Lia", "", False, "d1")])
         retold = recast.with_summary("Varn calls her daughter.")
         untold = retold.with_story_word_range(None)
 
@@ -1350,7 +1351,7 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(event.summary, "Captain Varn watches the news with her daughter.")
 
     def test_happen_in_no_place_once_given_none(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
@@ -1360,7 +1361,7 @@ class PlotEvents(unittest.TestCase):
 
     @parameterized.expand(
         [
-            ("the_place_of_its_id", "h1", PlaceCell("Varn's house", "", False, None, "h1")),
+            ("the_place_of_its_id", "h1", PlaceCell("Varn's house", "", False, "h1")),
             ("none_when_no_cell_has_its_id", "h9", None),
             ("none_when_the_cell_of_its_id_is_not_a_place", "v1", None),
         ]
@@ -1368,8 +1369,8 @@ class PlotEvents(unittest.TestCase):
     def test_find_in_the_document(self, _, place_id: str, expected: PlaceCell | None) -> None:
         document = Document.from_cells(
             [
-                PlaceCell("Varn's house", "", False, None, "h1"),
-                CharacterCell("Captain Varn", "", False, None, "v1"),
+                PlaceCell("Varn's house", "", False, "h1"),
+                CharacterCell("Captain Varn", "", False, "v1"),
             ]
         )
         event = PlotNode("e1", None, "1.1", place_id, [], "")
@@ -1384,8 +1385,8 @@ class PlotEvents(unittest.TestCase):
                 "the_characters_of_their_ids_in_the_events_order",
                 ["d1", "v1"],
                 [
-                    CharacterCell("Lia", "", False, None, "d1"),
-                    CharacterCell("Captain Varn", "", False, None, "v1"),
+                    CharacterCell("Lia", "", False, "d1"),
+                    CharacterCell("Captain Varn", "", False, "v1"),
                 ],
             ),
             ("no_character_when_no_cell_has_its_id", ["v9"], []),
@@ -1398,9 +1399,9 @@ class PlotEvents(unittest.TestCase):
     ) -> None:
         document = Document.from_cells(
             [
-                PlaceCell("Varn's house", "", False, None, "h1"),
-                CharacterCell("Captain Varn", "", False, None, "v1"),
-                CharacterCell("Lia", "", False, None, "d1"),
+                PlaceCell("Varn's house", "", False, "h1"),
+                CharacterCell("Captain Varn", "", False, "v1"),
+                CharacterCell("Lia", "", False, "d1"),
             ]
         )
         event = PlotNode("e1", None, "1.1", "", character_ids, "")
@@ -1410,7 +1411,7 @@ class PlotEvents(unittest.TestCase):
         self.assertEqual(characters, expected)
 
     def test_one_is_put_in_place_of_the_event_of_its_id(self) -> None:
-        document = Document(self.THE_PLOT)
+        document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         first, second = plot.nodes
         retold = second.with_summary("Varn takes command of the corvette.")
@@ -1430,7 +1431,6 @@ class PlotEdges(unittest.TestCase):
             [PlotEdge("x1", "e1", "e2")],
             "",
             False,
-            None,
             "p1",
         )
         the_bell = PlotCell(
@@ -1439,7 +1439,6 @@ class PlotEdges(unittest.TestCase):
             [PlotEdge("x2", "e3", "e4")],
             "",
             False,
-            None,
             "p2",
         )
         document = Document.from_cells([the_door, the_bell])
@@ -1457,7 +1456,6 @@ class PlotNodes(unittest.TestCase):
             [PlotEdge("x1", "e1", "e2")],
             "",
             False,
-            None,
             "p1",
         )
         the_bell = PlotCell(
@@ -1466,7 +1464,6 @@ class PlotNodes(unittest.TestCase):
             [PlotEdge("x2", "e3", "e4")],
             "",
             False,
-            None,
             "p2",
         )
         self.document = Document.from_cells([the_door, the_bell])
@@ -1492,7 +1489,6 @@ class PlotEdgesOfAnEvent(unittest.TestCase):
             [PlotEdge("x1", "e1", "e2"), PlotEdge("x2", "e1", "e3"), PlotEdge("x3", "e2", "e3")],
             "",
             False,
-            None,
             "p1",
         )
 
@@ -1548,7 +1544,7 @@ class PlotConcepts(unittest.TestCase):
     )
 
     def test_are_the_salient_concepts_the_plot_references_in_its_order(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
         concepts = plot.concepts(document)
@@ -1557,7 +1553,7 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual(concepts, [promise, motherhood])
 
     def test_leave_out_a_concept_the_document_no_longer_has(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         motherhood, _ = SalientConceptsIterator(document)
         without_the_promise = Document.from_cells([motherhood, plot])
@@ -1567,7 +1563,7 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual(concepts, [motherhood])
 
     def test_are_the_ones_given_when_replaced(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         motherhood, _ = SalientConceptsIterator(document)
 
@@ -1577,9 +1573,9 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual(concepts, [motherhood])
 
     def test_are_written_into_the_plots_marker(self) -> None:
-        motherhood = SalientConceptCell("Motherhood", [], "", False, None, "k1")
-        promise = SalientConceptCell("The promise", [], "", False, None, "k2")
-        plot = PlotCell("The door", [], [], "She finds the door.", False, None, "p1")
+        motherhood = SalientConceptCell("Motherhood", [], "", False, "k1")
+        promise = SalientConceptCell("The promise", [], "", False, "k2")
+        plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
         referencing = plot.with_concepts([motherhood, promise])
 
@@ -1594,7 +1590,7 @@ class PlotConcepts(unittest.TestCase):
         )
 
     def test_are_kept_when_the_body_is_rewritten(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
         rewritten = plot.with_source('<ol title="A mother.">\n</ol>')
@@ -1604,7 +1600,7 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual(concepts, [promise, motherhood])
 
     def test_are_kept_when_the_plot_is_retitled(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
         retitled = plot.with_title("A mother")
@@ -1614,7 +1610,7 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual((retitled.title, concepts), ("A mother", [promise, motherhood]))
 
     def test_are_kept_when_the_events_change(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         nodes = (PlotNode("e1", None, "1", "h1", [], "Varn calls her daughter."),)
 
@@ -1625,7 +1621,7 @@ class PlotConcepts(unittest.TestCase):
         self.assertEqual((with_the_nodes.nodes, concepts), (nodes, [promise, motherhood]))
 
     def test_are_kept_when_the_edges_change(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         edges = (PlotEdge("x1", "e1", "e2"),)
 
@@ -1735,7 +1731,7 @@ class StoryText(unittest.TestCase):
     def test_is_the_text_the_story_words_cover(
         self, _, text: str, start_word_idx: int, end_word_idx: int, expected: str
     ) -> None:
-        document = Document(text)
+        document = Document.deserialize(text)
         story_words = StoryWordsIterator(document)
         words = list(story_words)
         first_word = words[start_word_idx]
@@ -1785,7 +1781,7 @@ class PlotCharacters(unittest.TestCase):
     )
 
     def test_are_the_characters_the_plot_follows_in_its_order_leaving_out_what_is_no_character(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
         characters = plot.characters(document)
@@ -1803,16 +1799,16 @@ class PlotCharacters(unittest.TestCase):
         ]
     )
     def test_are_kept_when(self, _, change: Callable[[PlotCell], PlotCell]) -> None:
-        plot = PlotCell("The door", [], [], "", False, None, "p1", [], ["v1", "d1"])
+        plot = PlotCell("The door", [], [], "", False, "p1", [], ["v1", "d1"])
 
         changed = change(plot)
 
         self.assertEqual(changed.character_ids, ("v1", "d1"))
 
     def test_are_written_into_the_plots_marker(self) -> None:
-        varn = CharacterCell("Captain Varn", "", False, None, "v1")
-        lia = CharacterCell("Lia", "", False, None, "d1")
-        plot = PlotCell("The door", [], [], "She finds the door.", False, None, "p1")
+        varn = CharacterCell("Captain Varn", "", False, "v1")
+        lia = CharacterCell("Lia", "", False, "d1")
+        plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
         following = plot.with_characters([varn, lia])
 
@@ -1838,7 +1834,7 @@ class CharacterConcepts(unittest.TestCase):
     )
 
     def test_are_the_concepts_the_character_supports_in_its_order_leaving_out_what_is_no_concept(self) -> None:
-        document = Document(self.THE_STORY)
+        document = Document.deserialize(self.THE_STORY)
         varn = document.cell_with_id("v1")
 
         concepts = varn.concepts(document)
@@ -1853,15 +1849,15 @@ class CharacterConcepts(unittest.TestCase):
         ]
     )
     def test_are_kept_when(self, _, change: Callable[[CharacterCell], CharacterCell]) -> None:
-        character = CharacterCell("Captain Varn", "", False, None, "v1", ["k1", "k2"])
+        character = CharacterCell("Captain Varn", "", False, "v1", ["k1", "k2"])
 
         changed = change(character)
 
         self.assertEqual(changed.concept_ids, ("k1", "k2"))
 
     def test_are_written_into_the_characters_marker(self) -> None:
-        motherhood = SalientConceptCell("Motherhood", [], "", False, None, "k1")
-        character = CharacterCell("Captain Varn", "She left the fleet.", False, None, "v1")
+        motherhood = SalientConceptCell("Motherhood", [], "", False, "k1")
+        character = CharacterCell("Captain Varn", "She left the fleet.", False, "v1")
 
         supporting = character.with_concepts([motherhood])
 
@@ -1892,8 +1888,8 @@ class PlaceParent(unittest.TestCase):
         ]
     )
     def test_is(self, _, parent_id: str, expected: str | None) -> None:
-        document = Document(self.THE_STORY)
-        place = PlaceCell("The lane", "", False, None, "l1", parent_id)
+        document = Document.deserialize(self.THE_STORY)
+        place = PlaceCell("The lane", "", False, "l1", parent_id)
 
         parent = place.parent(document)
 
@@ -1901,12 +1897,12 @@ class PlaceParent(unittest.TestCase):
 
     @parameterized.expand(
         [
-            ("the_place_given", PlaceCell("England", "", False, None, "en"), "en"),
+            ("the_place_given", PlaceCell("England", "", False, "en"), "en"),
             ("none_given_none", None, ""),
         ]
     )
     def test_is_replaced_by(self, _, parent: PlaceCell | None, expected: str) -> None:
-        place = PlaceCell("Hollowmere village", "", False, None, "hv", "x9")
+        place = PlaceCell("Hollowmere village", "", False, "hv", "x9")
 
         placed = place.with_parent(parent)
 
@@ -1919,15 +1915,15 @@ class PlaceParent(unittest.TestCase):
         ]
     )
     def test_is_kept_when(self, _, change: Callable[[PlaceCell], PlaceCell]) -> None:
-        place = PlaceCell("Hollowmere village", "", False, None, "hv", "en")
+        place = PlaceCell("Hollowmere village", "", False, "hv", "en")
 
         changed = change(place)
 
         self.assertEqual(changed.parent_id, "en")
 
     def test_is_written_into_the_places_marker(self) -> None:
-        england = PlaceCell("England", "", False, None, "en")
-        village = PlaceCell("Hollowmere village", "A village of weavers.", False, None, "hv")
+        england = PlaceCell("England", "", False, "en")
+        village = PlaceCell("Hollowmere village", "A village of weavers.", False, "hv")
 
         placed = village.with_parent(england)
 
@@ -1960,8 +1956,8 @@ class PlaceAncestors(unittest.TestCase):
         ]
     )
     def test_are(self, _, parent_id: str, expected: list[str]) -> None:
-        document = Document(self.THE_STORY)
-        place = PlaceCell("The lane", "", False, None, "ln", parent_id)
+        document = Document.deserialize(self.THE_STORY)
+        place = PlaceCell("The lane", "", False, "ln", parent_id)
 
         ancestors = place.ancestors(document)
 
@@ -1992,7 +1988,7 @@ class DocumentPlaces(unittest.TestCase):
         ]
     )
     def test_are(self, _, written: str, expected: list[str]) -> None:
-        document = Document(written)
+        document = Document.deserialize(written)
 
         places = TopLevelPlacesIterator(document)
 
@@ -2022,8 +2018,8 @@ class PlaceChildren(unittest.TestCase):
         ]
     )
     def test_are(self, _, place_id: str, expected: list[str]) -> None:
-        document = Document(self.THE_STORY)
-        place = PlaceCell("", "", False, None, place_id)
+        document = Document.deserialize(self.THE_STORY)
+        place = PlaceCell("", "", False, place_id)
 
         children = place.children(document)
 
@@ -2055,8 +2051,8 @@ class NestedPlaces(unittest.TestCase):
         ]
     )
     def test_are_walked_breadth_first(self, _, place_id: str, expected: list[str]) -> None:
-        document = Document(self.THE_STORY)
-        place = PlaceCell("", "", False, None, place_id)
+        document = Document.deserialize(self.THE_STORY)
+        place = PlaceCell("", "", False, place_id)
 
         places_breadth_first = BreadthFirstPlacesIterator(document, place)
 
@@ -2070,8 +2066,8 @@ class NestedPlaces(unittest.TestCase):
         ]
     )
     def test_are_walked_depth_first(self, _, place_id: str, expected: list[str]) -> None:
-        document = Document(self.THE_STORY)
-        place = PlaceCell("", "", False, None, place_id)
+        document = Document.deserialize(self.THE_STORY)
+        place = PlaceCell("", "", False, place_id)
 
         places_depth_first = DepthFirstPlacesIterator(document, place)
 

@@ -9,6 +9,11 @@ from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
 
 
+CELL_SUGGESTION_CHANGED = "suggestion"
+
+_SUGGESTION_BEFORE = "before"
+_SUGGESTION_AFTER = "after"
+
 _Result = TypeVar("_Result")
 
 
@@ -32,3 +37,30 @@ class CellSuggestionChanged(author_doc_change.AuthorDocChange):
             return without_the_suggestion
         with_the_suggestion = doc.with_suggestion(suggestion_after)
         return with_the_suggestion
+
+    def serialize(self) -> str:
+        attributes: dict[str, str] = {}
+        if self.suggestion_before is not None:
+            serialized_before = self.suggestion_before.serialize()
+            attributes[_SUGGESTION_BEFORE] = serialized_before
+        if self.suggestion_after is not None:
+            serialized_after = self.suggestion_after.serialize()
+            attributes[_SUGGESTION_AFTER] = serialized_after
+        change_marker = suggestion.ChangeMarker(CELL_SUGGESTION_CHANGED, attributes)
+        text = change_marker.serialize()
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str, cell_id: str) -> CellSuggestionChanged:
+        change_marker = suggestion.ChangeMarker.deserialize(text)
+        attributes = change_marker.attributes
+        suggestion_before: suggestion.Suggestion | None = None
+        if _SUGGESTION_BEFORE in attributes:
+            serialized_before = attributes[_SUGGESTION_BEFORE]
+            suggestion_before = suggestion.Suggestion.deserialize(serialized_before)
+        suggestion_after: suggestion.Suggestion | None = None
+        if _SUGGESTION_AFTER in attributes:
+            serialized_after = attributes[_SUGGESTION_AFTER]
+            suggestion_after = suggestion.Suggestion.deserialize(serialized_after)
+        change = cls(cell_id, suggestion_before, suggestion_after)
+        return change

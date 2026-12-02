@@ -1,6 +1,13 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import { Document } from "../../storydoc/storydoc";
+import { ChangeMarker } from "../../storydoc/suggestion";
+
+export const CELL_TEXT_CHANGED = "text";
+
+const FROM = "from";
+const TEXT_REMOVED = "removed";
+const TEXT_WRITTEN = "written";
 
 export class CellTextChanged implements AuthorDocChange {
     constructor(
@@ -83,5 +90,31 @@ export class CellTextChanged implements AuthorDocChange {
         });
         const applied = Document.fromCells(cells, doc.path, doc.suggestions);
         return applied;
+    }
+
+    serialize(): string {
+        const fromCharacter = String(this.fromCharacter);
+        const changeMarker = new ChangeMarker(CELL_TEXT_CHANGED, {
+            [FROM]: fromCharacter,
+            [TEXT_REMOVED]: this.textRemoved,
+            [TEXT_WRITTEN]: this.textWritten,
+        });
+        const text = changeMarker.serialize();
+        return text;
+    }
+
+    static deserialize(text: string, cellId: string): CellTextChanged {
+        const changeMarker = ChangeMarker.deserialize(text);
+        const attributes = changeMarker.attributes;
+        const fromCharacter = Number(attributes[FROM]);
+        const textRemoved = attributes[TEXT_REMOVED] ?? "";
+        const textWritten = attributes[TEXT_WRITTEN] ?? "";
+        const change = new CellTextChanged(
+            cellId,
+            fromCharacter,
+            textRemoved,
+            textWritten,
+        );
+        return change;
     }
 }

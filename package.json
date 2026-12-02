@@ -15,10 +15,6 @@
             "types": "./lib/diff/index.d.ts",
             "default": "./lib/diff/index.js"
         },
-        "./parser": {
-            "types": "./lib/parser/index.d.ts",
-            "default": "./lib/parser/index.js"
-        },
         "./*": {
             "types": "./lib/*.d.ts",
             "default": "./lib/*.js"

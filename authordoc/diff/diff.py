@@ -3,10 +3,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from authordoc import parser
 from authordoc.diff import author_doc_change
 from authordoc.diff import changes
-from authordoc.parser import change_markers
 from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
 
@@ -41,11 +39,11 @@ class AuthorDocDiff:
                 added = changes.CellAdded(cell_index, cell_in_rhs, suggestion_in_rhs)
                 result_diff.append(added)
                 continue
-            marker_in_lhs = parser.marker_for(cell_in_lhs)
-            marker_in_rhs = parser.marker_for(cell_in_rhs)
-            if marker_in_lhs != marker_in_rhs:
-                header_before = cell_in_lhs.with_source("")
-                header_after = cell_in_rhs.with_source("")
+            header_before = cell_in_lhs.with_source("")
+            header_after = cell_in_rhs.with_source("")
+            serialized_header_before = header_before.serialize()
+            serialized_header_after = header_after.serialize()
+            if serialized_header_before != serialized_header_after:
                 header_changed = changes.CellHeaderChanged(header_before, header_after)
                 result_diff.append(header_changed)
             if cell_in_lhs.source != cell_in_rhs.source:
@@ -76,16 +74,32 @@ class AuthorDocDiff:
 
     @classmethod
     def from_suggestion(cls, suggestion: suggestion.Suggestion) -> AuthorDocDiff:
-        result_diff = [
-            change_markers.change_from_marker(change_marker, suggestion.cell_id) for change_marker in suggestion.change_markers
-        ]
-        from_the_suggestion = cls(result_diff)
+        change_types: dict[str, type[author_doc_change.AuthorDocChange]] = {
+            changes.CELL_ADDED: changes.CellAdded,
+            changes.CELL_REMOVED: changes.CellRemoved,
+            changes.CELLS_MOVED: changes.CellsMoved,
+            changes.CELL_HEADER_CHANGED: changes.CellHeaderChanged,
+            changes.CELL_TEXT_CHANGED: changes.CellTextChanged,
+            changes.CELL_SUGGESTION_CHANGED: changes.CellSuggestionChanged,
+        }
+        deserialized_changes: list[author_doc_change.AuthorDocChange] = []
+        for change_marker in suggestion.change_markers:
+            change_type = change_types.get(change_marker.change)
+            if change_type is None:
+                raise ValueError(f'No change is written as "{change_marker.change}"')
+            change_text = change_marker.serialize()
+            change = change_type.deserialize(change_text, suggestion.cell_id)
+            deserialized_changes.append(change)
+        from_the_suggestion = cls(deserialized_changes)
         return from_the_suggestion
 
     def to_suggestion(self, cell_id: str) -> suggestion.Suggestion:
-        change_markers_of = change_markers.ChangeMarkers()
-        markers_of_the_changes = [change.accept(change_markers_of) for change in self.changes]
-        suggestion_of_the_diff = suggestion.Suggestion(cell_id, markers_of_the_changes)
+        change_markers: list[suggestion.ChangeMarker] = []
+        for change in self.changes:
+            change_text = change.serialize()
+            change_marker = suggestion.ChangeMarker.deserialize(change_text)
+            change_markers.append(change_marker)
+        suggestion_of_the_diff = suggestion.Suggestion(cell_id, change_markers)
         return suggestion_of_the_diff
 
     def empty(self) -> bool:

@@ -1,22 +1,30 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../parser";
 import { SalientConceptCell } from "./salient_concept_cell";
 
 export const CHARACTER = "character";
 
+const TITLE = "title";
+const CONCEPTS = "concepts";
+
 export class CharacterCell extends Cell {
-    readonly kind = CHARACTER;
     readonly conceptIds: readonly string[];
 
     constructor(
         readonly title: string = "",
         source: string = "",
         folded: boolean = false,
-        at: readonly [number, number] | null = null,
         uniqueId: string = crypto.randomUUID(),
         concepts: readonly string[] = [],
     ) {
-        super(source, folded, at, uniqueId);
+        super(source, folded, uniqueId);
         this.conceptIds = Object.freeze([...concepts]);
     }
 
@@ -36,7 +44,6 @@ export class CharacterCell extends Cell {
             this.title,
             this.source,
             this.folded,
-            this.at,
             this.uniqueId,
             conceptIds,
         );
@@ -48,7 +55,6 @@ export class CharacterCell extends Cell {
             this.title,
             source,
             this.folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
         );
@@ -59,9 +65,48 @@ export class CharacterCell extends Cell {
             this.title,
             this.source,
             folded,
-            this.at,
             this.uniqueId,
             this.conceptIds,
         );
+    }
+
+    serialize(): string {
+        const concepts = this.conceptIds.join(", ");
+        const allAttributes = { [TITLE]: this.title, [CONCEPTS]: concepts };
+        const entriesWithValues = Object.entries(allAttributes).filter(
+            ([, value]) => value !== "",
+        );
+        const attributes = Object.fromEntries(entriesWithValues);
+        const text = serializeCell(
+            CHARACTER,
+            this.uniqueId,
+            attributes,
+            this.folded,
+            this.source,
+        );
+        return text;
+    }
+
+    static deserialize(text: string): CharacterCell {
+        const attributes = deserializeAttributes(text);
+        const source = deserializeSource(text);
+        const folded = deserializeFolded(text);
+        const uniqueId = deserializeUniqueId(text);
+        const title = attributes[TITLE] ?? "";
+        const serializedConceptIds = attributes[CONCEPTS] ?? "";
+        const trimmedConceptIds = serializedConceptIds
+            .split(",")
+            .map((conceptId) => conceptId.trim());
+        const conceptIds = trimmedConceptIds.filter(
+            (conceptId) => conceptId !== "",
+        );
+        const character = new CharacterCell(
+            title,
+            source,
+            folded,
+            uniqueId,
+            conceptIds,
+        );
+        return character;
     }
 }
