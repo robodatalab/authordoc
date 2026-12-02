@@ -53,24 +53,6 @@ export class TitlePageCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): TitlePageCell {
-        const clonedCell = new TitlePageCell(
-            this.title,
-            this.subtitle,
-            this.author,
-            this.publisher,
-            this.date,
-            this.version,
-            this.isbn,
-            this.coverDesigner,
-            this.language,
-            this._titlePageText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = {
             [TITLE]: this.title,

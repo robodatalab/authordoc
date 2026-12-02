@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import copy
 from abc import ABC, abstractmethod
+from typing import Self
 
 
 class Cell(ABC):
@@ -19,8 +21,9 @@ class Cell(ABC):
     @abstractmethod
     def get_folded(self) -> bool: ...
 
-    @abstractmethod
-    def clone(self) -> Cell: ...
+    def clone(self) -> Self:
+        cloned_cell = copy.deepcopy(self)
+        return cloned_cell
 
     @abstractmethod
     def serialize(self) -> str: ...

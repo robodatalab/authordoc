@@ -33,15 +33,6 @@ export class BlurbCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): BlurbCell {
-        const clonedCell = new BlurbCell(
-            this._blurbText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const text = serializeCell(
             BLURB,

@@ -44,10 +44,6 @@ class PartCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> PartCell:
-        cloned_cell = PartCell(self._title, self._part_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         all_attributes = {_TITLE: self.title}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}

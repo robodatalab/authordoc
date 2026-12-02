@@ -33,15 +33,6 @@ export class TableOfContentsCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): TableOfContentsCell {
-        const clonedCell = new TableOfContentsCell(
-            this._tableOfContentsText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const text = serializeCell(
             TABLE_OF_CONTENTS,

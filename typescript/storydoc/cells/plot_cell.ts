@@ -254,21 +254,6 @@ export class PlotCell extends Cell {
         this._edges = Object.freeze([...edges]);
     }
 
-    clone(): PlotCell {
-        const clonedNodes = this._nodes.map((node) => node.clone());
-        const clonedPlot = new PlotCell(
-            this._title,
-            clonedNodes,
-            this._edges,
-            this._overview,
-            this._folded,
-            this.uniqueId,
-            this._conceptIds,
-            this._characterIds,
-        );
-        return clonedPlot;
-    }
-
     setConcepts(concepts: readonly SalientConceptCell[]): void {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
         this._conceptIds = Object.freeze(conceptIds);

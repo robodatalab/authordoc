@@ -63,10 +63,6 @@ class CharacterCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> CharacterCell:
-        cloned_cell = CharacterCell(self._title, self._backstory, self._folded, self.unique_id, self._concept_ids)
-        return cloned_cell
-
     def serialize(self) -> str:
         concepts = ", ".join(self.concept_ids)
         all_attributes = {_TITLE: self.title, _CONCEPTS: concepts}

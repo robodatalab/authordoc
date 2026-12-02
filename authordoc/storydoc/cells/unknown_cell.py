@@ -21,9 +21,8 @@ class UnknownCell(cell.Cell):
             random_uuid = uuid4()
             unique_id = str(random_uuid)
         super().__init__(unique_id)
-        attrs_copy = dict(attrs)
         self._kind = kind
-        self._attrs = MappingProxyType(attrs_copy)
+        self._attrs = dict(attrs)
         self._body_text = body_text
         self._folded = folded
 
@@ -33,7 +32,8 @@ class UnknownCell(cell.Cell):
 
     @property
     def attrs(self) -> Mapping[str, str]:
-        return self._attrs
+        read_only_attrs = MappingProxyType(self._attrs)
+        return read_only_attrs
 
     @property
     def body_text(self) -> str:
@@ -47,10 +47,6 @@ class UnknownCell(cell.Cell):
 
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
-
-    def clone(self) -> UnknownCell:
-        cloned_cell = UnknownCell(self._kind, self._attrs, self._body_text, self._folded, self.unique_id)
-        return cloned_cell
 
     def serialize(self) -> str:
         attributes = dict(self.attrs)

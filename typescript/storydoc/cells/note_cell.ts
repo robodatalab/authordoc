@@ -33,15 +33,6 @@ export class NoteCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): NoteCell {
-        const clonedCell = new NoteCell(
-            this._noteText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const text = serializeCell(
             NOTE,

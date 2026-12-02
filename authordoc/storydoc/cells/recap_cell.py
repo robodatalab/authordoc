@@ -44,10 +44,6 @@ class RecapCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> RecapCell:
-        cloned_cell = RecapCell(self._documents, self._recap_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         all_attributes = {_DOCUMENTS: self.documents}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}

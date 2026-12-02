@@ -33,15 +33,6 @@ export class DividerCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): DividerCell {
-        const clonedCell = new DividerCell(
-            this._dividerText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const text = serializeCell(
             DIVIDER,

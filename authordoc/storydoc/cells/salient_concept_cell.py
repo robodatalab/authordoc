@@ -63,10 +63,6 @@ class SalientConceptCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> SalientConceptCell:
-        cloned_cell = SalientConceptCell(self._title, self._references, self._description, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         serialized_references = [
             f"{reference.reference_id}:{reference.story_word_range.cell_id}"

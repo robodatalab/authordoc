@@ -43,19 +43,6 @@ export class AboutCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): AboutCell {
-        const clonedCell = new AboutCell(
-            this.kdp,
-            this.website,
-            this.substack,
-            this.portrait,
-            this._authorsBio,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = {
             [KDP]: this.kdp,

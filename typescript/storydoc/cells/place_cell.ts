@@ -83,17 +83,6 @@ export class PlaceCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): PlaceCell {
-        const clonedCell = new PlaceCell(
-            this.title,
-            this._description,
-            this._folded,
-            this.uniqueId,
-            this.parentId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = { [TITLE]: this.title, [PARENT]: this.parentId };
         const entriesWithValues = Object.entries(allAttributes).filter(

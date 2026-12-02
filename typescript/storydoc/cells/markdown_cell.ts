@@ -33,15 +33,6 @@ export class MarkdownCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): MarkdownCell {
-        const clonedCell = new MarkdownCell(
-            this._markdownText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const text = serializeCell(
             MARKDOWN,

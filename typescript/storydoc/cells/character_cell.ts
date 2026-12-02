@@ -63,17 +63,6 @@ export class CharacterCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): CharacterCell {
-        const clonedCell = new CharacterCell(
-            this.title,
-            this._backstory,
-            this._folded,
-            this.uniqueId,
-            this.conceptIds,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const concepts = this.conceptIds.join(", ");
         const allAttributes = { [TITLE]: this.title, [CONCEPTS]: concepts };

@@ -37,16 +37,6 @@ export class DisclaimerCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): DisclaimerCell {
-        const clonedCell = new DisclaimerCell(
-            this.title,
-            this._disclaimerText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(

@@ -37,16 +37,6 @@ export class PartCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): PartCell {
-        const clonedCell = new PartCell(
-            this.title,
-            this._partText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(

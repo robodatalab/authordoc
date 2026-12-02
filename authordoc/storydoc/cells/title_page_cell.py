@@ -100,23 +100,6 @@ class TitlePageCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> TitlePageCell:
-        cloned_cell = TitlePageCell(
-            self._title,
-            self._subtitle,
-            self._author,
-            self._publisher,
-            self._date,
-            self._version,
-            self._isbn,
-            self._cover_designer,
-            self._language,
-            self._title_page_text,
-            self._folded,
-            self.unique_id,
-        )
-        return cloned_cell
-
     def serialize(self) -> str:
         all_attributes = {
             _TITLE: self.title,

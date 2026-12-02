@@ -37,16 +37,6 @@ export class RecapCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): RecapCell {
-        const clonedCell = new RecapCell(
-            this.documents,
-            this._recapText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = { [DOCUMENTS]: this.documents };
         const entriesWithValues = Object.entries(allAttributes).filter(

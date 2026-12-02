@@ -37,16 +37,6 @@ export class ChapterCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): ChapterCell {
-        const clonedCell = new ChapterCell(
-            this.title,
-            this._chapterText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(

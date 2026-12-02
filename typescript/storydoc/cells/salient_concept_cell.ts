@@ -54,17 +54,6 @@ export class SalientConceptCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): SalientConceptCell {
-        const clonedCell = new SalientConceptCell(
-            this.title,
-            this.references,
-            this._description,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const serializedReferences = this.references.map(
             (reference) =>

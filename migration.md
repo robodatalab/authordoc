@@ -238,7 +238,7 @@ const textUnderMarker = deserializeSource(cellText);
 
 The serialized form does not keep newlines at the very start or end of that text, so for a cell built by hand with such newlines this gives the text without them.
 
-A class of your own that extends `Cell` must now hold its text and its `folded` flag itself and implement `get_folded`, `set_folded` and `clone` (`getFolded`, `setFolded`, `clone`). In Python it must call `super().__init__(unique_id)`. In TypeScript it must call `super(uniqueId)` in place of `super(source, folded, uniqueId)`.
+A class of your own that extends `Cell` must now hold its text and its `folded` flag itself and implement `get_folded` and `set_folded` (`getFolded`, `setFolded`). It gets `clone` from `Cell`. In Python it must call `super().__init__(unique_id)`. In TypeScript it must call `super(uniqueId)` in place of `super(source, folded, uniqueId)`.
 
 ## Python cells are regular classes
 

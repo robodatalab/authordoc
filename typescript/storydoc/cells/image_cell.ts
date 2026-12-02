@@ -40,17 +40,6 @@ export class ImageCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): ImageCell {
-        const clonedCell = new ImageCell(
-            this.src,
-            this.fullPage,
-            this._imageText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const fullPage = this.fullPage ? "" : NO;
         const allAttributes = { [SRC]: this.src, [FULL_PAGE]: fullPage };

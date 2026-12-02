@@ -214,20 +214,6 @@ class PlotCell(cell.Cell):
         concept_ids = [concept.unique_id for concept in concepts]
         self._concept_ids = tuple(concept_ids)
 
-    def clone(self) -> PlotCell:
-        cloned_nodes = [node.clone() for node in self._nodes]
-        cloned_plot = PlotCell(
-            self._title,
-            cloned_nodes,
-            self._edges,
-            self._overview,
-            self._folded,
-            self.unique_id,
-            self._concept_ids,
-            self._character_ids,
-        )
-        return cloned_plot
-
     def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
         referenced_cells = [document.cell_with_id(character_id) for character_id in self.character_ids]
         characters = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.CharacterCell)]

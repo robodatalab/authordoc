@@ -36,10 +36,6 @@ class DividerCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> DividerCell:
-        cloned_cell = DividerCell(self._divider_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         text = parser.serialize_cell(
             DIVIDER, self.unique_id, {}, self._folded, self.divider_text

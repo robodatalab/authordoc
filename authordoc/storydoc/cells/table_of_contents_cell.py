@@ -36,10 +36,6 @@ class TableOfContentsCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> TableOfContentsCell:
-        cloned_cell = TableOfContentsCell(self._table_of_contents_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         text = parser.serialize_cell(
             TABLE_OF_CONTENTS, self.unique_id, {}, self._folded, self.table_of_contents_text

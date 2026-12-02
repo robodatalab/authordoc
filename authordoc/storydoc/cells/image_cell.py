@@ -52,16 +52,6 @@ class ImageCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> ImageCell:
-        cloned_cell = ImageCell(
-            self._src,
-            self._full_page,
-            self._image_text,
-            self._folded,
-            self.unique_id,
-        )
-        return cloned_cell
-
     def serialize(self) -> str:
         full_page = "" if self.full_page else _NO
         all_attributes = {_SRC: self.src, _FULL_PAGE: full_page}

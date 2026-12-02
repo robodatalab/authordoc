@@ -36,10 +36,6 @@ class NoteCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> NoteCell:
-        cloned_cell = NoteCell(self._note_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         text = parser.serialize_cell(
             NOTE, self.unique_id, {}, self._folded, self.note_text

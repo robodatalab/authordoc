@@ -84,10 +84,6 @@ class PlaceCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> PlaceCell:
-        cloned_cell = PlaceCell(self._title, self._description, self._folded, self.unique_id, self._parent_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         all_attributes = {_TITLE: self.title, _PARENT: self.parent_id}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}

@@ -40,17 +40,6 @@ export class UnknownCell extends Cell {
         this._folded = folded;
     }
 
-    clone(): UnknownCell {
-        const clonedCell = new UnknownCell(
-            this.kind,
-            this.attrs,
-            this._bodyText,
-            this._folded,
-            this.uniqueId,
-        );
-        return clonedCell;
-    }
-
     serialize(): string {
         const attributes = { ...this.attrs };
         const text = serializeCell(

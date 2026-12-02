@@ -36,10 +36,6 @@ class MarkdownCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> MarkdownCell:
-        cloned_cell = MarkdownCell(self._markdown_text, self._folded, self.unique_id)
-        return cloned_cell
-
     def serialize(self) -> str:
         text = parser.serialize_cell(
             MARKDOWN, self.unique_id, {}, self._folded, self.markdown_text

@@ -65,18 +65,6 @@ class AboutCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def clone(self) -> AboutCell:
-        cloned_cell = AboutCell(
-            self._kdp,
-            self._website,
-            self._substack,
-            self._portrait,
-            self._authors_bio,
-            self._folded,
-            self.unique_id,
-        )
-        return cloned_cell
-
     def serialize(self) -> str:
         all_attributes = {
             _KDP: self.kdp,
