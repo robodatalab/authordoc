@@ -10,19 +10,36 @@ export const NOTE = "note";
 
 export class NoteCell extends Cell {
     constructor(
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _noteText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): NoteCell {
-        return new NoteCell(source, this.folded, this.uniqueId);
+    get noteText(): string {
+        return this._noteText;
     }
 
-    setFolded(folded: boolean): NoteCell {
-        return new NoteCell(this.source, folded, this.uniqueId);
+    setNoteText(noteText: string): void {
+        this._noteText = noteText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): NoteCell {
+        const clonedCell = new NoteCell(
+            this._noteText,
+            this._folded,
+            this.uniqueId,
+        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -30,17 +47,17 @@ export class NoteCell extends Cell {
             NOTE,
             this.uniqueId,
             {},
-            this.folded,
-            this.source,
+            this._folded,
+            this.noteText,
         );
         return text;
     }
 
     static deserialize(text: string): NoteCell {
-        const source = deserializeSource(text);
+        const noteText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
-        const note = new NoteCell(source, folded, uniqueId);
+        const note = new NoteCell(noteText, folded, uniqueId);
         return note;
     }
 }

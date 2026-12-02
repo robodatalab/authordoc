@@ -30,32 +30,31 @@ export class TitlePageCell extends Cell {
         readonly isbn: string = "",
         readonly coverDesigner: string = "",
         readonly language: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _titlePageText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): TitlePageCell {
-        return new TitlePageCell(
-            this.title,
-            this.subtitle,
-            this.author,
-            this.publisher,
-            this.date,
-            this.version,
-            this.isbn,
-            this.coverDesigner,
-            this.language,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get titlePageText(): string {
+        return this._titlePageText;
     }
 
-    setFolded(folded: boolean): TitlePageCell {
-        return new TitlePageCell(
+    setTitlePageText(titlePageText: string): void {
+        this._titlePageText = titlePageText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): TitlePageCell {
+        const clonedCell = new TitlePageCell(
             this.title,
             this.subtitle,
             this.author,
@@ -65,10 +64,11 @@ export class TitlePageCell extends Cell {
             this.isbn,
             this.coverDesigner,
             this.language,
-            this.source,
-            folded,
+            this._titlePageText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -91,15 +91,15 @@ export class TitlePageCell extends Cell {
             TITLE_PAGE,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.titlePageText,
         );
         return text;
     }
 
     static deserialize(text: string): TitlePageCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const titlePageText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
@@ -121,7 +121,7 @@ export class TitlePageCell extends Cell {
             isbn,
             coverDesigner,
             language,
-            source,
+            titlePageText,
             folded,
             uniqueId,
         );

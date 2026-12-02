@@ -66,9 +66,9 @@ describe("Document.setCells", () => {
     ])("the story is told in the order of the cells: %s", (_, cells, expectedStory) => {
         const document = writtenDocument();
 
-        const changed = document.setCells(cells);
+        document.setCells(cells);
 
-        const storyWords = new StoryWordsIterator(changed);
+        const storyWords = new StoryWordsIterator(document);
         const words = Array.from(storyWords, (word) => word.text);
         const story = words.join(" ");
         expect(story).toBe(expectedStory);
@@ -105,7 +105,8 @@ describe("Document.setCells", () => {
     ])("passages and events keep their words when %s", (_, cells) => {
         const document = writtenDocument();
 
-        const newDocument = document.setCells(cells);
+        const newDocument = document.clone();
+        newDocument.setCells(cells);
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
@@ -120,7 +121,8 @@ describe("Document.setCells", () => {
     it("passages and events lose the words of a removed cell", () => {
         const document = writtenDocument();
 
-        const newDocument = document.setCells([
+        const newDocument = document.clone();
+        newDocument.setCells([
             new MarkdownCell("She saw the door.", false, "c2"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
             new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
@@ -137,7 +139,8 @@ describe("Document.setCells", () => {
     it("a cell added points at the words it sets", () => {
         const document = writtenDocument();
 
-        const newDocument = document.setCells([
+        const newDocument = document.clone();
+        newDocument.setCells([
             new MarkdownCell("She saw the door.", false, "c2"),
             new MarkdownCell("He heard the bell.", false, "c3"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),

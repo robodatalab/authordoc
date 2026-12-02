@@ -38,7 +38,7 @@ class StoryAnnotationsIterator:
                 continue
             passage_ranges: list[tuple[str, cells.StoryWordRange]] = []
             if isinstance(cell, cells.SalientConceptCell):
-                description = cell.source
+                description = cell.description
                 for reference in cell.references:
                     passage_range = (reference.reference_id, reference.story_word_range)
                     passage_ranges.append(passage_range)

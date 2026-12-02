@@ -10,9 +10,11 @@ export function splitlines(text: string): string[] {
 export abstract class Cell {
     constructor(readonly uniqueId: string) {}
 
-    abstract setSource(source: string): Cell;
+    abstract setFolded(folded: boolean): void;
 
-    abstract setFolded(folded: boolean): Cell;
+    abstract getFolded(): boolean;
+
+    abstract clone(): Cell;
 
     abstract serialize(): string;
 }

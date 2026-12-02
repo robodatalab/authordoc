@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from authordoc.diff import author_doc_change
 from authordoc.diff import changes
+from authordoc.storydoc import cell
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
@@ -24,7 +25,8 @@ class AuthorDocDiff:
             lhs_cell = lhs.cells[cell_index]
             if lhs_cell.unique_id not in cell_ids_in_rhs:
                 suggestion_in_lhs = lhs.suggestion_for(lhs_cell.unique_id)
-                removed = changes.CellRemoved(cell_index, lhs_cell, suggestion_in_lhs)
+                removed_cell = lhs_cell.clone()
+                removed = changes.CellRemoved(cell_index, removed_cell, suggestion_in_lhs)
                 result_diff.append(removed)
 
         cell_ids_before = [cell_id for cell_id in cell_ids_in_lhs if cell_id in cell_ids_in_rhs]
@@ -37,18 +39,19 @@ class AuthorDocDiff:
             cell_in_lhs = lhs.cell_with_id(cell_in_rhs.unique_id)
             if cell_in_lhs is None:
                 suggestion_in_rhs = rhs.suggestion_for(cell_in_rhs.unique_id)
-                added = changes.CellAdded(cell_index, cell_in_rhs, suggestion_in_rhs)
+                added_cell = cell_in_rhs.clone()
+                added = changes.CellAdded(cell_index, added_cell, suggestion_in_rhs)
                 result_diff.append(added)
                 continue
-            header_before = cell_in_lhs.set_source("")
-            header_after = cell_in_rhs.set_source("")
+            serialized_cell_in_lhs = cell_in_lhs.serialize()
+            serialized_cell_in_rhs = cell_in_rhs.serialize()
+            header_before = _deserialize_header(serialized_cell_in_lhs)
+            header_after = _deserialize_header(serialized_cell_in_rhs)
             serialized_header_before = header_before.serialize()
             serialized_header_after = header_after.serialize()
             if serialized_header_before != serialized_header_after:
                 header_changed = changes.CellHeaderChanged(header_before, header_after)
                 result_diff.append(header_changed)
-            serialized_cell_in_lhs = cell_in_lhs.serialize()
-            serialized_cell_in_rhs = cell_in_rhs.serialize()
             source_in_lhs = parser.deserialize_source(serialized_cell_in_lhs)
             source_in_rhs = parser.deserialize_source(serialized_cell_in_rhs)
             if source_in_lhs != source_in_rhs:
@@ -122,7 +125,18 @@ class AuthorDocDiff:
         return inverse
 
     def apply(self, document: storydoc.Document) -> storydoc.Document:
-        updated_document = document
+        updated_document = document.clone()
         for change in self.changes:
             updated_document = change.apply(updated_document)
         return updated_document
+
+
+def _deserialize_header(cell_text: str) -> cell.Cell:
+    kind = parser.deserialize_kind(cell_text)
+    unique_id = parser.deserialize_unique_id(cell_text)
+    attributes = parser.deserialize_attributes(cell_text)
+    folded = parser.deserialize_folded(cell_text)
+    header_text = parser.serialize_cell(kind, unique_id, attributes, folded, "")
+    header_document = storydoc.Document.deserialize(header_text)
+    header_cells = header_document.cells
+    return header_cells[0]

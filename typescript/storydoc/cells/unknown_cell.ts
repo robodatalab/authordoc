@@ -14,8 +14,8 @@ export class UnknownCell extends Cell {
     constructor(
         readonly kind: string,
         attrs: Readonly<Record<string, string>> = {},
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _bodyText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
@@ -24,24 +24,31 @@ export class UnknownCell extends Cell {
         this.attrs = Object.freeze({ ...attrs });
     }
 
-    setSource(source: string): UnknownCell {
-        return new UnknownCell(
-            this.kind,
-            this.attrs,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get bodyText(): string {
+        return this._bodyText;
     }
 
-    setFolded(folded: boolean): UnknownCell {
-        return new UnknownCell(
+    setBodyText(bodyText: string): void {
+        this._bodyText = bodyText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): UnknownCell {
+        const clonedCell = new UnknownCell(
             this.kind,
             this.attrs,
-            this.source,
-            folded,
+            this._bodyText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -50,8 +57,8 @@ export class UnknownCell extends Cell {
             this.kind,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.bodyText,
         );
         return text;
     }
@@ -59,13 +66,13 @@ export class UnknownCell extends Cell {
     static deserialize(text: string): UnknownCell {
         const kind = deserializeKind(text);
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const bodyText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const unknown = new UnknownCell(
             kind,
             attributes,
-            source,
+            bodyText,
             folded,
             uniqueId,
         );

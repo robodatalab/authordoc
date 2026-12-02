@@ -17,31 +17,38 @@ export class ImageCell extends Cell {
     constructor(
         readonly src: string = "",
         readonly fullPage: boolean = true,
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _imageText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): ImageCell {
-        return new ImageCell(
-            this.src,
-            this.fullPage,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get imageText(): string {
+        return this._imageText;
     }
 
-    setFolded(folded: boolean): ImageCell {
-        return new ImageCell(
+    setImageText(imageText: string): void {
+        this._imageText = imageText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): ImageCell {
+        const clonedCell = new ImageCell(
             this.src,
             this.fullPage,
-            this.source,
-            folded,
+            this._imageText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -55,15 +62,15 @@ export class ImageCell extends Cell {
             IMAGE,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.imageText,
         );
         return text;
     }
 
     static deserialize(text: string): ImageCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const imageText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const src = attributes[SRC] ?? "";
@@ -71,7 +78,7 @@ export class ImageCell extends Cell {
         const image = new ImageCell(
             src,
             fullPage,
-            source,
+            imageText,
             folded,
             uniqueId,
         );

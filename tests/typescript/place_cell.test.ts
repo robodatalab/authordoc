@@ -34,29 +34,29 @@ describe("a place's parent", () => {
     ])("is %s when replaced", (_, parent, expected) => {
         const place = new PlaceCell("Hollowmere village", "", false, "hv", "x9");
 
-        const placed = place.setParent(parent);
+        place.setParent(parent);
 
-        expect(placed.parentId).toBe(expected);
+        expect(place.parentId).toBe(expected);
     });
 
     it.each([
-        ["its description is rewritten", (place: PlaceCell) => place.setSource("A village of weavers.")],
+        ["its description is rewritten", (place: PlaceCell) => place.setDescription("A village of weavers.")],
         ["it is folded", (place: PlaceCell) => place.setFolded(true)],
     ])("is kept when %s", (_, change) => {
         const place = new PlaceCell("Hollowmere village", "", false, "hv", "en");
 
-        const changed = change(place);
+        change(place);
 
-        expect(changed.parentId).toBe("en");
+        expect(place.parentId).toBe("en");
     });
 
     it("is written into the place's marker", () => {
         const england = new PlaceCell("England", "", false, "en");
         const village = new PlaceCell("Hollowmere village", "A village of weavers.", false, "hv");
 
-        const placed = village.setParent(england);
+        village.setParent(england);
 
-        const written = Document.fromCells([placed]).text;
+        const written = Document.fromCells([village]).text;
         expect(written).toBe(
             [
                 '<!-- cell: place id="hv" title="Hollowmere village" parent="en" -->',

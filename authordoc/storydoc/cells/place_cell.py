@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -14,13 +13,35 @@ _TITLE = "title"
 _PARENT = "parent"
 
 
-@dataclass(frozen=True)
 class PlaceCell(cell.Cell):
-    title: str = ""
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
-    parent_id: str = ""
+    def __init__(
+        self,
+        title: str = "",
+        description: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+        parent_id: str = "",
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        self._title = title
+        self._description = description
+        self._folded = folded
+        self._parent_id = parent_id
+
+    @property
+    def title(self) -> str:
+        return self._title
+
+    @property
+    def description(self) -> str:
+        return self._description
+
+    @property
+    def parent_id(self) -> str:
+        return self._parent_id
 
     def parent(self, document: storydoc.Document) -> PlaceCell | None:
         referenced_cell = document.cell_with_id(self.parent_id)
@@ -50,32 +71,38 @@ class PlaceCell(cell.Cell):
                 children.append(place)
         return children
 
-    def set_parent(self, parent: PlaceCell | None) -> PlaceCell:
+    def set_parent(self, parent: PlaceCell | None) -> None:
         parent_id = "" if parent is None else parent.unique_id
-        updated_cell = replace(self, parent_id=parent_id)
-        return updated_cell
+        self._parent_id = parent_id
 
-    def set_source(self, source: str) -> PlaceCell:
-        return replace(self, source=source)
+    def set_description(self, description: str) -> None:
+        self._description = description
 
-    def set_folded(self, folded: bool) -> PlaceCell:
-        return replace(self, folded=folded)
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> PlaceCell:
+        cloned_cell = PlaceCell(self._title, self._description, self._folded, self.unique_id, self._parent_id)
+        return cloned_cell
 
     def serialize(self) -> str:
         all_attributes = {_TITLE: self.title, _PARENT: self.parent_id}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
         text = parser.serialize_cell(
-            PLACE, self.unique_id, attributes, self.folded, self.source
+            PLACE, self.unique_id, attributes, self._folded, self.description
         )
         return text
 
     @classmethod
     def deserialize(cls, text: str) -> PlaceCell:
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        description = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
         title = attributes.get(_TITLE, "")
         parent_id = attributes.get(_PARENT, "")
-        place = cls(title, source, folded, unique_id, parent_id)
+        place = cls(title, description, folded, unique_id, parent_id)
         return place

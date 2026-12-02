@@ -14,29 +14,37 @@ const DOCUMENTS = "documents";
 export class RecapCell extends Cell {
     constructor(
         readonly documents: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _recapText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): RecapCell {
-        return new RecapCell(
-            this.documents,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get recapText(): string {
+        return this._recapText;
     }
 
-    setFolded(folded: boolean): RecapCell {
-        return new RecapCell(
+    setRecapText(recapText: string): void {
+        this._recapText = recapText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): RecapCell {
+        const clonedCell = new RecapCell(
             this.documents,
-            this.source,
-            folded,
+            this._recapText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -49,21 +57,21 @@ export class RecapCell extends Cell {
             RECAP,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.recapText,
         );
         return text;
     }
 
     static deserialize(text: string): RecapCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const recapText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const documents = attributes[DOCUMENTS] ?? "";
         const recap = new RecapCell(
             documents,
-            source,
+            recapText,
             folded,
             uniqueId,
         );

@@ -35,14 +35,20 @@ export class CellHeaderChanged implements AuthorDocChange {
     }
 
     apply(doc: Document): Document {
-        const cells = doc.cells.map((cell) => {
+        const cells = doc.cells.flatMap((cell) => {
             if (cell.uniqueId !== this.headerAfter.uniqueId) {
-                return cell;
+                return [cell];
             }
             const cellText = cell.serialize();
             const source = deserializeSource(cellText);
-            const updatedCell = this.headerAfter.setSource(source);
-            return updatedCell;
+            const headerText = this.headerAfter.serialize();
+            const kind = deserializeKind(headerText);
+            const attributes = deserializeAttributes(headerText);
+            const folded = deserializeFolded(headerText);
+            const updatedCellText = serializeCell(kind, cell.uniqueId, attributes, folded, source);
+            const updatedCellDocument = Document.deserialize(updatedCellText);
+            const updatedCells = updatedCellDocument.cells;
+            return updatedCells;
         });
         const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
         return updatedDocument;

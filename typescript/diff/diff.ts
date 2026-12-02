@@ -1,4 +1,12 @@
-import { deserializeSource } from "../storydoc/parser";
+import type { Cell } from "../storydoc/cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeKind,
+    deserializeSource,
+    deserializeUniqueId,
+    serializeCell,
+} from "../storydoc/parser";
 import { Document } from "../storydoc/storydoc";
 import { ChangeMarker, Suggestion } from "../storydoc/suggestion";
 import type { AuthorDocChange } from "./author_doc_change";
@@ -34,7 +42,8 @@ export class AuthorDocDiff {
             const lhsCell = lhs.cells[cellIndex];
             if (!cellIdsInRhs.includes(lhsCell.uniqueId)) {
                 const suggestionInLhs = lhs.suggestionFor(lhsCell.uniqueId);
-                const removed = new CellRemoved(cellIndex, lhsCell, suggestionInLhs);
+                const removedCell = lhsCell.clone();
+                const removed = new CellRemoved(cellIndex, removedCell, suggestionInLhs);
                 changes.push(removed);
             }
         }
@@ -56,19 +65,20 @@ export class AuthorDocDiff {
             const cellInLhs = lhs.cellWithId(cellInRhs.uniqueId);
             if (cellInLhs === undefined) {
                 const suggestionInRhs = rhs.suggestionFor(cellInRhs.uniqueId);
-                const added = new CellAdded(cellIndex, cellInRhs, suggestionInRhs);
+                const addedCell = cellInRhs.clone();
+                const added = new CellAdded(cellIndex, addedCell, suggestionInRhs);
                 changes.push(added);
                 continue;
             }
-            const headerBefore = cellInLhs.setSource("");
-            const headerAfter = cellInRhs.setSource("");
+            const serializedCellInLhs = cellInLhs.serialize();
+            const serializedCellInRhs = cellInRhs.serialize();
+            const headerBefore = deserializeHeader(serializedCellInLhs);
+            const headerAfter = deserializeHeader(serializedCellInRhs);
             const serializedHeaderBefore = headerBefore.serialize();
             const serializedHeaderAfter = headerAfter.serialize();
             if (serializedHeaderBefore !== serializedHeaderAfter) {
                 changes.push(new CellHeaderChanged(headerBefore, headerAfter));
             }
-            const serializedCellInLhs = cellInLhs.serialize();
-            const serializedCellInRhs = cellInRhs.serialize();
             const sourceInLhs = deserializeSource(serializedCellInLhs);
             const sourceInRhs = deserializeSource(serializedCellInRhs);
             if (sourceInLhs !== sourceInRhs) {
@@ -171,10 +181,21 @@ export class AuthorDocDiff {
      * `Document.setCell`.
      */
     apply(document: Document): Document {
-        let updatedDocument = document;
+        let updatedDocument = document.clone();
         for (const change of this.changes) {
             updatedDocument = change.apply(updatedDocument);
         }
         return updatedDocument;
     }
+}
+
+function deserializeHeader(cellText: string): Cell {
+    const kind = deserializeKind(cellText);
+    const uniqueId = deserializeUniqueId(cellText);
+    const attributes = deserializeAttributes(cellText);
+    const folded = deserializeFolded(cellText);
+    const headerText = serializeCell(kind, uniqueId, attributes, folded, "");
+    const headerDocument = Document.deserialize(headerText);
+    const headerCells = headerDocument.cells;
+    return headerCells[0];
 }

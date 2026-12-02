@@ -44,7 +44,7 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotation> {
             const passageRanges: [string, StoryWordRange][] = [];
             let description: string;
             if (cell instanceof SalientConceptCell) {
-                description = cell.source;
+                description = cell.description;
                 for (const reference of cell.references) {
                     passageRanges.push([
                         reference.referenceId,

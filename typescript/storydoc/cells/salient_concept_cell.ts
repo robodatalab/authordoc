@@ -28,8 +28,8 @@ export class SalientConceptCell extends Cell {
     constructor(
         readonly title: string = "",
         references: readonly SalientConceptReference[] = [],
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _description: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
@@ -38,24 +38,31 @@ export class SalientConceptCell extends Cell {
         this.references = Object.freeze([...references]);
     }
 
-    setSource(source: string): SalientConceptCell {
-        return new SalientConceptCell(
-            this.title,
-            this.references,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get description(): string {
+        return this._description;
     }
 
-    setFolded(folded: boolean): SalientConceptCell {
-        return new SalientConceptCell(
+    setDescription(description: string): void {
+        this._description = description;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): SalientConceptCell {
+        const clonedCell = new SalientConceptCell(
             this.title,
             this.references,
-            this.source,
-            folded,
+            this._description,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -76,15 +83,15 @@ export class SalientConceptCell extends Cell {
             SALIENT_CONCEPT,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.description,
         );
         return text;
     }
 
     static deserialize(text: string): SalientConceptCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const description = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
@@ -109,7 +116,7 @@ export class SalientConceptCell extends Cell {
         const salientConcept = new SalientConceptCell(
             title,
             references,
-            source,
+            description,
             folded,
             uniqueId,
         );

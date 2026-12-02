@@ -33,7 +33,7 @@ class StoryWordsIterator:
         number = 0
         prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
         for cell in prose_cells:
-            text_words = text_words_iterator.TextWordsIterator(cell.source)
+            text_words = text_words_iterator.TextWordsIterator(cell.markdown_text)
             for word in text_words:
                 yield StoryWord(
                     number,
@@ -51,7 +51,7 @@ class StoryWordsIterator:
             cell = self._document.cell_with_id(span.cell_id)
             start = span.start_character_offset_in_cell
             end = span.end_character_offset_in_cell
-            cell_text = cell.source[start:end] if isinstance(cell, cells.MarkdownCell) else ""
+            cell_text = cell.markdown_text[start:end] if isinstance(cell, cells.MarkdownCell) else ""
             cell_texts.append(cell_text)
         return "\n\n".join(cell_texts)
 

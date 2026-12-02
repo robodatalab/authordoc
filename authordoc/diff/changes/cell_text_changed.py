@@ -70,8 +70,13 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
             cell_text = c.serialize()
             text_before = parser.deserialize_source(cell_text)
             text_after = self.text_after(text_before)
-            updated_cell = c.set_source(text_after)
-            cells_after.append(updated_cell)
+            kind = parser.deserialize_kind(cell_text)
+            attributes = parser.deserialize_attributes(cell_text)
+            folded = parser.deserialize_folded(cell_text)
+            updated_cell_text = parser.serialize_cell(kind, c.unique_id, attributes, folded, text_after)
+            updated_cell_document = storydoc.Document.deserialize(updated_cell_text)
+            updated_cells = updated_cell_document.cells
+            cells_after.extend(updated_cells)
         updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return updated_document
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from authordoc import diff
 from authordoc.iterators import plots_iterator
@@ -122,14 +122,13 @@ def _from_passages(c: cell.Cell, passages: dict[str, _Passage], deleted_passage_
             cells.SalientConceptReference(reference_id, story_word_range)
             for reference_id, story_word_range in ranges.items()
         ]
-        concept = replace(c, references=references)
+        folded = c.get_folded()
+        concept = cells.SalientConceptCell(c.title, references, c.description, folded, c.unique_id)
         return concept
     if isinstance(c, cells.PlotCell):
-        nodes: list[cells.PlotNode] = []
-        for node in c.nodes:
+        plot = c.clone()
+        for node in plot.nodes:
             range_of_node = ranges.get(node.node_id)
-            node_with_range = node.set_story_word_range(range_of_node)
-            nodes.append(node_with_range)
-        plot = c.set_nodes(nodes)
+            node.set_story_word_range(range_of_node)
         return plot
     return c

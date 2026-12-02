@@ -41,21 +41,21 @@ class PlotCharacters(unittest.TestCase):
             ("it_is_folded", lambda plot: plot.set_folded(True)),
         ]
     )
-    def test_are_kept_when(self, _, change: Callable[[PlotCell], PlotCell]) -> None:
+    def test_are_kept_when(self, _, change: Callable[[PlotCell], None]) -> None:
         plot = PlotCell("The door", [], [], "", False, "p1", [], ["v1", "d1"])
 
-        changed = change(plot)
+        change(plot)
 
-        self.assertEqual(changed.character_ids, ("v1", "d1"))
+        self.assertEqual(plot.character_ids, ("v1", "d1"))
 
     def test_are_written_into_the_plots_marker(self) -> None:
         varn = CharacterCell("Captain Varn", "", False, "v1")
         lia = CharacterCell("Lia", "", False, "d1")
         plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
-        following = plot.set_characters([varn, lia])
+        plot.set_characters([varn, lia])
 
-        written = Document.from_cells([following]).text
+        written = Document.from_cells([plot]).text
         self.assertEqual(
             written,
             '<!-- cell: plot id="p1" title="The door" characters="v1, d1" -->\n'

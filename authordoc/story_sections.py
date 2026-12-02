@@ -114,12 +114,13 @@ def _end_of_section(document: storydoc.Document, section: Section) -> int:
 def _move_section(document: storydoc.Document, section: Section, target_index: int) -> storydoc.Document:
     section_start = _cell_index(document, section.cell)
     cells_in_section = section_cells(section)
-    document_cells = document.cells
+    new_document = document.clone()
+    document_cells = new_document.cells
     moved = document_cells[section_start : section_start + len(cells_in_section)]
     del document_cells[section_start : section_start + len(cells_in_section)]
     adjusted_target_index = target_index - len(cells_in_section) if target_index > section_start else target_index
     document_cells[adjusted_target_index:adjusted_target_index] = moved
-    new_document = document.set_cells(document_cells)
+    new_document.set_cells(document_cells)
     moved_document = passages_synchronizer.with_synchronized_passages(document, new_document)
     return moved_document
 
@@ -176,8 +177,9 @@ def remove_section(document: storydoc.Document, cell_id: str) -> storydoc.Docume
         return document
     section_start = _cell_index(document, location.section.cell)
     cells_in_section = section_cells(location.section)
-    document_cells = document.cells
+    new_document = document.clone()
+    document_cells = new_document.cells
     del document_cells[section_start : section_start + len(cells_in_section)]
-    new_document = document.set_cells(document_cells)
+    new_document.set_cells(document_cells)
     removed = passages_synchronizer.with_synchronized_passages(document, new_document)
     return removed

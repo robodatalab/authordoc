@@ -1,6 +1,7 @@
 import unittest
 
 from authordoc.storydoc.cells.chapter_cell import ChapterCell
+from authordoc.storydoc.cells.markdown_cell import MarkdownCell
 from authordoc.diff import AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged
 from authordoc.storydoc.storydoc import Document
 
@@ -64,9 +65,9 @@ class SuggestionInADocument(unittest.TestCase):
         after = Document.deserialize(THE_CHAPTER_AFTER)
         diff = AuthorDocDiff.diff(before, after)
         suggestion_made = diff.to_suggestion("h1")
-        suggested = before.set_suggestion(suggestion_made)
+        before.set_suggestion(suggestion_made)
 
-        read_back = Document.deserialize(suggested.serialize())
+        read_back = Document.deserialize(before.serialize())
         suggestion = read_back.suggestion_for("h1")
         assert suggestion is not None
         diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
@@ -113,9 +114,9 @@ class SuggestionInADocument(unittest.TestCase):
 
         suggestion = empty_diff.to_suggestion("c1")
 
-        resuggested = document.set_suggestion(suggestion)
+        document.set_suggestion(suggestion)
 
-        self.assertEqual(resuggested.suggestions, [empty_diff.to_suggestion("c1")])
+        self.assertEqual(document.suggestions, [empty_diff.to_suggestion("c1")])
 
     def test_can_be_taken_off_its_cell(self) -> None:
         document = Document.deserialize(WITH_A_SUGGESTION)
@@ -133,13 +134,12 @@ class SuggestionInADocument(unittest.TestCase):
 
     def test_stays_with_the_document_while_its_cells_change(self) -> None:
         document = Document.deserialize(WITH_A_SUGGESTION)
-        _, he_heard = document.cells
+        suggestion_before = document.suggestion_for("c1")
+        he_heard_twice = MarkdownCell("He heard the bell twice.", False, "c2")
 
-        he_heard_twice = he_heard.set_source("He heard the bell twice.")
+        document.set_cell(he_heard_twice)
 
-        changed = document.set_cell(he_heard_twice)
-
-        self.assertEqual(changed.suggestion_for("c1"), document.suggestion_for("c1"))
+        self.assertEqual(document.suggestion_for("c1"), suggestion_before)
 
     def test_deleting_a_cell_deletes_its_suggestion(self) -> None:
         document = Document.deserialize(WITH_A_SUGGESTION)
@@ -147,10 +147,10 @@ class SuggestionInADocument(unittest.TestCase):
         she_saw_removed = CellRemoved(0, she_saw)
         removal = AuthorDocDiff([she_saw_removed])
 
-        deleted_with_cells = document.set_cells([he_heard])
         deleted_with_a_diff = removal.apply(document)
+        document.set_cells([he_heard])
 
-        self.assertEqual([deleted_with_cells.suggestions, deleted_with_a_diff.suggestions], [[], []])
+        self.assertEqual([document.suggestions, deleted_with_a_diff.suggestions], [[], []])
 
 
 class SuggestionsDiff(unittest.TestCase):

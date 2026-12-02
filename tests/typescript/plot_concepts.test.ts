@@ -52,9 +52,9 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const [motherhood] = new SalientConceptsIterator(document);
 
-        const referencing = plot.setConcepts([motherhood]);
+        plot.setConcepts([motherhood]);
 
-        const concepts = referencing.concepts(document);
+        const concepts = plot.concepts(document);
         expect(concepts).toEqual([motherhood]);
     });
 
@@ -63,9 +63,9 @@ describe("a plot's concepts", () => {
         const promise = new SalientConceptCell("The promise", [], "", false, "k2");
         const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
-        const referencing = plot.setConcepts([motherhood, promise]);
+        plot.setConcepts([motherhood, promise]);
 
-        const written = Document.fromCells([referencing]).text;
+        const written = Document.fromCells([plot]).text;
 
         expect(written).toBe(
             [
@@ -78,26 +78,15 @@ describe("a plot's concepts", () => {
         );
     });
 
-    it("are kept when the body is rewritten", () => {
-        const document = Document.deserialize(THE_STORY);
-        const [plot] = new PlotsIterator(document);
-
-        const rewritten = plot.setSource('<ol title="A mother.">\n</ol>');
-
-        const concepts = rewritten.concepts(document);
-        const [motherhood, promise] = new SalientConceptsIterator(document);
-        expect(concepts).toEqual([promise, motherhood]);
-    });
-
     it("are kept when the plot is retitled", () => {
         const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
-        const retitled = plot.setTitle("A mother");
+        plot.setTitle("A mother");
 
-        const concepts = retitled.concepts(document);
+        const concepts = plot.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
-        expect([retitled.title, concepts]).toEqual(["A mother", [promise, motherhood]]);
+        expect([plot.title, concepts]).toEqual(["A mother", [promise, motherhood]]);
     });
 
     it("are kept when the events change", () => {
@@ -105,11 +94,11 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const nodes = [new PlotNode("e1", null, "1", "h1", [], "Varn calls her daughter.")];
 
-        const withTheNodes = plot.setNodes(nodes);
+        plot.setNodes(nodes);
 
-        const concepts = withTheNodes.concepts(document);
+        const concepts = plot.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
-        expect([withTheNodes.nodes, concepts]).toEqual([nodes, [promise, motherhood]]);
+        expect([plot.nodes, concepts]).toEqual([nodes, [promise, motherhood]]);
     });
 
     it("are kept when the edges change", () => {
@@ -117,10 +106,10 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const edges = [new PlotEdge("x1", "e1", "e2")];
 
-        const withTheEdges = plot.setEdges(edges);
+        plot.setEdges(edges);
 
-        const concepts = withTheEdges.concepts(document);
+        const concepts = plot.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
-        expect([withTheEdges.edges, concepts]).toEqual([edges, [promise, motherhood]]);
+        expect([plot.edges, concepts]).toEqual([edges, [promise, motherhood]]);
     });
 });

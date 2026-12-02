@@ -16,12 +16,16 @@ const PARENT = "parent";
 export class PlaceCell extends Cell {
     constructor(
         readonly title: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _description: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
-        readonly parentId: string = "",
+        private _parentId: string = "",
     ) {
         super(uniqueId);
+    }
+
+    get parentId(): string {
+        return this._parentId;
     }
 
     parent(document: Document): PlaceCell | undefined {
@@ -58,36 +62,36 @@ export class PlaceCell extends Cell {
         return children;
     }
 
-    setParent(parent: PlaceCell | null): PlaceCell {
+    setParent(parent: PlaceCell | null): void {
         const parentId = parent?.uniqueId ?? "";
-        const updatedCell = new PlaceCell(
-            this.title,
-            this.source,
-            this.folded,
-            this.uniqueId,
-            parentId,
-        );
-        return updatedCell;
+        this._parentId = parentId;
     }
 
-    setSource(source: string): PlaceCell {
-        return new PlaceCell(
+    get description(): string {
+        return this._description;
+    }
+
+    setDescription(description: string): void {
+        this._description = description;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): PlaceCell {
+        const clonedCell = new PlaceCell(
             this.title,
-            source,
-            this.folded,
+            this._description,
+            this._folded,
             this.uniqueId,
             this.parentId,
         );
-    }
-
-    setFolded(folded: boolean): PlaceCell {
-        return new PlaceCell(
-            this.title,
-            this.source,
-            folded,
-            this.uniqueId,
-            this.parentId,
-        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -100,22 +104,22 @@ export class PlaceCell extends Cell {
             PLACE,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.description,
         );
         return text;
     }
 
     static deserialize(text: string): PlaceCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const description = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
         const parentId = attributes[PARENT] ?? "";
         const place = new PlaceCell(
             title,
-            source,
+            description,
             folded,
             uniqueId,
             parentId,

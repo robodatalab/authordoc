@@ -45,9 +45,9 @@ class PlotConcepts(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         motherhood, _ = SalientConceptsIterator(document)
 
-        referencing = plot.set_concepts([motherhood])
+        plot.set_concepts([motherhood])
 
-        concepts = referencing.concepts(document)
+        concepts = plot.concepts(document)
         self.assertEqual(concepts, [motherhood])
 
     def test_are_written_into_the_plots_marker(self) -> None:
@@ -55,9 +55,9 @@ class PlotConcepts(unittest.TestCase):
         promise = SalientConceptCell("The promise", [], "", False, "k2")
         plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
-        referencing = plot.set_concepts([motherhood, promise])
+        plot.set_concepts([motherhood, promise])
 
-        written = Document.from_cells([referencing]).text
+        written = Document.from_cells([plot]).text
 
         self.assertEqual(
             written,
@@ -67,44 +67,34 @@ class PlotConcepts(unittest.TestCase):
             '</ol>\n',
         )
 
-    def test_are_kept_when_the_body_is_rewritten(self) -> None:
-        document = Document.deserialize(self.THE_STORY)
-        (plot,) = PlotsIterator(document)
-
-        rewritten = plot.set_source('<ol title="A mother.">\n</ol>')
-
-        concepts = rewritten.concepts(document)
-        motherhood, promise = SalientConceptsIterator(document)
-        self.assertEqual(concepts, [promise, motherhood])
-
     def test_are_kept_when_the_plot_is_retitled(self) -> None:
         document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
-        retitled = plot.set_title("A mother")
+        plot.set_title("A mother")
 
-        concepts = retitled.concepts(document)
+        concepts = plot.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
-        self.assertEqual((retitled.title, concepts), ("A mother", [promise, motherhood]))
+        self.assertEqual((plot.title, concepts), ("A mother", [promise, motherhood]))
 
     def test_are_kept_when_the_events_change(self) -> None:
         document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         nodes = (PlotNode("e1", None, "1", "h1", [], "Varn calls her daughter."),)
 
-        with_the_nodes = plot.set_nodes(nodes)
+        plot.set_nodes(nodes)
 
-        concepts = with_the_nodes.concepts(document)
+        concepts = plot.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
-        self.assertEqual((with_the_nodes.nodes, concepts), (nodes, [promise, motherhood]))
+        self.assertEqual((plot.nodes, concepts), (nodes, [promise, motherhood]))
 
     def test_are_kept_when_the_edges_change(self) -> None:
         document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
         edges = (PlotEdge("x1", "e1", "e2"),)
 
-        with_the_edges = plot.set_edges(edges)
+        plot.set_edges(edges)
 
-        concepts = with_the_edges.concepts(document)
+        concepts = plot.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
-        self.assertEqual((with_the_edges.edges, concepts), (edges, [promise, motherhood]))
+        self.assertEqual((plot.edges, concepts), (edges, [promise, motherhood]))

@@ -10,19 +10,36 @@ export const BLURB = "blurb";
 
 export class BlurbCell extends Cell {
     constructor(
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _blurbText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): BlurbCell {
-        return new BlurbCell(source, this.folded, this.uniqueId);
+    get blurbText(): string {
+        return this._blurbText;
     }
 
-    setFolded(folded: boolean): BlurbCell {
-        return new BlurbCell(this.source, folded, this.uniqueId);
+    setBlurbText(blurbText: string): void {
+        this._blurbText = blurbText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): BlurbCell {
+        const clonedCell = new BlurbCell(
+            this._blurbText,
+            this._folded,
+            this.uniqueId,
+        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -30,17 +47,17 @@ export class BlurbCell extends Cell {
             BLURB,
             this.uniqueId,
             {},
-            this.folded,
-            this.source,
+            this._folded,
+            this.blurbText,
         );
         return text;
     }
 
     static deserialize(text: string): BlurbCell {
-        const source = deserializeSource(text);
+        const blurbText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
-        const blurb = new BlurbCell(source, folded, uniqueId);
+        const blurb = new BlurbCell(blurbText, folded, uniqueId);
         return blurb;
     }
 }

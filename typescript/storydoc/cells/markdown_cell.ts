@@ -10,19 +10,36 @@ export const MARKDOWN = "markdown";
 
 export class MarkdownCell extends Cell {
     constructor(
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _markdownText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): MarkdownCell {
-        return new MarkdownCell(source, this.folded, this.uniqueId);
+    get markdownText(): string {
+        return this._markdownText;
     }
 
-    setFolded(folded: boolean): MarkdownCell {
-        return new MarkdownCell(this.source, folded, this.uniqueId);
+    setMarkdownText(markdownText: string): void {
+        this._markdownText = markdownText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): MarkdownCell {
+        const clonedCell = new MarkdownCell(
+            this._markdownText,
+            this._folded,
+            this.uniqueId,
+        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -30,17 +47,17 @@ export class MarkdownCell extends Cell {
             MARKDOWN,
             this.uniqueId,
             {},
-            this.folded,
-            this.source,
+            this._folded,
+            this.markdownText,
         );
         return text;
     }
 
     static deserialize(text: string): MarkdownCell {
-        const source = deserializeSource(text);
+        const markdownText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
-        const markdown = new MarkdownCell(source, folded, uniqueId);
+        const markdown = new MarkdownCell(markdownText, folded, uniqueId);
         return markdown;
     }
 }

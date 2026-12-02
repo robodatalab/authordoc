@@ -15,17 +15,21 @@ const TITLE = "title";
 const CONCEPTS = "concepts";
 
 export class CharacterCell extends Cell {
-    readonly conceptIds: readonly string[];
+    private _conceptIds: readonly string[];
 
     constructor(
         readonly title: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _backstory: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
         concepts: readonly string[] = [],
     ) {
         super(uniqueId);
-        this.conceptIds = Object.freeze([...concepts]);
+        this._conceptIds = Object.freeze([...concepts]);
+    }
+
+    get conceptIds(): readonly string[] {
+        return this._conceptIds;
     }
 
     concepts(document: Document): SalientConceptCell[] {
@@ -38,36 +42,36 @@ export class CharacterCell extends Cell {
         return concepts;
     }
 
-    setConcepts(concepts: readonly SalientConceptCell[]): CharacterCell {
+    setConcepts(concepts: readonly SalientConceptCell[]): void {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
-        const updatedCell = new CharacterCell(
-            this.title,
-            this.source,
-            this.folded,
-            this.uniqueId,
-            conceptIds,
-        );
-        return updatedCell;
+        this._conceptIds = Object.freeze(conceptIds);
     }
 
-    setSource(source: string): CharacterCell {
-        return new CharacterCell(
+    get backstory(): string {
+        return this._backstory;
+    }
+
+    setBackstory(backstory: string): void {
+        this._backstory = backstory;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): CharacterCell {
+        const clonedCell = new CharacterCell(
             this.title,
-            source,
-            this.folded,
+            this._backstory,
+            this._folded,
             this.uniqueId,
             this.conceptIds,
         );
-    }
-
-    setFolded(folded: boolean): CharacterCell {
-        return new CharacterCell(
-            this.title,
-            this.source,
-            folded,
-            this.uniqueId,
-            this.conceptIds,
-        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -81,15 +85,15 @@ export class CharacterCell extends Cell {
             CHARACTER,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.backstory,
         );
         return text;
     }
 
     static deserialize(text: string): CharacterCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const backstory = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
@@ -102,7 +106,7 @@ export class CharacterCell extends Cell {
         );
         const character = new CharacterCell(
             title,
-            source,
+            backstory,
             folded,
             uniqueId,
             conceptIds,

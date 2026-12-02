@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -14,36 +13,71 @@ _FULL_PAGE = "full-page"
 _NO = "no"
 
 
-@dataclass(frozen=True)
 class ImageCell(cell.Cell):
-    src: str = ""
-    full_page: bool = True
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
+    def __init__(
+        self,
+        src: str = "",
+        full_page: bool = True,
+        image_text: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        self._src = src
+        self._full_page = full_page
+        self._image_text = image_text
+        self._folded = folded
 
-    def set_source(self, source: str) -> ImageCell:
-        return replace(self, source=source)
+    @property
+    def src(self) -> str:
+        return self._src
 
-    def set_folded(self, folded: bool) -> ImageCell:
-        return replace(self, folded=folded)
+    @property
+    def full_page(self) -> bool:
+        return self._full_page
+
+    @property
+    def image_text(self) -> str:
+        return self._image_text
+
+    def set_image_text(self, image_text: str) -> None:
+        self._image_text = image_text
+
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> ImageCell:
+        cloned_cell = ImageCell(
+            self._src,
+            self._full_page,
+            self._image_text,
+            self._folded,
+            self.unique_id,
+        )
+        return cloned_cell
 
     def serialize(self) -> str:
         full_page = "" if self.full_page else _NO
         all_attributes = {_SRC: self.src, _FULL_PAGE: full_page}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
         text = parser.serialize_cell(
-            IMAGE, self.unique_id, attributes, self.folded, self.source
+            IMAGE, self.unique_id, attributes, self._folded, self.image_text
         )
         return text
 
     @classmethod
     def deserialize(cls, text: str) -> ImageCell:
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        image_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
         src = attributes.get(_SRC, "")
         full_page = attributes.get(_FULL_PAGE) != _NO
-        image = cls(src, full_page, source, folded, unique_id)
+        image = cls(src, full_page, image_text, folded, unique_id)
         return image

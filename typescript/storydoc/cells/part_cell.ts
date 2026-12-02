@@ -14,29 +14,37 @@ const TITLE = "title";
 export class PartCell extends Cell {
     constructor(
         readonly title: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _partText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): PartCell {
-        return new PartCell(
-            this.title,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get partText(): string {
+        return this._partText;
     }
 
-    setFolded(folded: boolean): PartCell {
-        return new PartCell(
+    setPartText(partText: string): void {
+        this._partText = partText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): PartCell {
+        const clonedCell = new PartCell(
             this.title,
-            this.source,
-            folded,
+            this._partText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -49,21 +57,21 @@ export class PartCell extends Cell {
             PART,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.partText,
         );
         return text;
     }
 
     static deserialize(text: string): PartCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const partText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
         const part = new PartCell(
             title,
-            source,
+            partText,
             folded,
             uniqueId,
         );

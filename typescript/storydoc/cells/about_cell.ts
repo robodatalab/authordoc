@@ -20,35 +20,40 @@ export class AboutCell extends Cell {
         readonly website: string = "",
         readonly substack: string = "",
         readonly portrait: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _authorsBio: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): AboutCell {
-        return new AboutCell(
-            this.kdp,
-            this.website,
-            this.substack,
-            this.portrait,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get authorsBio(): string {
+        return this._authorsBio;
     }
 
-    setFolded(folded: boolean): AboutCell {
-        return new AboutCell(
+    setAuthorsBio(authorsBio: string): void {
+        this._authorsBio = authorsBio;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): AboutCell {
+        const clonedCell = new AboutCell(
             this.kdp,
             this.website,
             this.substack,
             this.portrait,
-            this.source,
-            folded,
+            this._authorsBio,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -66,15 +71,15 @@ export class AboutCell extends Cell {
             ABOUT,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.authorsBio,
         );
         return text;
     }
 
     static deserialize(text: string): AboutCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const authorsBio = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const kdp = attributes[KDP] ?? "";
@@ -86,7 +91,7 @@ export class AboutCell extends Cell {
             website,
             substack,
             portrait,
-            source,
+            authorsBio,
             folded,
             uniqueId,
         );

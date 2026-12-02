@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -16,46 +15,71 @@ _TITLE = "title"
 _CONCEPTS = "concepts"
 
 
-@dataclass(frozen=True)
 class CharacterCell(cell.Cell):
-    title: str = ""
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
-    concept_ids: Sequence[str] = ()
+    def __init__(
+        self,
+        title: str = "",
+        backstory: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+        concept_ids: Sequence[str] = (),
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        self._title = title
+        self._backstory = backstory
+        self._folded = folded
+        self._concept_ids = tuple(concept_ids)
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "concept_ids", tuple(self.concept_ids))
+    @property
+    def title(self) -> str:
+        return self._title
+
+    @property
+    def backstory(self) -> str:
+        return self._backstory
+
+    @property
+    def concept_ids(self) -> Sequence[str]:
+        return self._concept_ids
 
     def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
         referenced_cells = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
         concepts = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.SalientConceptCell)]
         return concepts
 
-    def set_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> CharacterCell:
+    def set_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> None:
         concept_ids = [concept.unique_id for concept in concepts]
-        updated_cell = replace(self, concept_ids=concept_ids)
-        return updated_cell
+        self._concept_ids = tuple(concept_ids)
 
-    def set_source(self, source: str) -> CharacterCell:
-        return replace(self, source=source)
+    def set_backstory(self, backstory: str) -> None:
+        self._backstory = backstory
 
-    def set_folded(self, folded: bool) -> CharacterCell:
-        return replace(self, folded=folded)
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> CharacterCell:
+        cloned_cell = CharacterCell(self._title, self._backstory, self._folded, self.unique_id, self._concept_ids)
+        return cloned_cell
 
     def serialize(self) -> str:
         concepts = ", ".join(self.concept_ids)
         all_attributes = {_TITLE: self.title, _CONCEPTS: concepts}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
         text = parser.serialize_cell(
-            CHARACTER, self.unique_id, attributes, self.folded, self.source
+            CHARACTER, self.unique_id, attributes, self._folded, self.backstory
         )
         return text
 
     @classmethod
     def deserialize(cls, text: str) -> CharacterCell:
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        backstory = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
         title = attributes.get(_TITLE, "")
@@ -64,5 +88,5 @@ class CharacterCell(cell.Cell):
             concept_id.strip() for concept_id in serialized_concept_ids.split(",")
         ]
         concept_ids = [concept_id for concept_id in stripped_concept_ids if concept_id]
-        character = cls(title, source, folded, unique_id, concept_ids)
+        character = cls(title, backstory, folded, unique_id, concept_ids)
         return character

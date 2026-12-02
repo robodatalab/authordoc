@@ -43,37 +43,38 @@ describe("replacing a cell", () => {
             new MarkdownCell("The door stood open.", false, "m2"),
         ]);
 
-    it("gives a new document with the cell in the place of the one with its id", () => {
+    it("puts the cell in the place of the one with its id", () => {
         const document = writtenDocument();
-        const lantern = document.cellWithId("m1") as MarkdownCell;
-        const lit = lantern.setSource("The lantern was lit.");
-
-        const replaced = document.setCell(lit);
-
-        expect(replaced.cells.map((cell) => cell.serialize())).toEqual([
-            '<!-- cell: markdown id="m1" -->\n\nThe lantern was lit.',
-            '<!-- cell: markdown id="m2" -->\n\nThe door stood open.',
-        ]);
-        expect(replaced.text).toContain("The lantern was lit.");
-    });
-
-    it("leaves the document it is asked of as it was", () => {
-        const document = writtenDocument();
-        const cellsBefore = [...document.cells];
         const lit = new MarkdownCell("The lantern was lit.", false, "m1");
 
         document.setCell(lit);
 
-        expect(document.cells).toEqual(cellsBefore);
+        expect(document.cells.map((cell) => cell.serialize())).toEqual([
+            '<!-- cell: markdown id="m1" -->\n\nThe lantern was lit.',
+            '<!-- cell: markdown id="m2" -->\n\nThe door stood open.',
+        ]);
+        expect(document.text).toContain("The lantern was lit.");
     });
 
-    it("gives the same cells when no cell has the id", () => {
+    it("leaves a clone taken before as it was", () => {
         const document = writtenDocument();
+        const clonedDocument = document.clone();
+        const textBefore = document.serialize();
+        const lit = new MarkdownCell("The lantern was lit.", false, "m1");
+
+        document.setCell(lit);
+
+        expect(clonedDocument.serialize()).toBe(textBefore);
+    });
+
+    it("changes nothing when no cell has the id", () => {
+        const document = writtenDocument();
+        const cellsBefore = [...document.cells];
         const bell = new MarkdownCell("A bell rang.", false, "m3");
 
-        const replaced = document.setCell(bell);
+        document.setCell(bell);
 
-        expect(replaced.cells).toEqual(document.cells);
+        expect(document.cells).toEqual(cellsBefore);
     });
 });
 
@@ -104,7 +105,8 @@ describe("changing a document", () => {
         (_, cell, expectedReferences, expectedWords) => {
             const document = writtenDocument();
 
-            const newDocument = document.setCell(cell);
+            const newDocument = document.clone();
+            newDocument.setCell(cell);
             const changed = withSynchronizedPassages(document, newDocument);
 
             const [concept] = new SalientConceptsIterator(changed);
@@ -158,7 +160,7 @@ describe("getting a cell", () => {
         const found = document.getCell(MarkdownCell, "markdown");
 
         expect(found).toEqual(
-            expect.objectContaining({ uniqueId: "m1", source: "The lantern had gone out." }),
+            expect.objectContaining({ uniqueId: "m1", markdownText: "The lantern had gone out." }),
         );
     });
 
@@ -166,7 +168,7 @@ describe("getting a cell", () => {
         [
             "the first of two cells of the kind",
             "epigraph",
-            expect.objectContaining({ uniqueId: "e1", source: "A line." }),
+            expect.objectContaining({ uniqueId: "e1", bodyText: "A line." }),
         ],
         ["none when no cell has the kind", "dedication", undefined],
         ["none when the cell of the kind is of another type", "markdown", undefined],

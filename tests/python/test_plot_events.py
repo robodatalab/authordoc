@@ -87,26 +87,12 @@ class PlotEvents(unittest.TestCase):
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
-        redescribed = plot.set_overview("How a mother bought her daughter time.")
+        nodes_before = plot.nodes
 
-        self.assertEqual(redescribed.overview, "How a mother bought her daughter time.")
-        self.assertEqual(redescribed.nodes, plot.nodes)
+        plot.set_overview("How a mother bought her daughter time.")
 
-    def test_are_read_again_from_the_body_when_the_body_is_rewritten(self) -> None:
-        document = Document.deserialize(self.THE_PLOT)
-        (plot,) = PlotsIterator(document)
-
-        rewritten = plot.set_source(
-            '<ol title="A mother.">\n'
-            '<li id="e1" timestamp="2.1" place="o1">Varn calls her daughter.</li>\n'
-            '</ol>'
-        )
-
-        self.assertEqual(rewritten.overview, "A mother.")
-        self.assertEqual(
-            rewritten.nodes, (PlotNode("e1", None, "2.1", "o1", [], "Varn calls her daughter."),)
-        )
-        self.assertEqual(rewritten.edges, plot.edges)
+        self.assertEqual(plot.overview, "How a mother bought her daughter time.")
+        self.assertEqual(plot.nodes, nodes_before)
 
     def test_are_found_by_their_id(self) -> None:
         document = Document.deserialize(self.THE_PLOT)
@@ -128,23 +114,22 @@ class PlotEvents(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
-        timed = event.set_timestamp("2.1")
-        moved = timed.set_place(PlaceCell("Orbit", "", False, "o1"))
-        recast = moved.set_characters([CharacterCell("Lia", "", False, "d1")])
-        retold = recast.set_summary("Varn calls her daughter.")
-        untold = retold.set_story_word_range(None)
+        event.set_timestamp("2.1")
+        event.set_place(PlaceCell("Orbit", "", False, "o1"))
+        event.set_characters([CharacterCell("Lia", "", False, "d1")])
+        event.set_summary("Varn calls her daughter.")
+        event.set_story_word_range(None)
 
-        self.assertEqual(untold, PlotNode("e1", None, "2.1", "o1", ["d1"], "Varn calls her daughter."))
-        self.assertEqual(event.summary, "Captain Varn watches the news with her daughter.")
+        self.assertEqual(event, PlotNode("e1", None, "2.1", "o1", ["d1"], "Varn calls her daughter."))
 
     def test_happen_in_no_place_once_given_none(self) -> None:
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
-        nowhere = event.set_place(None)
+        event.set_place(None)
 
-        self.assertEqual(nowhere.place_id, "")
+        self.assertEqual(event.place_id, "")
 
     @parameterized.expand(
         [
@@ -201,10 +186,11 @@ class PlotEvents(unittest.TestCase):
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         first, second = plot.nodes
-        retold = second.set_summary("Varn takes command of the corvette.")
+        edges_before = plot.edges
+        retold = second.clone()
+        retold.set_summary("Varn takes command of the corvette.")
 
-        replotted = plot.set_node(retold)
+        plot.set_node(retold)
 
-        self.assertEqual(replotted.nodes, (first, retold))
-        self.assertEqual(replotted.edges, plot.edges)
-        self.assertEqual(plot.nodes, (first, second))
+        self.assertEqual(plot.nodes, (first, retold))
+        self.assertEqual(plot.edges, edges_before)

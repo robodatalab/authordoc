@@ -14,29 +14,37 @@ const TITLE = "title";
 export class DisclaimerCell extends Cell {
     constructor(
         readonly title: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _disclaimerText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): DisclaimerCell {
-        return new DisclaimerCell(
-            this.title,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get disclaimerText(): string {
+        return this._disclaimerText;
     }
 
-    setFolded(folded: boolean): DisclaimerCell {
-        return new DisclaimerCell(
+    setDisclaimerText(disclaimerText: string): void {
+        this._disclaimerText = disclaimerText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): DisclaimerCell {
+        const clonedCell = new DisclaimerCell(
             this.title,
-            this.source,
-            folded,
+            this._disclaimerText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -49,21 +57,21 @@ export class DisclaimerCell extends Cell {
             DISCLAIMER,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.disclaimerText,
         );
         return text;
     }
 
     static deserialize(text: string): DisclaimerCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const disclaimerText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
         const disclaimer = new DisclaimerCell(
             title,
-            source,
+            disclaimerText,
             folded,
             uniqueId,
         );

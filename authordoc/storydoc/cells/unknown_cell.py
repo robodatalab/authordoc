@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from uuid import uuid4
 
@@ -9,31 +8,54 @@ from authordoc.storydoc import cell
 from authordoc.storydoc import parser
 
 
-@dataclass(frozen=True)
 class UnknownCell(cell.Cell):
-    kind: str
-    attrs: Mapping[str, str] = field(default_factory=dict)
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
+    def __init__(
+        self,
+        kind: str,
+        attrs: Mapping[str, str] = MappingProxyType({}),
+        body_text: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        attrs_copy = dict(attrs)
+        self._kind = kind
+        self._attrs = MappingProxyType(attrs_copy)
+        self._body_text = body_text
+        self._folded = folded
 
-    def __post_init__(self) -> None:
-        # Kept as a read-only view of a copy, whatever mapping they come as, so that
-        # no one changes them in place.
-        attrs = dict(self.attrs)
-        read_only = MappingProxyType(attrs)
-        object.__setattr__(self, "attrs", read_only)
+    @property
+    def kind(self) -> str:
+        return self._kind
 
-    def set_source(self, source: str) -> UnknownCell:
-        return replace(self, source=source)
+    @property
+    def attrs(self) -> Mapping[str, str]:
+        return self._attrs
 
-    def set_folded(self, folded: bool) -> UnknownCell:
-        return replace(self, folded=folded)
+    @property
+    def body_text(self) -> str:
+        return self._body_text
+
+    def set_body_text(self, body_text: str) -> None:
+        self._body_text = body_text
+
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> UnknownCell:
+        cloned_cell = UnknownCell(self._kind, self._attrs, self._body_text, self._folded, self.unique_id)
+        return cloned_cell
 
     def serialize(self) -> str:
         attributes = dict(self.attrs)
         text = parser.serialize_cell(
-            self.kind, self.unique_id, attributes, self.folded, self.source
+            self.kind, self.unique_id, attributes, self._folded, self.body_text
         )
         return text
 
@@ -41,8 +63,8 @@ class UnknownCell(cell.Cell):
     def deserialize(cls, text: str) -> UnknownCell:
         kind = parser.deserialize_kind(text)
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        body_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
-        unknown = cls(kind, attributes, source, folded, unique_id)
+        unknown = cls(kind, attributes, body_text, folded, unique_id)
         return unknown

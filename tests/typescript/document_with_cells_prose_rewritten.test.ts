@@ -107,7 +107,8 @@ describe("Document.setCells", () => {
     ])("content is invariant under different ordering of the cells when prose before an event is rewritten: %#", (...cells) => {
         const document = writtenDocument();
 
-        const newDocument = document.setCells(cells);
+        const newDocument = document.clone();
+        newDocument.setCells(cells);
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);

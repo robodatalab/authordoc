@@ -29,23 +29,23 @@ describe("a character's concepts", () => {
     });
 
     it.each([
-        ["its backstory is rewritten", (character: CharacterCell) => character.setSource("She came back.")],
+        ["its backstory is rewritten", (character: CharacterCell) => character.setBackstory("She came back.")],
         ["it is folded", (character: CharacterCell) => character.setFolded(true)],
     ])("are kept when %s", (_, change) => {
         const character = new CharacterCell("Captain Varn", "", false, "v1", ["k1", "k2"]);
 
-        const changed = change(character);
+        change(character);
 
-        expect(changed.conceptIds).toEqual(["k1", "k2"]);
+        expect(character.conceptIds).toEqual(["k1", "k2"]);
     });
 
     it("are written into the character's marker", () => {
         const motherhood = new SalientConceptCell("Motherhood", [], "", false, "k1");
         const character = new CharacterCell("Captain Varn", "She left the fleet.", false, "v1");
 
-        const supporting = character.setConcepts([motherhood]);
+        character.setConcepts([motherhood]);
 
-        const written = Document.fromCells([supporting]).text;
+        const written = Document.fromCells([character]).text;
         expect(written).toBe(
             [
                 '<!-- cell: character id="v1" title="Captain Varn" concepts="k1" -->',

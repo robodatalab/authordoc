@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -20,26 +19,103 @@ _COVER_DESIGNER = "cover-designer"
 _LANGUAGE = "language"
 
 
-@dataclass(frozen=True)
 class TitlePageCell(cell.Cell):
-    title: str = ""
-    subtitle: str = ""
-    author: str = ""
-    publisher: str = ""
-    date: str = ""
-    version: str = ""
-    isbn: str = ""
-    cover_designer: str = ""
-    language: str = ""
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
+    def __init__(
+        self,
+        title: str = "",
+        subtitle: str = "",
+        author: str = "",
+        publisher: str = "",
+        date: str = "",
+        version: str = "",
+        isbn: str = "",
+        cover_designer: str = "",
+        language: str = "",
+        title_page_text: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        self._title = title
+        self._subtitle = subtitle
+        self._author = author
+        self._publisher = publisher
+        self._date = date
+        self._version = version
+        self._isbn = isbn
+        self._cover_designer = cover_designer
+        self._language = language
+        self._title_page_text = title_page_text
+        self._folded = folded
 
-    def set_source(self, source: str) -> TitlePageCell:
-        return replace(self, source=source)
+    @property
+    def title(self) -> str:
+        return self._title
 
-    def set_folded(self, folded: bool) -> TitlePageCell:
-        return replace(self, folded=folded)
+    @property
+    def subtitle(self) -> str:
+        return self._subtitle
+
+    @property
+    def author(self) -> str:
+        return self._author
+
+    @property
+    def publisher(self) -> str:
+        return self._publisher
+
+    @property
+    def date(self) -> str:
+        return self._date
+
+    @property
+    def version(self) -> str:
+        return self._version
+
+    @property
+    def isbn(self) -> str:
+        return self._isbn
+
+    @property
+    def cover_designer(self) -> str:
+        return self._cover_designer
+
+    @property
+    def language(self) -> str:
+        return self._language
+
+    @property
+    def title_page_text(self) -> str:
+        return self._title_page_text
+
+    def set_title_page_text(self, title_page_text: str) -> None:
+        self._title_page_text = title_page_text
+
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> TitlePageCell:
+        cloned_cell = TitlePageCell(
+            self._title,
+            self._subtitle,
+            self._author,
+            self._publisher,
+            self._date,
+            self._version,
+            self._isbn,
+            self._cover_designer,
+            self._language,
+            self._title_page_text,
+            self._folded,
+            self.unique_id,
+        )
+        return cloned_cell
 
     def serialize(self) -> str:
         all_attributes = {
@@ -55,14 +131,14 @@ class TitlePageCell(cell.Cell):
         }
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
         text = parser.serialize_cell(
-            TITLE_PAGE, self.unique_id, attributes, self.folded, self.source
+            TITLE_PAGE, self.unique_id, attributes, self._folded, self.title_page_text
         )
         return text
 
     @classmethod
     def deserialize(cls, text: str) -> TitlePageCell:
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        title_page_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
         title = attributes.get(_TITLE, "")
@@ -84,7 +160,7 @@ class TitlePageCell(cell.Cell):
             isbn,
             cover_designer,
             language,
-            source,
+            title_page_text,
             folded,
             unique_id,
         )

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ChapterCell } from "../../typescript/storydoc/cells/chapter_cell";
+import { MarkdownCell } from "../../typescript/storydoc/cells/markdown_cell";
 import { AuthorDocDiff, CellHeaderChanged, CellRemoved, CellTextChanged } from "../../typescript/diff";
 import { Document } from "../../typescript/storydoc/storydoc";
 
@@ -66,9 +67,9 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const after = Document.deserialize(THE_CHAPTER_AFTER);
         const diff = AuthorDocDiff.diff(before, after);
         const suggestion = diff.toSuggestion("h1");
-        const suggested = before.setSuggestion(suggestion);
+        before.setSuggestion(suggestion);
 
-        const readBack = Document.deserialize(suggested.serialize());
+        const readBack = Document.deserialize(before.serialize());
         const suggestionReadBack = readBack.suggestionFor("h1")!;
         const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestionReadBack);
         const patched = diffOfTheSuggestion.apply(readBack);
@@ -114,9 +115,9 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
 
         const suggestion = emptyDiff.toSuggestion("c1");
 
-        const resuggested = document.setSuggestion(suggestion);
+        document.setSuggestion(suggestion);
 
-        expect(resuggested.suggestions).toEqual([suggestion]);
+        expect(document.suggestions).toEqual([suggestion]);
     });
 
     it("can be taken off its cell", () => {
@@ -132,13 +133,11 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
 
     it("stays with the document while its cells change", () => {
         const document = Document.deserialize(WITH_A_SUGGESTION);
-        const [, heHeard] = document.cells;
+        const heHeardTwice = new MarkdownCell("He heard the bell twice.", false, "c2");
 
-        const heHeardTwice = heHeard.setSource("He heard the bell twice.");
+        document.setCell(heHeardTwice);
 
-        const changed = document.setCell(heHeardTwice);
-
-        expect(changed.suggestionFor("c1")?.cellId).toBe("c1");
+        expect(document.suggestionFor("c1")?.cellId).toBe("c1");
     });
 
     it("deleting a cell deletes its suggestion", () => {
@@ -147,10 +146,10 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const sheSawRemoved = new CellRemoved(0, sheSaw);
         const removal = new AuthorDocDiff([sheSawRemoved]);
 
-        const deletedWithCells = document.setCells([heHeard]);
         const deletedWithADiff = removal.apply(document);
+        document.setCells([heHeard]);
 
-        expect([deletedWithCells.suggestions, deletedWithADiff.suggestions]).toEqual([[], []]);
+        expect([document.suggestions, deletedWithADiff.suggestions]).toEqual([[], []]);
     });
 
     it("is the diff the suggestion was made of", () => {

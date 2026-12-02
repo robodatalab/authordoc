@@ -1,6 +1,12 @@
 import type { AuthorDocChange } from "../author_doc_change";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
-import { deserializeSource } from "../../storydoc/parser";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeKind,
+    deserializeSource,
+    serializeCell,
+} from "../../storydoc/parser";
 import { Document } from "../../storydoc/storydoc";
 import { ChangeMarker } from "../../storydoc/suggestion";
 
@@ -81,15 +87,20 @@ export class CellTextChanged implements AuthorDocChange {
     }
 
     apply(doc: Document): Document {
-        const cells = doc.cells.map((cell) => {
+        const cells = doc.cells.flatMap((cell) => {
             if (cell.uniqueId !== this.cellId) {
-                return cell;
+                return [cell];
             }
             const cellText = cell.serialize();
             const textBefore = deserializeSource(cellText);
             const textAfter = this.textAfter(textBefore);
-            const updatedCell = cell.setSource(textAfter);
-            return updatedCell;
+            const kind = deserializeKind(cellText);
+            const attributes = deserializeAttributes(cellText);
+            const folded = deserializeFolded(cellText);
+            const updatedCellText = serializeCell(kind, cell.uniqueId, attributes, folded, textAfter);
+            const updatedCellDocument = Document.deserialize(updatedCellText);
+            const updatedCells = updatedCellDocument.cells;
+            return updatedCells;
         });
         const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
         return updatedDocument;

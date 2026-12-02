@@ -10,27 +10,36 @@ export const TABLE_OF_CONTENTS = "contents";
 
 export class TableOfContentsCell extends Cell {
     constructor(
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _tableOfContentsText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): TableOfContentsCell {
-        return new TableOfContentsCell(
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get tableOfContentsText(): string {
+        return this._tableOfContentsText;
     }
 
-    setFolded(folded: boolean): TableOfContentsCell {
-        return new TableOfContentsCell(
-            this.source,
-            folded,
+    setTableOfContentsText(tableOfContentsText: string): void {
+        this._tableOfContentsText = tableOfContentsText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): TableOfContentsCell {
+        const clonedCell = new TableOfContentsCell(
+            this._tableOfContentsText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -38,17 +47,17 @@ export class TableOfContentsCell extends Cell {
             TABLE_OF_CONTENTS,
             this.uniqueId,
             {},
-            this.folded,
-            this.source,
+            this._folded,
+            this.tableOfContentsText,
         );
         return text;
     }
 
     static deserialize(text: string): TableOfContentsCell {
-        const source = deserializeSource(text);
+        const tableOfContentsText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
-        const tableOfContents = new TableOfContentsCell(source, folded, uniqueId);
+        const tableOfContents = new TableOfContentsCell(tableOfContentsText, folded, uniqueId);
         return tableOfContents;
     }
 }

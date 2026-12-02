@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -24,24 +24,48 @@ class SalientConceptReference:
     story_word_range: cells.StoryWordRange
 
 
-@dataclass(frozen=True)
 class SalientConceptCell(cell.Cell):
-    title: str = ""
-    references: Sequence[SalientConceptReference] = ()
-    source: str = ""
-    folded: bool = False
-    _unique_id: str = field(default_factory=lambda: str(uuid4()))
+    def __init__(
+        self,
+        title: str = "",
+        references: Sequence[SalientConceptReference] = (),
+        description: str = "",
+        folded: bool = False,
+        unique_id: str | None = None,
+    ) -> None:
+        if unique_id is None:
+            random_uuid = uuid4()
+            unique_id = str(random_uuid)
+        super().__init__(unique_id)
+        self._title = title
+        self._references = tuple(references)
+        self._description = description
+        self._folded = folded
 
-    def __post_init__(self) -> None:
-        # Kept as a tuple, whatever sequence they come as, so that no one changes
-        # them in place.
-        object.__setattr__(self, "references", tuple(self.references))
+    @property
+    def title(self) -> str:
+        return self._title
 
-    def set_source(self, source: str) -> SalientConceptCell:
-        return replace(self, source=source)
+    @property
+    def references(self) -> Sequence[SalientConceptReference]:
+        return self._references
 
-    def set_folded(self, folded: bool) -> SalientConceptCell:
-        return replace(self, folded=folded)
+    @property
+    def description(self) -> str:
+        return self._description
+
+    def set_description(self, description: str) -> None:
+        self._description = description
+
+    def get_folded(self) -> bool:
+        return self._folded
+
+    def set_folded(self, folded: bool) -> None:
+        self._folded = folded
+
+    def clone(self) -> SalientConceptCell:
+        cloned_cell = SalientConceptCell(self._title, self._references, self._description, self._folded, self.unique_id)
+        return cloned_cell
 
     def serialize(self) -> str:
         serialized_references = [
@@ -53,14 +77,14 @@ class SalientConceptCell(cell.Cell):
         all_attributes = {_TITLE: self.title, _REFERENCES: references}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
         text = parser.serialize_cell(
-            SALIENT_CONCEPT, self.unique_id, attributes, self.folded, self.source
+            SALIENT_CONCEPT, self.unique_id, attributes, self._folded, self.description
         )
         return text
 
     @classmethod
     def deserialize(cls, text: str) -> SalientConceptCell:
         attributes = parser.deserialize_attributes(text)
-        source = parser.deserialize_source(text)
+        description = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)
         title = attributes.get(_TITLE, "")
@@ -77,5 +101,5 @@ class SalientConceptCell(cell.Cell):
             story_word_range = cells.StoryWordRange(cell_id, start, end)
             reference = SalientConceptReference(reference_id, story_word_range)
             references.append(reference)
-        salient_concept = cls(title, references, source, folded, unique_id)
+        salient_concept = cls(title, references, description, folded, unique_id)
         return salient_concept

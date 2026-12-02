@@ -10,19 +10,36 @@ export const DIVIDER = "divider";
 
 export class DividerCell extends Cell {
     constructor(
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _dividerText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): DividerCell {
-        return new DividerCell(source, this.folded, this.uniqueId);
+    get dividerText(): string {
+        return this._dividerText;
     }
 
-    setFolded(folded: boolean): DividerCell {
-        return new DividerCell(this.source, folded, this.uniqueId);
+    setDividerText(dividerText: string): void {
+        this._dividerText = dividerText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): DividerCell {
+        const clonedCell = new DividerCell(
+            this._dividerText,
+            this._folded,
+            this.uniqueId,
+        );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -30,17 +47,17 @@ export class DividerCell extends Cell {
             DIVIDER,
             this.uniqueId,
             {},
-            this.folded,
-            this.source,
+            this._folded,
+            this.dividerText,
         );
         return text;
     }
 
     static deserialize(text: string): DividerCell {
-        const source = deserializeSource(text);
+        const dividerText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
-        const divider = new DividerCell(source, folded, uniqueId);
+        const divider = new DividerCell(dividerText, folded, uniqueId);
         return divider;
     }
 }

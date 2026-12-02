@@ -155,22 +155,22 @@ function fromPassages(cell: Cell, passages: Map<string, Passage>, deletedPassage
             const reference = new SalientConceptReference(referenceId, storyWordRange);
             references.push(reference);
         }
+        const folded = cell.getFolded();
         const concept = new SalientConceptCell(
             cell.title,
             references,
-            cell.source,
-            cell.folded,
+            cell.description,
+            folded,
             cell.uniqueId,
         );
         return concept;
     }
     if (cell instanceof PlotCell) {
-        const nodes = cell.nodes.map((node) => {
+        const plot = cell.clone();
+        for (const node of plot.nodes) {
             const rangeOfNode = ranges.get(node.nodeId) ?? null;
-            const nodeWithRange = node.setStoryWordRange(rangeOfNode);
-            return nodeWithRange;
-        });
-        const plot = cell.setNodes(nodes);
+            node.setStoryWordRange(rangeOfNode);
+        }
         return plot;
     }
     return cell;

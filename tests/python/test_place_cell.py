@@ -41,30 +41,30 @@ class PlaceParent(unittest.TestCase):
     def test_is_replaced_by(self, _, parent: PlaceCell | None, expected: str) -> None:
         place = PlaceCell("Hollowmere village", "", False, "hv", "x9")
 
-        placed = place.set_parent(parent)
+        place.set_parent(parent)
 
-        self.assertEqual(placed.parent_id, expected)
+        self.assertEqual(place.parent_id, expected)
 
     @parameterized.expand(
         [
-            ("its_description_is_rewritten", lambda place: place.set_source("A village of weavers.")),
+            ("its_description_is_rewritten", lambda place: place.set_description("A village of weavers.")),
             ("it_is_folded", lambda place: place.set_folded(True)),
         ]
     )
-    def test_is_kept_when(self, _, change: Callable[[PlaceCell], PlaceCell]) -> None:
+    def test_is_kept_when(self, _, change: Callable[[PlaceCell], None]) -> None:
         place = PlaceCell("Hollowmere village", "", False, "hv", "en")
 
-        changed = change(place)
+        change(place)
 
-        self.assertEqual(changed.parent_id, "en")
+        self.assertEqual(place.parent_id, "en")
 
     def test_is_written_into_the_places_marker(self) -> None:
         england = PlaceCell("England", "", False, "en")
         village = PlaceCell("Hollowmere village", "A village of weavers.", False, "hv")
 
-        placed = village.set_parent(england)
+        village.set_parent(england)
 
-        written = Document.from_cells([placed]).text
+        written = Document.from_cells([village]).text
         self.assertEqual(
             written,
             '<!-- cell: place id="hv" title="Hollowmere village" parent="en" -->\n'

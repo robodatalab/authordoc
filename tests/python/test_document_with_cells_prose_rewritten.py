@@ -109,7 +109,8 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_content_is_invariant_under_different_ordering_of_the_cells_when_prose_before_an_event_is_rewritten(self, *cells: Cell) -> None:
-        new_document = self.document.set_cells(cells)
+        new_document = self.document.clone()
+        new_document.set_cells(cells)
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)

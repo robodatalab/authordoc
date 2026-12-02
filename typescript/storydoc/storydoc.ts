@@ -194,44 +194,43 @@ export class Document {
         return undefined;
     }
 
-    /**
-     * A new document made of `cells`, in their order: a cell with a new id is
-     * added where it stands, and a cell left out is removed. No document is
-     * changed: the one you hold stays as it is.
-     */
-    setCells(documentCells: readonly Cell[]): Document {
+    setCells(documentCells: readonly Cell[]): void {
         const remainingSuggestions = this._suggestions.filter(
             (suggestion) =>
                 documentCells.some((cell) => cell.uniqueId === suggestion.cellId),
         );
-        const newDocument = Document.fromCells(
-            documentCells,
-            this._path,
-            remainingSuggestions,
-        );
-        return newDocument;
+        this._cells = [...documentCells];
+        this._suggestions = remainingSuggestions;
     }
 
-    /**
-     * A new document with `cell` in the place of the cell with its id.
-     */
-    setCell(cell: Cell): Document {
+    setCell(cell: Cell): void {
         const updatedCells = this._cells.map((existingCell) =>
             existingCell.uniqueId === cell.uniqueId ? cell : existingCell,
         );
-        const updatedDocument = this.setCells(updatedCells);
-        return updatedDocument;
+        this._cells = updatedCells;
     }
 
-    setSuggestion(suggestion: Suggestion): Document {
+    setSuggestion(suggestion: Suggestion): void {
+        const suggestedCell = this.cellWithId(suggestion.cellId);
+        if (suggestedCell === undefined) {
+            throw new Error(
+                `The suggestion is for cell ${suggestion.cellId}, which the document does not have`,
+            );
+        }
         const otherSuggestions = this._suggestions.filter(
             (existingSuggestion) => existingSuggestion.cellId !== suggestion.cellId,
         );
-        const updatedDocument = Document.fromCells(this._cells, this._path, [
-            ...otherSuggestions,
-            suggestion,
-        ]);
-        return updatedDocument;
+        this._suggestions = [...otherSuggestions, suggestion];
+    }
+
+    clone(): Document {
+        const clonedCells = this._cells.map((cell) => cell.clone());
+        const clonedDocument = new Document(
+            clonedCells,
+            this._path,
+            this._suggestions,
+        );
+        return clonedDocument;
     }
 
     withoutSuggestion(cellId: string): Document {

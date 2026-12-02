@@ -14,29 +14,37 @@ const TITLE = "title";
 export class ChapterCell extends Cell {
     constructor(
         readonly title: string = "",
-        readonly source: string = "",
-        readonly folded: boolean = false,
+        private _chapterText: string = "",
+        private _folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
         super(uniqueId);
     }
 
-    setSource(source: string): ChapterCell {
-        return new ChapterCell(
-            this.title,
-            source,
-            this.folded,
-            this.uniqueId,
-        );
+    get chapterText(): string {
+        return this._chapterText;
     }
 
-    setFolded(folded: boolean): ChapterCell {
-        return new ChapterCell(
+    setChapterText(chapterText: string): void {
+        this._chapterText = chapterText;
+    }
+
+    getFolded(): boolean {
+        return this._folded;
+    }
+
+    setFolded(folded: boolean): void {
+        this._folded = folded;
+    }
+
+    clone(): ChapterCell {
+        const clonedCell = new ChapterCell(
             this.title,
-            this.source,
-            folded,
+            this._chapterText,
+            this._folded,
             this.uniqueId,
         );
+        return clonedCell;
     }
 
     serialize(): string {
@@ -49,21 +57,21 @@ export class ChapterCell extends Cell {
             CHAPTER,
             this.uniqueId,
             attributes,
-            this.folded,
-            this.source,
+            this._folded,
+            this.chapterText,
         );
         return text;
     }
 
     static deserialize(text: string): ChapterCell {
         const attributes = deserializeAttributes(text);
-        const source = deserializeSource(text);
+        const chapterText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
         const title = attributes[TITLE] ?? "";
         const chapter = new ChapterCell(
             title,
-            source,
+            chapterText,
             folded,
             uniqueId,
         );

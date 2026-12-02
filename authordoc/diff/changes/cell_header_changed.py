@@ -41,8 +41,14 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
                 continue
             cell_text = c.serialize()
             source = parser.deserialize_source(cell_text)
-            updated_cell = self.header_after.set_source(source)
-            cells_after.append(updated_cell)
+            header_text = self.header_after.serialize()
+            kind = parser.deserialize_kind(header_text)
+            attributes = parser.deserialize_attributes(header_text)
+            folded = parser.deserialize_folded(header_text)
+            updated_cell_text = parser.serialize_cell(kind, c.unique_id, attributes, folded, source)
+            updated_cell_document = storydoc.Document.deserialize(updated_cell_text)
+            updated_cells = updated_cell_document.cells
+            cells_after.extend(updated_cells)
         updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return updated_document
 

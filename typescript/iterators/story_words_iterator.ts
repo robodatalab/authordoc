@@ -29,7 +29,7 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         let number = 0;
         const proseCells = new ProseCellsIterator(this.document);
         for (const cell of proseCells) {
-            const textWords = new TextWordsIterator(cell.source);
+            const textWords = new TextWordsIterator(cell.markdownText);
             for (const word of textWords) {
                 yield new StoryWord(
                     number,
@@ -50,7 +50,7 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
             if (!(cell instanceof MarkdownCell)) {
                 return "";
             }
-            const cellText = cell.source.slice(
+            const cellText = cell.markdownText.slice(
                 span.startCharacterOffsetInCell,
                 span.endCharacterOffsetInCell,
             );

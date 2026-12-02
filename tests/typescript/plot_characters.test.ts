@@ -41,9 +41,9 @@ describe("a plot's characters", () => {
     ])("are kept when %s", (_, change) => {
         const plot = new PlotCell("The door", [], [], "", false, "p1", [], ["v1", "d1"]);
 
-        const changed = change(plot);
+        change(plot);
 
-        expect(changed.characterIds).toEqual(["v1", "d1"]);
+        expect(plot.characterIds).toEqual(["v1", "d1"]);
     });
 
     it("are written into the plot's marker", () => {
@@ -51,9 +51,9 @@ describe("a plot's characters", () => {
         const lia = new CharacterCell("Lia", "", false, "d1");
         const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
-        const following = plot.setCharacters([varn, lia]);
+        plot.setCharacters([varn, lia]);
 
-        const written = Document.fromCells([following]).text;
+        const written = Document.fromCells([plot]).text;
         expect(written).toBe(
             [
                 '<!-- cell: plot id="p1" title="The door" characters="v1, d1" -->',

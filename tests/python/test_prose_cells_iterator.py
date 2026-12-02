@@ -19,6 +19,6 @@ class Asking(unittest.TestCase):
             )
 
         self.assertEqual(
-            [cell.source for cell in ProseCellsIterator(document)],
+            [cell.markdown_text for cell in ProseCellsIterator(document)],
             ["The lantern had gone out.", "The door stood open."],
         )
