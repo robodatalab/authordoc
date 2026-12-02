@@ -28,17 +28,17 @@ export class SalientConceptCell extends Cell {
     constructor(
         readonly title: string = "",
         references: readonly SalientConceptReference[] = [],
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
         // Kept as a frozen copy, whatever array they come as, so that no one
         // changes them in place.
         this.references = Object.freeze([...references]);
     }
 
-    withSource(source: string): SalientConceptCell {
+    setSource(source: string): SalientConceptCell {
         return new SalientConceptCell(
             this.title,
             this.references,
@@ -48,7 +48,7 @@ export class SalientConceptCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): SalientConceptCell {
+    setFolded(folded: boolean): SalientConceptCell {
         return new SalientConceptCell(
             this.title,
             this.references,

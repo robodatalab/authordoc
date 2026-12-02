@@ -14,7 +14,7 @@ import { PlotsIterator } from "../../typescript/iterators/plots_iterator";
 import { SalientConceptsIterator } from "../../typescript/iterators/salient_concepts_iterator";
 import { withSynchronizedPassages } from "../../typescript/passages_synchronizer";
 
-describe("Document.withCells", () => {
+describe("Document.setCells", () => {
     // The story: "She saw the door." in c2, "He heard the bell." in c3.
     // The concept points at "the bell." in c3, the event at all of c3.
     const writtenDocument = () =>
@@ -107,7 +107,7 @@ describe("Document.withCells", () => {
     ])("content is invariant under different ordering of the cells when prose before an event is rewritten: %#", (...cells) => {
         const document = writtenDocument();
 
-        const newDocument = document.withCells(cells);
+        const newDocument = document.setCells(cells);
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);

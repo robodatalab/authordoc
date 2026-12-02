@@ -16,10 +16,10 @@ class TableOfContentsCell(cell.Cell):
     folded: bool = False
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
 
-    def with_source(self, source: str) -> TableOfContentsCell:
+    def set_source(self, source: str) -> TableOfContentsCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> TableOfContentsCell:
+    def set_folded(self, folded: bool) -> TableOfContentsCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

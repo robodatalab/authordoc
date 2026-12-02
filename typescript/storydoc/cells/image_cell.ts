@@ -17,14 +17,14 @@ export class ImageCell extends Cell {
     constructor(
         readonly src: string = "",
         readonly fullPage: boolean = true,
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): ImageCell {
+    setSource(source: string): ImageCell {
         return new ImageCell(
             this.src,
             this.fullPage,
@@ -34,7 +34,7 @@ export class ImageCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): ImageCell {
+    setFolded(folded: boolean): ImageCell {
         return new ImageCell(
             this.src,
             this.fullPage,

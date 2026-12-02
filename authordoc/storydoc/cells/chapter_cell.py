@@ -19,10 +19,10 @@ class ChapterCell(cell.Cell):
     folded: bool = False
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
 
-    def with_source(self, source: str) -> ChapterCell:
+    def set_source(self, source: str) -> ChapterCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> ChapterCell:
+    def set_folded(self, folded: bool) -> ChapterCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

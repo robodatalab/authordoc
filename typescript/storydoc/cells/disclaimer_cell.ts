@@ -14,14 +14,14 @@ const TITLE = "title";
 export class DisclaimerCell extends Cell {
     constructor(
         readonly title: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): DisclaimerCell {
+    setSource(source: string): DisclaimerCell {
         return new DisclaimerCell(
             this.title,
             source,
@@ -30,7 +30,7 @@ export class DisclaimerCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): DisclaimerCell {
+    setFolded(folded: boolean): DisclaimerCell {
         return new DisclaimerCell(
             this.title,
             this.source,

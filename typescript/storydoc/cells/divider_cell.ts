@@ -10,18 +10,18 @@ export const DIVIDER = "divider";
 
 export class DividerCell extends Cell {
     constructor(
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): DividerCell {
+    setSource(source: string): DividerCell {
         return new DividerCell(source, this.folded, this.uniqueId);
     }
 
-    withFolded(folded: boolean): DividerCell {
+    setFolded(folded: boolean): DividerCell {
         return new DividerCell(this.source, folded, this.uniqueId);
     }
 

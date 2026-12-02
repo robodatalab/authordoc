@@ -6,7 +6,9 @@ import {
     FOLDED,
     TRUE,
     deserializeAttributes,
+    deserializeFolded,
     deserializeKind,
+    deserializeSource,
     serializeCell,
 } from "../../storydoc/parser";
 import { Document } from "../../storydoc/storydoc";
@@ -53,7 +55,8 @@ export class CellRemoved implements AuthorDocChange {
         const cellText = this.cell.serialize();
         const kind = deserializeKind(cellText);
         const header = deserializeAttributes(cellText);
-        if (this.cell.folded) {
+        const folded = deserializeFolded(cellText);
+        if (folded) {
             header[FOLDED] = TRUE;
         }
         const prefixedEntries = Object.entries(header).map(([name, value]) => [
@@ -62,10 +65,11 @@ export class CellRemoved implements AuthorDocChange {
         ]);
         const prefixedHeader = Object.fromEntries(prefixedEntries);
         const cellIndex = String(this.cellIndex);
+        const source = deserializeSource(cellText);
         const changeMarker = new ChangeMarker(CELL_REMOVED, {
             [AT]: cellIndex,
             [KIND]: kind,
-            [TEXT]: this.cell.source,
+            [TEXT]: source,
             ...prefixedHeader,
         });
         const text = changeMarker.serialize();

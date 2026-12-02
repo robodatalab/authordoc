@@ -16,12 +16,12 @@ const PARENT = "parent";
 export class PlaceCell extends Cell {
     constructor(
         readonly title: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
         readonly parentId: string = "",
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
     parent(document: Document): PlaceCell | undefined {
@@ -58,7 +58,7 @@ export class PlaceCell extends Cell {
         return children;
     }
 
-    withParent(parent: PlaceCell | null): PlaceCell {
+    setParent(parent: PlaceCell | null): PlaceCell {
         const parentId = parent?.uniqueId ?? "";
         const updatedCell = new PlaceCell(
             this.title,
@@ -70,7 +70,7 @@ export class PlaceCell extends Cell {
         return updatedCell;
     }
 
-    withSource(source: string): PlaceCell {
+    setSource(source: string): PlaceCell {
         return new PlaceCell(
             this.title,
             source,
@@ -80,7 +80,7 @@ export class PlaceCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): PlaceCell {
+    setFolded(folded: boolean): PlaceCell {
         return new PlaceCell(
             this.title,
             this.source,

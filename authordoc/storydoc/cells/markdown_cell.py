@@ -16,10 +16,10 @@ class MarkdownCell(cell.Cell):
     folded: bool = False
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
 
-    def with_source(self, source: str) -> MarkdownCell:
+    def set_source(self, source: str) -> MarkdownCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> MarkdownCell:
+    def set_folded(self, folded: bool) -> MarkdownCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

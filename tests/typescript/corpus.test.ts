@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { Document } from "../../typescript/storydoc/storydoc";
 import { AuthorDocDiff } from "../../typescript/diff";
-import { deserializeKind } from "../../typescript/storydoc/parser";
+import { deserializeKind, deserializeSource } from "../../typescript/storydoc/parser";
 
 interface CorpusCase {
     name: string;
@@ -24,7 +24,8 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
         const parsed = document.cells.map((cell) => {
             const cellText = cell.serialize();
             const kind = deserializeKind(cellText);
-            return { kind, source: cell.source, id: cell.uniqueId };
+            const source = deserializeSource(cellText);
+            return { kind, source, id: cell.uniqueId };
         });
 
         expect(parsed).toEqual(cells);

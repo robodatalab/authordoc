@@ -10,18 +10,18 @@ export const BLURB = "blurb";
 
 export class BlurbCell extends Cell {
     constructor(
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): BlurbCell {
+    setSource(source: string): BlurbCell {
         return new BlurbCell(source, this.folded, this.uniqueId);
     }
 
-    withFolded(folded: boolean): BlurbCell {
+    setFolded(folded: boolean): BlurbCell {
         return new BlurbCell(this.source, folded, this.uniqueId);
     }
 

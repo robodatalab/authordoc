@@ -51,7 +51,7 @@ class StoryWordsIterator:
             cell = self._document.cell_with_id(span.cell_id)
             start = span.start_character_offset_in_cell
             end = span.end_character_offset_in_cell
-            cell_text = cell.source[start:end] if cell else ""
+            cell_text = cell.source[start:end] if isinstance(cell, cells.MarkdownCell) else ""
             cell_texts.append(cell_text)
         return "\n\n".join(cell_texts)
 

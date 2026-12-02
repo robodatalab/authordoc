@@ -16,10 +16,10 @@ class NoteCell(cell.Cell):
     folded: bool = False
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
 
-    def with_source(self, source: str) -> NoteCell:
+    def set_source(self, source: str) -> NoteCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> NoteCell:
+    def set_folded(self, folded: bool) -> NoteCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

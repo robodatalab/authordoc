@@ -14,14 +14,14 @@ const TITLE = "title";
 export class ChapterCell extends Cell {
     constructor(
         readonly title: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): ChapterCell {
+    setSource(source: string): ChapterCell {
         return new ChapterCell(
             this.title,
             source,
@@ -30,7 +30,7 @@ export class ChapterCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): ChapterCell {
+    setFolded(folded: boolean): ChapterCell {
         return new ChapterCell(
             this.title,
             this.source,

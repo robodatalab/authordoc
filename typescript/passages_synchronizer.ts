@@ -167,10 +167,10 @@ function fromPassages(cell: Cell, passages: Map<string, Passage>, deletedPassage
     if (cell instanceof PlotCell) {
         const nodes = cell.nodes.map((node) => {
             const rangeOfNode = ranges.get(node.nodeId) ?? null;
-            const nodeWithRange = node.withStoryWordRange(rangeOfNode);
+            const nodeWithRange = node.setStoryWordRange(rangeOfNode);
             return nodeWithRange;
         });
-        const plot = cell.withNodes(nodes);
+        const plot = cell.setNodes(nodes);
         return plot;
     }
     return cell;

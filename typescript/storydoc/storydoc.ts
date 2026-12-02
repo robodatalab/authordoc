@@ -199,7 +199,7 @@ export class Document {
      * added where it stands, and a cell left out is removed. No document is
      * changed: the one you hold stays as it is.
      */
-    withCells(documentCells: readonly Cell[]): Document {
+    setCells(documentCells: readonly Cell[]): Document {
         const remainingSuggestions = this._suggestions.filter(
             (suggestion) =>
                 documentCells.some((cell) => cell.uniqueId === suggestion.cellId),
@@ -215,15 +215,15 @@ export class Document {
     /**
      * A new document with `cell` in the place of the cell with its id.
      */
-    withCell(cell: Cell): Document {
+    setCell(cell: Cell): Document {
         const updatedCells = this._cells.map((existingCell) =>
             existingCell.uniqueId === cell.uniqueId ? cell : existingCell,
         );
-        const updatedDocument = this.withCells(updatedCells);
+        const updatedDocument = this.setCells(updatedCells);
         return updatedDocument;
     }
 
-    withSuggestion(suggestion: Suggestion): Document {
+    setSuggestion(suggestion: Suggestion): Document {
         const otherSuggestions = this._suggestions.filter(
             (existingSuggestion) => existingSuggestion.cellId !== suggestion.cellId,
         );

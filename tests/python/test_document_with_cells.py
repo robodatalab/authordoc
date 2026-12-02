@@ -69,7 +69,7 @@ class DocumentWithCells(unittest.TestCase):
     def test_the_story_is_told_in_the_order_of_the_cells(
         self, _, cells: list[Cell], expected_story: str
     ) -> None:
-        changed = self.document.with_cells(cells)
+        changed = self.document.set_cells(cells)
 
         story_words = StoryWordsIterator(changed)
         words = [word.text for word in story_words]
@@ -108,7 +108,7 @@ class DocumentWithCells(unittest.TestCase):
         ]
     )
     def test_passages_and_events_keep_their_words_when(self, _, cells: list[Cell]) -> None:
-        new_document = self.document.with_cells(cells)
+        new_document = self.document.set_cells(cells)
         changed = with_synchronized_passages(self.document, new_document)
 
         story_words = StoryWordsIterator(changed)
@@ -121,7 +121,7 @@ class DocumentWithCells(unittest.TestCase):
         self.assertEqual(story_words.text(event.story_word_range), "He heard the bell.")
 
     def test_passages_and_events_lose_the_words_of_a_removed_cell(self) -> None:
-        new_document = self.document.with_cells(
+        new_document = self.document.set_cells(
             [
                 MarkdownCell("She saw the door.", False, "c2"),
                 SalientConceptCell("Bell", [SalientConceptReference("r1", StoryWordRange("c3", 9, 18))], "What he heard.", False, "k1"),
@@ -137,7 +137,7 @@ class DocumentWithCells(unittest.TestCase):
         self.assertIsNone(event.story_word_range)
 
     def test_a_cell_added_points_at_the_words_it_sets(self) -> None:
-        new_document = self.document.with_cells(
+        new_document = self.document.set_cells(
             [
                 MarkdownCell("She saw the door.", False, "c2"),
                 MarkdownCell("He heard the bell.", False, "c3"),

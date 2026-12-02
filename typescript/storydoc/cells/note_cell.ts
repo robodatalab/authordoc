@@ -10,18 +10,18 @@ export const NOTE = "note";
 
 export class NoteCell extends Cell {
     constructor(
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): NoteCell {
+    setSource(source: string): NoteCell {
         return new NoteCell(source, this.folded, this.uniqueId);
     }
 
-    withFolded(folded: boolean): NoteCell {
+    setFolded(folded: boolean): NoteCell {
         return new NoteCell(this.source, folded, this.uniqueId);
     }
 

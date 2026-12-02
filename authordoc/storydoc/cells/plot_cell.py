@@ -73,25 +73,25 @@ class PlotNode:
         characters = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.CharacterCell)]
         return characters
 
-    def with_story_word_range(self, story_word_range: cells.StoryWordRange | None) -> PlotNode:
+    def set_story_word_range(self, story_word_range: cells.StoryWordRange | None) -> PlotNode:
         updated_node = replace(self, story_word_range=story_word_range)
         return updated_node
 
-    def with_timestamp(self, timestamp: str) -> PlotNode:
+    def set_timestamp(self, timestamp: str) -> PlotNode:
         updated_node = replace(self, timestamp=timestamp)
         return updated_node
 
-    def with_place(self, place: cells.PlaceCell | None) -> PlotNode:
+    def set_place(self, place: cells.PlaceCell | None) -> PlotNode:
         place_id = "" if place is None else place.unique_id
         updated_node = replace(self, place_id=place_id)
         return updated_node
 
-    def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotNode:
+    def set_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotNode:
         character_ids = [character.unique_id for character in characters]
         updated_node = replace(self, character_ids=character_ids)
         return updated_node
 
-    def with_summary(self, summary: str) -> PlotNode:
+    def set_summary(self, summary: str) -> PlotNode:
         updated_node = replace(self, summary=summary)
         return updated_node
 
@@ -124,7 +124,7 @@ class PlotCell(cell.Cell):
         object.__setattr__(self, "character_ids", tuple(self.character_ids))
 
     @property
-    def source(self) -> str:  # type: ignore[override]
+    def source(self) -> str:
         return serialize_plot_body(self.overview, self.nodes)
 
     @classmethod
@@ -165,35 +165,35 @@ class PlotCell(cell.Cell):
         concepts = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.SalientConceptCell)]
         return concepts
 
-    def with_source(self, source: str) -> PlotCell:
+    def set_source(self, source: str) -> PlotCell:
         overview, nodes = deserialize_plot_body(source)
         return replace(self, overview=overview, nodes=nodes)
 
-    def with_folded(self, folded: bool) -> PlotCell:
+    def set_folded(self, folded: bool) -> PlotCell:
         return replace(self, folded=folded)
 
-    def with_overview(self, overview: str) -> PlotCell:
+    def set_overview(self, overview: str) -> PlotCell:
         return replace(self, overview=overview)
 
-    def with_title(self, title: str) -> PlotCell:
+    def set_title(self, title: str) -> PlotCell:
         updated_plot = replace(self, title=title)
         return updated_plot
 
-    def with_nodes(self, nodes: Sequence[PlotNode]) -> PlotCell:
+    def set_nodes(self, nodes: Sequence[PlotNode]) -> PlotCell:
         updated_plot = replace(self, nodes=nodes)
         return updated_plot
 
-    def with_node(self, node: PlotNode) -> PlotCell:
+    def set_node(self, node: PlotNode) -> PlotCell:
         """The plot with `node` in place of its event of the same id."""
         nodes = [node if existing_node.node_id == node.node_id else existing_node for existing_node in self.nodes]
         updated_plot = replace(self, nodes=nodes)
         return updated_plot
 
-    def with_edges(self, edges: Sequence[PlotEdge]) -> PlotCell:
+    def set_edges(self, edges: Sequence[PlotEdge]) -> PlotCell:
         updated_plot = replace(self, edges=edges)
         return updated_plot
 
-    def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> PlotCell:
+    def set_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> PlotCell:
         """The plot referencing `concepts`, in their order."""
         concept_ids = [concept.unique_id for concept in concepts]
         updated_plot = replace(self, concept_ids=concept_ids)
@@ -204,7 +204,7 @@ class PlotCell(cell.Cell):
         characters = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.CharacterCell)]
         return characters
 
-    def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotCell:
+    def set_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotCell:
         character_ids = [character.unique_id for character in characters]
         updated_plot = replace(self, character_ids=character_ids)
         return updated_plot

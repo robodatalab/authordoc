@@ -24,10 +24,10 @@ class UnknownCell(cell.Cell):
         read_only = MappingProxyType(attrs)
         object.__setattr__(self, "attrs", read_only)
 
-    def with_source(self, source: str) -> UnknownCell:
+    def set_source(self, source: str) -> UnknownCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> UnknownCell:
+    def set_folded(self, folded: bool) -> UnknownCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

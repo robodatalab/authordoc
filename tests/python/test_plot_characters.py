@@ -35,10 +35,10 @@ class PlotCharacters(unittest.TestCase):
 
     @parameterized.expand(
         [
-            ("its_overview_is_rewritten", lambda plot: plot.with_overview("A mother.")),
-            ("its_events_change", lambda plot: plot.with_nodes([PlotNode("e1", None)])),
-            ("its_concepts_change", lambda plot: plot.with_concepts([])),
-            ("it_is_folded", lambda plot: plot.with_folded(True)),
+            ("its_overview_is_rewritten", lambda plot: plot.set_overview("A mother.")),
+            ("its_events_change", lambda plot: plot.set_nodes([PlotNode("e1", None)])),
+            ("its_concepts_change", lambda plot: plot.set_concepts([])),
+            ("it_is_folded", lambda plot: plot.set_folded(True)),
         ]
     )
     def test_are_kept_when(self, _, change: Callable[[PlotCell], PlotCell]) -> None:
@@ -53,7 +53,7 @@ class PlotCharacters(unittest.TestCase):
         lia = CharacterCell("Lia", "", False, "d1")
         plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
-        following = plot.with_characters([varn, lia])
+        following = plot.set_characters([varn, lia])
 
         written = Document.from_cells([following]).text
         self.assertEqual(

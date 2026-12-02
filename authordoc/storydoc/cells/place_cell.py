@@ -50,15 +50,15 @@ class PlaceCell(cell.Cell):
                 children.append(place)
         return children
 
-    def with_parent(self, parent: PlaceCell | None) -> PlaceCell:
+    def set_parent(self, parent: PlaceCell | None) -> PlaceCell:
         parent_id = "" if parent is None else parent.unique_id
         updated_cell = replace(self, parent_id=parent_id)
         return updated_cell
 
-    def with_source(self, source: str) -> PlaceCell:
+    def set_source(self, source: str) -> PlaceCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> PlaceCell:
+    def set_folded(self, folded: bool) -> PlaceCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

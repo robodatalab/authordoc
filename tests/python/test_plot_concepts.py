@@ -45,7 +45,7 @@ class PlotConcepts(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         motherhood, _ = SalientConceptsIterator(document)
 
-        referencing = plot.with_concepts([motherhood])
+        referencing = plot.set_concepts([motherhood])
 
         concepts = referencing.concepts(document)
         self.assertEqual(concepts, [motherhood])
@@ -55,7 +55,7 @@ class PlotConcepts(unittest.TestCase):
         promise = SalientConceptCell("The promise", [], "", False, "k2")
         plot = PlotCell("The door", [], [], "She finds the door.", False, "p1")
 
-        referencing = plot.with_concepts([motherhood, promise])
+        referencing = plot.set_concepts([motherhood, promise])
 
         written = Document.from_cells([referencing]).text
 
@@ -71,7 +71,7 @@ class PlotConcepts(unittest.TestCase):
         document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
-        rewritten = plot.with_source('<ol title="A mother.">\n</ol>')
+        rewritten = plot.set_source('<ol title="A mother.">\n</ol>')
 
         concepts = rewritten.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
@@ -81,7 +81,7 @@ class PlotConcepts(unittest.TestCase):
         document = Document.deserialize(self.THE_STORY)
         (plot,) = PlotsIterator(document)
 
-        retitled = plot.with_title("A mother")
+        retitled = plot.set_title("A mother")
 
         concepts = retitled.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
@@ -92,7 +92,7 @@ class PlotConcepts(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         nodes = (PlotNode("e1", None, "1", "h1", [], "Varn calls her daughter."),)
 
-        with_the_nodes = plot.with_nodes(nodes)
+        with_the_nodes = plot.set_nodes(nodes)
 
         concepts = with_the_nodes.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)
@@ -103,7 +103,7 @@ class PlotConcepts(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         edges = (PlotEdge("x1", "e1", "e2"),)
 
-        with_the_edges = plot.with_edges(edges)
+        with_the_edges = plot.set_edges(edges)
 
         concepts = with_the_edges.concepts(document)
         motherhood, promise = SalientConceptsIterator(document)

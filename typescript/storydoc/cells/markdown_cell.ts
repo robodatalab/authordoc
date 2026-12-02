@@ -10,18 +10,18 @@ export const MARKDOWN = "markdown";
 
 export class MarkdownCell extends Cell {
     constructor(
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): MarkdownCell {
+    setSource(source: string): MarkdownCell {
         return new MarkdownCell(source, this.folded, this.uniqueId);
     }
 
-    withFolded(folded: boolean): MarkdownCell {
+    setFolded(folded: boolean): MarkdownCell {
         return new MarkdownCell(this.source, folded, this.uniqueId);
     }
 

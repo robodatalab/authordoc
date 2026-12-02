@@ -34,10 +34,15 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
         return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
-        cells_after = [
-            self.header_after.with_source(c.source) if c.unique_id == self.header_after.unique_id else c
-            for c in doc.cells
-        ]
+        cells_after: list[cell.Cell] = []
+        for c in doc.cells:
+            if c.unique_id != self.header_after.unique_id:
+                cells_after.append(c)
+                continue
+            cell_text = c.serialize()
+            source = parser.deserialize_source(cell_text)
+            updated_cell = self.header_after.set_source(source)
+            cells_after.append(updated_cell)
         updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return updated_document
 
@@ -46,10 +51,12 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
         text_after = self.header_after.serialize()
         kind = parser.deserialize_kind(text_after)
         attributes_before = parser.deserialize_attributes(text_before)
-        if self.header_before.folded:
+        folded_before = parser.deserialize_folded(text_before)
+        if folded_before:
             attributes_before[parser.FOLDED] = parser.TRUE
         attributes_after = parser.deserialize_attributes(text_after)
-        if self.header_after.folded:
+        folded_after = parser.deserialize_folded(text_after)
+        if folded_after:
             attributes_after[parser.FOLDED] = parser.TRUE
         prefixed_attributes_before = {f"{_BEFORE}{name}": value for name, value in attributes_before.items()}
         prefixed_attributes_after = {f"{_AFTER}{name}": value for name, value in attributes_after.items()}

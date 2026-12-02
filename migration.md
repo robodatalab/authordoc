@@ -1,8 +1,10 @@
 # Migrating to the canonical names
 
-Many public names in `authordoc` were renamed to plain, conventional ones. Nothing about their behaviour changed: every entry below is a rename only, so updating a caller means replacing the old name with the new one.
+Many public names in `authordoc` were renamed to plain, conventional ones. Nothing about their behaviour changed: every rename below changes a name and nothing else, so updating a caller means replacing the old name with the new one.
 
-This document covers the renames. It does not cover modules that moved or functions that were removed in the same release.
+One change in this release is not a rename: the general `Cell` type no longer has `source` or `folded`. It has its own section, [`Cell` no longer has `source` or `folded`](#cell-no-longer-has-source-or-folded).
+
+Apart from that change, this document covers only the renames. It does not cover modules that moved or functions that were removed in the same release.
 
 Each table lists the Python name and its TypeScript twin.
 
@@ -77,9 +79,86 @@ Module: `authordoc.storydoc.parser` (Python), `authordoc/storydoc/parser` (TypeS
 | `written_attribute_value` | `escape_attribute_value` | `writtenAttributeValue` | `escapeAttributeValue` |
 | `WRITTEN_ATTRIBUTE` | `ATTRIBUTE_PATTERN` | `WRITTEN_ATTRIBUTE` | `ATTRIBUTE_PATTERN` |
 
+## Setters
+
+Every method named `with_…` (Python) or `with…` (TypeScript) that returns a copy with one value replaced is now named `set_…` or `set…`. The methods still return a new object and leave the one they are called on unchanged, so keep using the value they return.
+
+| Type | Old (Python) | New (Python) | Old (TypeScript) | New (TypeScript) |
+|---|---|---|---|---|
+| `Cell` and every kind of cell | `with_source` | `set_source` | `withSource` | `setSource` |
+| `Cell` and every kind of cell | `with_folded` | `set_folded` | `withFolded` | `setFolded` |
+| `Document` | `with_cells` | `set_cells` | `withCells` | `setCells` |
+| `Document` | `with_cell` | `set_cell` | `withCell` | `setCell` |
+| `Document` | `with_suggestion` | `set_suggestion` | `withSuggestion` | `setSuggestion` |
+| `PlotCell` | `with_title` | `set_title` | `withTitle` | `setTitle` |
+| `PlotCell` | `with_overview` | `set_overview` | `withOverview` | `setOverview` |
+| `PlotCell` | `with_nodes` | `set_nodes` | `withNodes` | `setNodes` |
+| `PlotCell` | `with_node` | `set_node` | `withNode` | `setNode` |
+| `PlotCell` | `with_edges` | `set_edges` | `withEdges` | `setEdges` |
+| `PlotCell` | `with_concepts` | `set_concepts` | `withConcepts` | `setConcepts` |
+| `PlotCell` | `with_characters` | `set_characters` | `withCharacters` | `setCharacters` |
+| `PlotNode` | `with_story_word_range` | `set_story_word_range` | `withStoryWordRange` | `setStoryWordRange` |
+| `PlotNode` | `with_timestamp` | `set_timestamp` | `withTimestamp` | `setTimestamp` |
+| `PlotNode` | `with_place` | `set_place` | `withPlace` | `setPlace` |
+| `PlotNode` | `with_characters` | `set_characters` | `withCharacters` | `setCharacters` |
+| `PlotNode` | `with_summary` | `set_summary` | `withSummary` | `setSummary` |
+| `CharacterCell` | `with_concepts` | `set_concepts` | `withConcepts` | `setConcepts` |
+| `PlaceCell` | `with_parent` | `set_parent` | `withParent` | `setParent` |
+
+Three names that begin the same way did not change: `Document.without_suggestion` (`withoutSuggestion`), the function `with_synchronized_passages` (`withSynchronizedPassages`), and the TypeScript-only `PlotCell.withNodeMovedTo`.
+
 ## Document parameters
 
-`Document(...)`, `Document.from_cells(...)` and `Document.with_cells(...)` take their cells under the name `document_cells` (was `cells`). This matters only to Python callers that pass the cells by keyword; positional calls and all TypeScript calls are unaffected.
+`Document(...)`, `Document.from_cells(...)` and `Document.set_cells(...)` take their cells under the name `document_cells` (was `cells`). This matters only to Python callers that pass the cells by keyword; positional calls and all TypeScript calls are unaffected.
+
+## `Cell` no longer has `source` or `folded`
+
+This is the one change that is not a rename.
+
+The general `Cell` type no longer declares `source` or `folded`. Every concrete kind of cell (`MarkdownCell`, `ChapterCell`, `PlotCell` and the rest) still has both, with the same values as before, so code that holds a concrete cell needs no change.
+
+Code that reads either attribute from a general `Cell` must change. That is any cell taken from `Document.cells` or returned by `Document.cell_with_id` (`cellWithId`) whose kind the code has not checked. In TypeScript such code no longer compiles. In Python it still runs, because every concrete cell still has the attribute, but it no longer passes a type checker.
+
+There are two ways to update it.
+
+If the code handles only some kinds of cell, check the kind first:
+
+```python
+from authordoc.storydoc import cells
+
+if isinstance(cell, cells.MarkdownCell):
+    source = cell.source
+```
+
+```ts
+import { MarkdownCell } from "authordoc/storydoc/cells/markdown_cell";
+
+if (cell instanceof MarkdownCell) {
+    const source = cell.source;
+}
+```
+
+If the code handles every kind of cell, read the values from the cell's serialized text:
+
+```python
+from authordoc.storydoc import parser
+
+cell_text = cell.serialize()
+source = parser.deserialize_source(cell_text)
+folded = parser.deserialize_folded(cell_text)
+```
+
+```ts
+import { deserializeFolded, deserializeSource } from "authordoc/storydoc/parser";
+
+const cellText = cell.serialize();
+const source = deserializeSource(cellText);
+const folded = deserializeFolded(cellText);
+```
+
+The serialized text does not keep newlines at the very start or end of `source`, so for a cell built by hand with such newlines this gives the `source` without them.
+
+In TypeScript, a class of your own that extends `Cell` must now hold `source` and `folded` itself and call `super(uniqueId)` in place of `super(source, folded, uniqueId)`.
 
 ## Not listed
 

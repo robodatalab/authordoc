@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 from authordoc.diff import AuthorDocDiff
+from authordoc.storydoc import parser
 from authordoc.storydoc.storydoc import Document
-from authordoc.storydoc.parser import deserialize_kind
 
 
 CORPUS = json.loads(
@@ -23,8 +23,9 @@ class Corpus(unittest.TestCase):
                 parsed = []
                 for cell in document.cells:
                     cell_text = cell.serialize()
-                    kind = deserialize_kind(cell_text)
-                    parsed.append((kind, cell.source, cell.unique_id))
+                    kind = parser.deserialize_kind(cell_text)
+                    source = parser.deserialize_source(cell_text)
+                    parsed.append((kind, source, cell.unique_id))
                 self.assertEqual(parsed, expected)
 
     def test_every_document_reads_the_suggestions_the_corpus_says(self) -> None:

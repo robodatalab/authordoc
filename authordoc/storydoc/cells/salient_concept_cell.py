@@ -37,10 +37,10 @@ class SalientConceptCell(cell.Cell):
         # them in place.
         object.__setattr__(self, "references", tuple(self.references))
 
-    def with_source(self, source: str) -> SalientConceptCell:
+    def set_source(self, source: str) -> SalientConceptCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> SalientConceptCell:
+    def set_folded(self, folded: bool) -> SalientConceptCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

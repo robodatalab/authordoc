@@ -19,10 +19,10 @@ class DisclaimerCell(cell.Cell):
     folded: bool = False
     _unique_id: str = field(default_factory=lambda: str(uuid4()))
 
-    def with_source(self, source: str) -> DisclaimerCell:
+    def set_source(self, source: str) -> DisclaimerCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> DisclaimerCell:
+    def set_folded(self, folded: bool) -> DisclaimerCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

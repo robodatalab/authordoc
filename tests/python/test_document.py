@@ -38,13 +38,16 @@ class ReplacingACell(unittest.TestCase):
     def test_gives_a_new_document_with_the_cell_in_the_place_of_the_one_with_its_id(self) -> None:
         lantern = self.document.cell_with_id("m1")
         assert lantern is not None
-        lit = lantern.with_source("The lantern was lit.")
+        lit = lantern.set_source("The lantern was lit.")
 
-        replaced = self.document.with_cell(lit)
+        replaced = self.document.set_cell(lit)
 
         self.assertEqual(
-            [cell.source for cell in replaced.cells],
-            ["The lantern was lit.", "The door stood open."],
+            [cell.serialize() for cell in replaced.cells],
+            [
+                '<!-- cell: markdown id="m1" -->\n\nThe lantern was lit.',
+                '<!-- cell: markdown id="m2" -->\n\nThe door stood open.',
+            ],
         )
         self.assertIn("The lantern was lit.", replaced.text)
 
@@ -52,14 +55,14 @@ class ReplacingACell(unittest.TestCase):
         cells_before = list(self.document.cells)
         lit = MarkdownCell("The lantern was lit.", False, "m1")
 
-        self.document.with_cell(lit)
+        self.document.set_cell(lit)
 
         self.assertEqual(self.document.cells, cells_before)
 
     def test_gives_the_same_cells_when_no_cell_has_the_id(self) -> None:
         bell = MarkdownCell("A bell rang.", False, "m3")
 
-        replaced = self.document.with_cell(bell)
+        replaced = self.document.set_cell(bell)
 
         self.assertEqual(replaced.cells, self.document.cells)
 
@@ -93,7 +96,7 @@ class ChangingADocument(unittest.TestCase):
     def test_with_a_cell_keeps_passages_and_events_on_their_words(
         self, _, cell: MarkdownCell, expected_references: tuple[SalientConceptReference, ...], expected_words: StoryWordRange
     ) -> None:
-        new_document = self.document.with_cell(cell)
+        new_document = self.document.set_cell(cell)
         changed = with_synchronized_passages(self.document, new_document)
 
         (concept,) = SalientConceptsIterator(changed)

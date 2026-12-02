@@ -6,8 +6,6 @@ from abc import ABC, abstractmethod
 class Cell(ABC):
     """One thing the document is made of, and what it says it is."""
 
-    source: str
-    folded: bool
     _unique_id: str
 
     @property
@@ -15,10 +13,10 @@ class Cell(ABC):
         return self._unique_id
 
     @abstractmethod
-    def with_source(self, source: str) -> Cell: ...
+    def set_source(self, source: str) -> Cell: ...
 
     @abstractmethod
-    def with_folded(self, folded: bool) -> Cell: ...
+    def set_folded(self, folded: bool) -> Cell: ...
 
     @abstractmethod
     def serialize(self) -> str: ...

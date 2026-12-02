@@ -46,13 +46,13 @@ describe("replacing a cell", () => {
     it("gives a new document with the cell in the place of the one with its id", () => {
         const document = writtenDocument();
         const lantern = document.cellWithId("m1") as MarkdownCell;
-        const lit = lantern.withSource("The lantern was lit.");
+        const lit = lantern.setSource("The lantern was lit.");
 
-        const replaced = document.withCell(lit);
+        const replaced = document.setCell(lit);
 
-        expect(replaced.cells.map((cell) => cell.source)).toEqual([
-            "The lantern was lit.",
-            "The door stood open.",
+        expect(replaced.cells.map((cell) => cell.serialize())).toEqual([
+            '<!-- cell: markdown id="m1" -->\n\nThe lantern was lit.',
+            '<!-- cell: markdown id="m2" -->\n\nThe door stood open.',
         ]);
         expect(replaced.text).toContain("The lantern was lit.");
     });
@@ -62,7 +62,7 @@ describe("replacing a cell", () => {
         const cellsBefore = [...document.cells];
         const lit = new MarkdownCell("The lantern was lit.", false, "m1");
 
-        document.withCell(lit);
+        document.setCell(lit);
 
         expect(document.cells).toEqual(cellsBefore);
     });
@@ -71,7 +71,7 @@ describe("replacing a cell", () => {
         const document = writtenDocument();
         const bell = new MarkdownCell("A bell rang.", false, "m3");
 
-        const replaced = document.withCell(bell);
+        const replaced = document.setCell(bell);
 
         expect(replaced.cells).toEqual(document.cells);
     });
@@ -104,7 +104,7 @@ describe("changing a document", () => {
         (_, cell, expectedReferences, expectedWords) => {
             const document = writtenDocument();
 
-            const newDocument = document.withCell(cell);
+            const newDocument = document.setCell(cell);
             const changed = withSynchronizedPassages(document, newDocument);
 
             const [concept] = new SalientConceptsIterator(changed);

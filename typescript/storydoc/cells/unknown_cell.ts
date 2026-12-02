@@ -14,17 +14,17 @@ export class UnknownCell extends Cell {
     constructor(
         readonly kind: string,
         attrs: Readonly<Record<string, string>> = {},
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
         // Kept as a frozen copy, whatever record they come as, so that no one
         // changes them in place.
         this.attrs = Object.freeze({ ...attrs });
     }
 
-    withSource(source: string): UnknownCell {
+    setSource(source: string): UnknownCell {
         return new UnknownCell(
             this.kind,
             this.attrs,
@@ -34,7 +34,7 @@ export class UnknownCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): UnknownCell {
+    setFolded(folded: boolean): UnknownCell {
         return new UnknownCell(
             this.kind,
             this.attrs,

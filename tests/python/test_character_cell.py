@@ -32,8 +32,8 @@ class CharacterConcepts(unittest.TestCase):
 
     @parameterized.expand(
         [
-            ("its_backstory_is_rewritten", lambda character: character.with_source("She came back.")),
-            ("it_is_folded", lambda character: character.with_folded(True)),
+            ("its_backstory_is_rewritten", lambda character: character.set_source("She came back.")),
+            ("it_is_folded", lambda character: character.set_folded(True)),
         ]
     )
     def test_are_kept_when(self, _, change: Callable[[CharacterCell], CharacterCell]) -> None:
@@ -47,7 +47,7 @@ class CharacterConcepts(unittest.TestCase):
         motherhood = SalientConceptCell("Motherhood", [], "", False, "k1")
         character = CharacterCell("Captain Varn", "She left the fleet.", False, "v1")
 
-        supporting = character.with_concepts([motherhood])
+        supporting = character.set_concepts([motherhood])
 
         written = Document.from_cells([supporting]).text
         self.assertEqual(

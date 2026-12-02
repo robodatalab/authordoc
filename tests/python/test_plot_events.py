@@ -87,7 +87,7 @@ class PlotEvents(unittest.TestCase):
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
-        redescribed = plot.with_overview("How a mother bought her daughter time.")
+        redescribed = plot.set_overview("How a mother bought her daughter time.")
 
         self.assertEqual(redescribed.overview, "How a mother bought her daughter time.")
         self.assertEqual(redescribed.nodes, plot.nodes)
@@ -96,7 +96,7 @@ class PlotEvents(unittest.TestCase):
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
 
-        rewritten = plot.with_source(
+        rewritten = plot.set_source(
             '<ol title="A mother.">\n'
             '<li id="e1" timestamp="2.1" place="o1">Varn calls her daughter.</li>\n'
             '</ol>'
@@ -128,11 +128,11 @@ class PlotEvents(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
-        timed = event.with_timestamp("2.1")
-        moved = timed.with_place(PlaceCell("Orbit", "", False, "o1"))
-        recast = moved.with_characters([CharacterCell("Lia", "", False, "d1")])
-        retold = recast.with_summary("Varn calls her daughter.")
-        untold = retold.with_story_word_range(None)
+        timed = event.set_timestamp("2.1")
+        moved = timed.set_place(PlaceCell("Orbit", "", False, "o1"))
+        recast = moved.set_characters([CharacterCell("Lia", "", False, "d1")])
+        retold = recast.set_summary("Varn calls her daughter.")
+        untold = retold.set_story_word_range(None)
 
         self.assertEqual(untold, PlotNode("e1", None, "2.1", "o1", ["d1"], "Varn calls her daughter."))
         self.assertEqual(event.summary, "Captain Varn watches the news with her daughter.")
@@ -142,7 +142,7 @@ class PlotEvents(unittest.TestCase):
         (plot,) = PlotsIterator(document)
         event, _ = plot.nodes
 
-        nowhere = event.with_place(None)
+        nowhere = event.set_place(None)
 
         self.assertEqual(nowhere.place_id, "")
 
@@ -201,9 +201,9 @@ class PlotEvents(unittest.TestCase):
         document = Document.deserialize(self.THE_PLOT)
         (plot,) = PlotsIterator(document)
         first, second = plot.nodes
-        retold = second.with_summary("Varn takes command of the corvette.")
+        retold = second.set_summary("Varn takes command of the corvette.")
 
-        replotted = plot.with_node(retold)
+        replotted = plot.set_node(retold)
 
         self.assertEqual(replotted.nodes, (first, retold))
         self.assertEqual(replotted.edges, plot.edges)

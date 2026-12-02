@@ -1,3 +1,4 @@
+import { deserializeSource } from "../storydoc/parser";
 import { Document } from "../storydoc/storydoc";
 import { ChangeMarker, Suggestion } from "../storydoc/suggestion";
 import type { AuthorDocChange } from "./author_doc_change";
@@ -59,18 +60,22 @@ export class AuthorDocDiff {
                 changes.push(added);
                 continue;
             }
-            const headerBefore = cellInLhs.withSource("");
-            const headerAfter = cellInRhs.withSource("");
+            const headerBefore = cellInLhs.setSource("");
+            const headerAfter = cellInRhs.setSource("");
             const serializedHeaderBefore = headerBefore.serialize();
             const serializedHeaderAfter = headerAfter.serialize();
             if (serializedHeaderBefore !== serializedHeaderAfter) {
                 changes.push(new CellHeaderChanged(headerBefore, headerAfter));
             }
-            if (cellInLhs.source !== cellInRhs.source) {
+            const serializedCellInLhs = cellInLhs.serialize();
+            const serializedCellInRhs = cellInRhs.serialize();
+            const sourceInLhs = deserializeSource(serializedCellInLhs);
+            const sourceInRhs = deserializeSource(serializedCellInRhs);
+            if (sourceInLhs !== sourceInRhs) {
                 const cellTextChanged = CellTextChanged.fromTexts(
                     cellInRhs.uniqueId,
-                    cellInLhs.source,
-                    cellInRhs.source,
+                    sourceInLhs,
+                    sourceInRhs,
                 );
                 changes.push(cellTextChanged);
             }
@@ -162,8 +167,8 @@ export class AuthorDocDiff {
      * synchronizers: nothing that points at the story's words is kept in step.
      * Use it only when applying the diff GUARANTEES the document stays
      * consistent, as undoing or redoing a diff taken between two consistent
-     * documents does. Change a document otherwise with `Document.withCells` or
-     * `Document.withCell`.
+     * documents does. Change a document otherwise with `Document.setCells` or
+     * `Document.setCell`.
      */
     apply(document: Document): Document {
         let updatedDocument = document;

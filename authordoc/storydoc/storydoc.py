@@ -140,7 +140,7 @@ class Document:
                 return c
         return None
 
-    def with_cells(self, document_cells: Sequence[cell.Cell]) -> Document:
+    def set_cells(self, document_cells: Sequence[cell.Cell]) -> Document:
         """A new document made of `document_cells`, in their order: a cell with a new id is
         added where it stands, and a cell left out is removed. No document is
         changed: the one you hold stays as it is."""
@@ -149,13 +149,13 @@ class Document:
         new_document = Document.from_cells(document_cells, self._path, remaining_suggestions)
         return new_document
 
-    def with_cell(self, c: cell.Cell) -> Document:
+    def set_cell(self, c: cell.Cell) -> Document:
         """A new document with `cell` in the place of the cell with its id."""
         updated_cells = [c if existing_cell.unique_id == c.unique_id else existing_cell for existing_cell in self._cells]
-        updated_document = self.with_cells(updated_cells)
+        updated_document = self.set_cells(updated_cells)
         return updated_document
 
-    def with_suggestion(self, s: suggestion.Suggestion) -> Document:
+    def set_suggestion(self, s: suggestion.Suggestion) -> Document:
         other_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id != s.cell_id]
         updated_document = Document.from_cells(self._cells, self._path, [*other_suggestions, s])
         return updated_document

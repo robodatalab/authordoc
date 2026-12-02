@@ -83,7 +83,7 @@ export class PlotNode {
         return characters;
     }
 
-    withStoryWordRange(storyWordRange: StoryWordRange | null): PlotNode {
+    setStoryWordRange(storyWordRange: StoryWordRange | null): PlotNode {
         return new PlotNode(
             this.nodeId,
             storyWordRange,
@@ -94,7 +94,7 @@ export class PlotNode {
         );
     }
 
-    withTimestamp(timestamp: string): PlotNode {
+    setTimestamp(timestamp: string): PlotNode {
         return new PlotNode(
             this.nodeId,
             this.storyWordRange,
@@ -105,7 +105,7 @@ export class PlotNode {
         );
     }
 
-    withPlace(place: PlaceCell | null): PlotNode {
+    setPlace(place: PlaceCell | null): PlotNode {
         const placeId = place?.uniqueId ?? "";
         return new PlotNode(
             this.nodeId,
@@ -117,7 +117,7 @@ export class PlotNode {
         );
     }
 
-    withCharacters(characters: readonly CharacterCell[]): PlotNode {
+    setCharacters(characters: readonly CharacterCell[]): PlotNode {
         const characterIds = characters.map((character) => character.uniqueId);
         return new PlotNode(
             this.nodeId,
@@ -129,7 +129,7 @@ export class PlotNode {
         );
     }
 
-    withSummary(summary: string): PlotNode {
+    setSummary(summary: string): PlotNode {
         return new PlotNode(
             this.nodeId,
             this.storyWordRange,
@@ -161,12 +161,12 @@ export class PlotCell extends Cell {
         nodes: readonly PlotNode[] = [],
         edges: readonly PlotEdge[] = [],
         readonly overview: string = "",
-        folded: boolean = false,
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
         concepts: readonly string[] = [],
         characters: readonly string[] = [],
     ) {
-        super(serializePlotBody(overview, nodes), folded, uniqueId);
+        super(uniqueId);
         // Kept as frozen copies, whatever arrays they come as, so that no one
         // changes them in place.
         this.nodes = Object.freeze([...nodes]);
@@ -232,7 +232,12 @@ export class PlotCell extends Cell {
         return concepts;
     }
 
-    withSource(source: string): PlotCell {
+    get source(): string {
+        const body = serializePlotBody(this.overview, this.nodes);
+        return body;
+    }
+
+    setSource(source: string): PlotCell {
         return PlotCell.fromBody(
             this.title,
             this.edges,
@@ -244,7 +249,7 @@ export class PlotCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): PlotCell {
+    setFolded(folded: boolean): PlotCell {
         return new PlotCell(
             this.title,
             this.nodes,
@@ -257,7 +262,7 @@ export class PlotCell extends Cell {
         );
     }
 
-    withOverview(overview: string): PlotCell {
+    setOverview(overview: string): PlotCell {
         return new PlotCell(
             this.title,
             this.nodes,
@@ -270,7 +275,7 @@ export class PlotCell extends Cell {
         );
     }
 
-    withTitle(title: string): PlotCell {
+    setTitle(title: string): PlotCell {
         const updatedPlot = new PlotCell(
             title,
             this.nodes,
@@ -284,7 +289,7 @@ export class PlotCell extends Cell {
         return updatedPlot;
     }
 
-    withNodes(nodes: readonly PlotNode[]): PlotCell {
+    setNodes(nodes: readonly PlotNode[]): PlotCell {
         const updatedPlot = new PlotCell(
             this.title,
             nodes,
@@ -298,7 +303,7 @@ export class PlotCell extends Cell {
         return updatedPlot;
     }
 
-    withEdges(edges: readonly PlotEdge[]): PlotCell {
+    setEdges(edges: readonly PlotEdge[]): PlotCell {
         const updatedPlot = new PlotCell(
             this.title,
             this.nodes,
@@ -313,7 +318,7 @@ export class PlotCell extends Cell {
     }
 
     /** The plot referencing `concepts`, in their order. */
-    withConcepts(concepts: readonly SalientConceptCell[]): PlotCell {
+    setConcepts(concepts: readonly SalientConceptCell[]): PlotCell {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
         const updatedPlot = new PlotCell(
             this.title,
@@ -338,7 +343,7 @@ export class PlotCell extends Cell {
         return characters;
     }
 
-    withCharacters(characters: readonly CharacterCell[]): PlotCell {
+    setCharacters(characters: readonly CharacterCell[]): PlotCell {
         const characterIds = characters.map((character) => character.uniqueId);
         const updatedPlot = new PlotCell(
             this.title,
@@ -354,7 +359,7 @@ export class PlotCell extends Cell {
     }
 
     /** The plot with `node` in place of its event of the same id. */
-    withNode(node: PlotNode): PlotCell {
+    setNode(node: PlotNode): PlotCell {
         const nodes = this.nodes.map((existingNode) =>
             existingNode.nodeId === node.nodeId ? node : existingNode,
         );

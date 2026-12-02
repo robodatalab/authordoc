@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from authordoc.diff import author_doc_change
 from authordoc.diff import changes
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
 
@@ -39,15 +40,19 @@ class AuthorDocDiff:
                 added = changes.CellAdded(cell_index, cell_in_rhs, suggestion_in_rhs)
                 result_diff.append(added)
                 continue
-            header_before = cell_in_lhs.with_source("")
-            header_after = cell_in_rhs.with_source("")
+            header_before = cell_in_lhs.set_source("")
+            header_after = cell_in_rhs.set_source("")
             serialized_header_before = header_before.serialize()
             serialized_header_after = header_after.serialize()
             if serialized_header_before != serialized_header_after:
                 header_changed = changes.CellHeaderChanged(header_before, header_after)
                 result_diff.append(header_changed)
-            if cell_in_lhs.source != cell_in_rhs.source:
-                text_changed = changes.CellTextChanged.from_texts(cell_in_rhs.unique_id, cell_in_lhs.source, cell_in_rhs.source)
+            serialized_cell_in_lhs = cell_in_lhs.serialize()
+            serialized_cell_in_rhs = cell_in_rhs.serialize()
+            source_in_lhs = parser.deserialize_source(serialized_cell_in_lhs)
+            source_in_rhs = parser.deserialize_source(serialized_cell_in_rhs)
+            if source_in_lhs != source_in_rhs:
+                text_changed = changes.CellTextChanged.from_texts(cell_in_rhs.unique_id, source_in_lhs, source_in_rhs)
                 result_diff.append(text_changed)
 
         suggested_cell_ids = list(

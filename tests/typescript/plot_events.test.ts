@@ -101,7 +101,7 @@ describe("a plot's events", () => {
     it("are kept when the overview is rewritten", () => {
         const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
-        const redescribed = plot.withOverview("How a mother bought her daughter time.");
+        const redescribed = plot.setOverview("How a mother bought her daughter time.");
 
         expect(redescribed.overview).toBe("How a mother bought her daughter time.");
         expect(redescribed.nodes).toEqual(plot.nodes);
@@ -110,7 +110,7 @@ describe("a plot's events", () => {
     it("are read again from the body when the body is rewritten", () => {
         const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
 
-        const rewritten = plot.withSource(
+        const rewritten = plot.setSource(
             '<ol title="A mother.">\n<li id="e1" timestamp="2.1" place="o1">Varn calls her daughter.</li>\n</ol>',
         );
 
@@ -139,11 +139,11 @@ describe("a plot's events", () => {
         const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [event] = plot.nodes;
 
-        const timed = event.withTimestamp("2.1");
-        const moved = timed.withPlace(new PlaceCell("Orbit", "", false, "o1"));
-        const recast = moved.withCharacters([new CharacterCell("Lia", "", false, "d1")]);
-        const retold = recast.withSummary("Varn calls her daughter.");
-        const untold = retold.withStoryWordRange(null);
+        const timed = event.setTimestamp("2.1");
+        const moved = timed.setPlace(new PlaceCell("Orbit", "", false, "o1"));
+        const recast = moved.setCharacters([new CharacterCell("Lia", "", false, "d1")]);
+        const retold = recast.setSummary("Varn calls her daughter.");
+        const untold = retold.setStoryWordRange(null);
 
         expect(untold).toEqual(new PlotNode("e1", null, "2.1", "o1", ["d1"], "Varn calls her daughter."));
         expect(event.summary).toBe("Captain Varn watches the news with her daughter.");
@@ -153,7 +153,7 @@ describe("a plot's events", () => {
         const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [event] = plot.nodes;
 
-        const nowhere = event.withPlace(null);
+        const nowhere = event.setPlace(null);
 
         expect(nowhere.placeId).toBe("");
     });
@@ -202,9 +202,9 @@ describe("a plot's events", () => {
     it("one is put in place of the event of its id", () => {
         const [plot] = Document.deserialize(THE_PLOT).cells as PlotCell[];
         const [first, second] = plot.nodes;
-        const retold = second.withSummary("Varn takes command of the corvette.");
+        const retold = second.setSummary("Varn takes command of the corvette.");
 
-        const replotted = plot.withNode(retold);
+        const replotted = plot.setNode(retold);
 
         expect(replotted.nodes).toEqual([first, retold]);
         expect(replotted.edges).toEqual(plot.edges);

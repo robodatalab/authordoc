@@ -128,8 +128,8 @@ def _from_passages(c: cell.Cell, passages: dict[str, _Passage], deleted_passage_
         nodes: list[cells.PlotNode] = []
         for node in c.nodes:
             range_of_node = ranges.get(node.node_id)
-            node_with_range = node.with_story_word_range(range_of_node)
+            node_with_range = node.set_story_word_range(range_of_node)
             nodes.append(node_with_range)
-        plot = c.with_nodes(nodes)
+        plot = c.set_nodes(nodes)
         return plot
     return c

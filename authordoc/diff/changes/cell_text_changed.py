@@ -6,6 +6,7 @@ from typing import TypeVar
 from authordoc.diff import author_doc_change
 from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import cell
+from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 from authordoc.storydoc import suggestion
 
@@ -66,8 +67,10 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
             if c.unique_id != self.cell_id:
                 cells_after.append(c)
                 continue
-            text_after = self.text_after(c.source)
-            updated_cell = c.with_source(text_after)
+            cell_text = c.serialize()
+            text_before = parser.deserialize_source(cell_text)
+            text_after = self.text_after(text_before)
+            updated_cell = c.set_source(text_after)
             cells_after.append(updated_cell)
         updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
         return updated_document

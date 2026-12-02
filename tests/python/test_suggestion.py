@@ -23,8 +23,14 @@ class SuggestionInADocument(unittest.TestCase):
         [suggestion] = document.suggestions
 
         self.assertEqual(
-            [[cell.source for cell in document.cells], suggestion.cell_id],
-            [["She saw the door.", "He heard the bell."], "c1"],
+            [[cell.serialize() for cell in document.cells], suggestion.cell_id],
+            [
+                [
+                    '<!-- cell: markdown id="c1" -->\n\nShe saw the door.',
+                    '<!-- cell: markdown id="c2" -->\n\nHe heard the bell.',
+                ],
+                "c1",
+            ],
         )
 
     def test_carries_a_diff_that_patches_its_cell(self) -> None:
@@ -37,7 +43,8 @@ class SuggestionInADocument(unittest.TestCase):
 
         patched_cell = patched.cell_with_id("c1")
         assert patched_cell is not None
-        self.assertEqual(patched_cell.source, "She saw the door at last.")
+        patched_cell_text = patched_cell.serialize()
+        self.assertEqual(patched_cell_text, '<!-- cell: markdown id="c1" -->\n\nShe saw the door at last.')
 
     def test_is_written_back_as_it_was_read(self) -> None:
         document = Document.deserialize(WITH_A_SUGGESTION)
@@ -57,7 +64,7 @@ class SuggestionInADocument(unittest.TestCase):
         after = Document.deserialize(THE_CHAPTER_AFTER)
         diff = AuthorDocDiff.diff(before, after)
         suggestion_made = diff.to_suggestion("h1")
-        suggested = before.with_suggestion(suggestion_made)
+        suggested = before.set_suggestion(suggestion_made)
 
         read_back = Document.deserialize(suggested.serialize())
         suggestion = read_back.suggestion_for("h1")
@@ -74,7 +81,7 @@ class SuggestionInADocument(unittest.TestCase):
         suggestion = empty_diff.to_suggestion("c9")
 
         with self.assertRaises(ValueError) as refused:
-            document.with_suggestion(suggestion)
+            document.set_suggestion(suggestion)
 
         self.assertEqual(str(refused.exception), "The suggestion is for cell c9, which the document does not have")
 
@@ -106,7 +113,7 @@ class SuggestionInADocument(unittest.TestCase):
 
         suggestion = empty_diff.to_suggestion("c1")
 
-        resuggested = document.with_suggestion(suggestion)
+        resuggested = document.set_suggestion(suggestion)
 
         self.assertEqual(resuggested.suggestions, [empty_diff.to_suggestion("c1")])
 
@@ -128,9 +135,9 @@ class SuggestionInADocument(unittest.TestCase):
         document = Document.deserialize(WITH_A_SUGGESTION)
         _, he_heard = document.cells
 
-        he_heard_twice = he_heard.with_source("He heard the bell twice.")
+        he_heard_twice = he_heard.set_source("He heard the bell twice.")
 
-        changed = document.with_cell(he_heard_twice)
+        changed = document.set_cell(he_heard_twice)
 
         self.assertEqual(changed.suggestion_for("c1"), document.suggestion_for("c1"))
 
@@ -140,7 +147,7 @@ class SuggestionInADocument(unittest.TestCase):
         she_saw_removed = CellRemoved(0, she_saw)
         removal = AuthorDocDiff([she_saw_removed])
 
-        deleted_with_cells = document.with_cells([he_heard])
+        deleted_with_cells = document.set_cells([he_heard])
         deleted_with_a_diff = removal.apply(document)
 
         self.assertEqual([deleted_with_cells.suggestions, deleted_with_a_diff.suggestions], [[], []])

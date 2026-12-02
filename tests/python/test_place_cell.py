@@ -41,14 +41,14 @@ class PlaceParent(unittest.TestCase):
     def test_is_replaced_by(self, _, parent: PlaceCell | None, expected: str) -> None:
         place = PlaceCell("Hollowmere village", "", False, "hv", "x9")
 
-        placed = place.with_parent(parent)
+        placed = place.set_parent(parent)
 
         self.assertEqual(placed.parent_id, expected)
 
     @parameterized.expand(
         [
-            ("its_description_is_rewritten", lambda place: place.with_source("A village of weavers.")),
-            ("it_is_folded", lambda place: place.with_folded(True)),
+            ("its_description_is_rewritten", lambda place: place.set_source("A village of weavers.")),
+            ("it_is_folded", lambda place: place.set_folded(True)),
         ]
     )
     def test_is_kept_when(self, _, change: Callable[[PlaceCell], PlaceCell]) -> None:
@@ -62,7 +62,7 @@ class PlaceParent(unittest.TestCase):
         england = PlaceCell("England", "", False, "en")
         village = PlaceCell("Hollowmere village", "A village of weavers.", False, "hv")
 
-        placed = village.with_parent(england)
+        placed = village.set_parent(england)
 
         written = Document.from_cells([placed]).text
         self.assertEqual(

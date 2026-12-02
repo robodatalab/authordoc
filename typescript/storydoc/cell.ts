@@ -8,15 +8,11 @@ export function splitlines(text: string): string[] {
 
 /** One thing the document is made of, and what it says it is. */
 export abstract class Cell {
-    constructor(
-        readonly source: string,
-        readonly folded: boolean,
-        readonly uniqueId: string,
-    ) {}
+    constructor(readonly uniqueId: string) {}
 
-    abstract withSource(source: string): Cell;
+    abstract setSource(source: string): Cell;
 
-    abstract withFolded(folded: boolean): Cell;
+    abstract setFolded(folded: boolean): Cell;
 
     abstract serialize(): string;
 }

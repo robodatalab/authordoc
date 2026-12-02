@@ -33,7 +33,7 @@ export class CellSuggestionChanged implements AuthorDocChange {
             const updatedDocument = doc.withoutSuggestion(this.cellId);
             return updatedDocument;
         }
-        const updatedDocument = doc.withSuggestion(suggestionAfter);
+        const updatedDocument = doc.setSuggestion(suggestionAfter);
         return updatedDocument;
     }
 

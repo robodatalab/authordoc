@@ -1,3 +1,4 @@
+import { MarkdownCell } from "../storydoc/cells/markdown_cell";
 import { StoryWordRange } from "../storydoc/cells/story_word_range";
 import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
@@ -46,12 +47,14 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         const spans = this.spans(range);
         const cellTexts = spans.map((span) => {
             const cell = this.document.cellWithId(span.cellId);
-            return (
-                cell?.source.slice(
-                    span.startCharacterOffsetInCell,
-                    span.endCharacterOffsetInCell,
-                ) ?? ""
+            if (!(cell instanceof MarkdownCell)) {
+                return "";
+            }
+            const cellText = cell.source.slice(
+                span.startCharacterOffsetInCell,
+                span.endCharacterOffsetInCell,
             );
+            return cellText;
         });
         return cellTexts.join("\n\n");
     }

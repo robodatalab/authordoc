@@ -52,11 +52,13 @@ class CellRemoved(author_doc_change.AuthorDocChange):
         cell_text = self.cell.serialize()
         kind = parser.deserialize_kind(cell_text)
         header = parser.deserialize_attributes(cell_text)
-        if self.cell.folded:
+        folded = parser.deserialize_folded(cell_text)
+        if folded:
             header[parser.FOLDED] = parser.TRUE
         prefixed_header = {f"{_BEFORE}{name}": value for name, value in header.items()}
         cell_index = str(self.cell_index)
-        attributes = {_AT: cell_index, _KIND: kind, _TEXT: self.cell.source, **prefixed_header}
+        source = parser.deserialize_source(cell_text)
+        attributes = {_AT: cell_index, _KIND: kind, _TEXT: source, **prefixed_header}
         change_marker = suggestion.ChangeMarker(CELL_REMOVED, attributes)
         text = change_marker.serialize()
         return text

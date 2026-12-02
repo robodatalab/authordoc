@@ -6,7 +6,9 @@ import {
     FOLDED,
     TRUE,
     deserializeAttributes,
+    deserializeFolded,
     deserializeKind,
+    deserializeSource,
     serializeCell,
 } from "../../storydoc/parser";
 import { Document } from "../../storydoc/storydoc";
@@ -33,11 +35,15 @@ export class CellHeaderChanged implements AuthorDocChange {
     }
 
     apply(doc: Document): Document {
-        const cells = doc.cells.map((cell) =>
-            cell.uniqueId === this.headerAfter.uniqueId
-                ? this.headerAfter.withSource(cell.source)
-                : cell,
-        );
+        const cells = doc.cells.map((cell) => {
+            if (cell.uniqueId !== this.headerAfter.uniqueId) {
+                return cell;
+            }
+            const cellText = cell.serialize();
+            const source = deserializeSource(cellText);
+            const updatedCell = this.headerAfter.setSource(source);
+            return updatedCell;
+        });
         const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
         return updatedDocument;
     }
@@ -47,11 +53,13 @@ export class CellHeaderChanged implements AuthorDocChange {
         const textAfter = this.headerAfter.serialize();
         const kind = deserializeKind(textAfter);
         const attributesBefore = deserializeAttributes(textBefore);
-        if (this.headerBefore.folded) {
+        const foldedBefore = deserializeFolded(textBefore);
+        if (foldedBefore) {
             attributesBefore[FOLDED] = TRUE;
         }
         const attributesAfter = deserializeAttributes(textAfter);
-        if (this.headerAfter.folded) {
+        const foldedAfter = deserializeFolded(textAfter);
+        if (foldedAfter) {
             attributesAfter[FOLDED] = TRUE;
         }
         const entriesBefore = Object.entries(attributesBefore).map(

@@ -30,14 +30,14 @@ export class TitlePageCell extends Cell {
         readonly isbn: string = "",
         readonly coverDesigner: string = "",
         readonly language: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): TitlePageCell {
+    setSource(source: string): TitlePageCell {
         return new TitlePageCell(
             this.title,
             this.subtitle,
@@ -54,7 +54,7 @@ export class TitlePageCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): TitlePageCell {
+    setFolded(folded: boolean): TitlePageCell {
         return new TitlePageCell(
             this.title,
             this.subtitle,

@@ -10,14 +10,14 @@ export const TABLE_OF_CONTENTS = "contents";
 
 export class TableOfContentsCell extends Cell {
     constructor(
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): TableOfContentsCell {
+    setSource(source: string): TableOfContentsCell {
         return new TableOfContentsCell(
             source,
             this.folded,
@@ -25,7 +25,7 @@ export class TableOfContentsCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): TableOfContentsCell {
+    setFolded(folded: boolean): TableOfContentsCell {
         return new TableOfContentsCell(
             this.source,
             folded,

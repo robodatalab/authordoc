@@ -33,11 +33,11 @@ describe("a plot's characters", () => {
     });
 
     it.each([
-        ["its overview is rewritten", (plot: PlotCell) => plot.withOverview("A mother.")],
-        ["it is retitled", (plot: PlotCell) => plot.withTitle("A mother")],
-        ["its events change", (plot: PlotCell) => plot.withNodes([new PlotNode("e1", null)])],
-        ["its concepts change", (plot: PlotCell) => plot.withConcepts([])],
-        ["it is folded", (plot: PlotCell) => plot.withFolded(true)],
+        ["its overview is rewritten", (plot: PlotCell) => plot.setOverview("A mother.")],
+        ["it is retitled", (plot: PlotCell) => plot.setTitle("A mother")],
+        ["its events change", (plot: PlotCell) => plot.setNodes([new PlotNode("e1", null)])],
+        ["its concepts change", (plot: PlotCell) => plot.setConcepts([])],
+        ["it is folded", (plot: PlotCell) => plot.setFolded(true)],
     ])("are kept when %s", (_, change) => {
         const plot = new PlotCell("The door", [], [], "", false, "p1", [], ["v1", "d1"]);
 
@@ -51,7 +51,7 @@ describe("a plot's characters", () => {
         const lia = new CharacterCell("Lia", "", false, "d1");
         const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
-        const following = plot.withCharacters([varn, lia]);
+        const following = plot.setCharacters([varn, lia]);
 
         const written = Document.fromCells([following]).text;
         expect(written).toBe(

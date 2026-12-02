@@ -15,7 +15,7 @@ import { PlotsIterator } from "../../typescript/iterators/plots_iterator";
 import { SalientConceptsIterator } from "../../typescript/iterators/salient_concepts_iterator";
 import { withSynchronizedPassages } from "../../typescript/passages_synchronizer";
 
-describe("Document.withCells", () => {
+describe("Document.setCells", () => {
     // The story: "She saw the door." in c2, "He heard the bell." in c3.
     // The concept points at "the bell." in c3, the event at all of c3.
     const writtenDocument = () =>
@@ -66,7 +66,7 @@ describe("Document.withCells", () => {
     ])("the story is told in the order of the cells: %s", (_, cells, expectedStory) => {
         const document = writtenDocument();
 
-        const changed = document.withCells(cells);
+        const changed = document.setCells(cells);
 
         const storyWords = new StoryWordsIterator(changed);
         const words = Array.from(storyWords, (word) => word.text);
@@ -105,7 +105,7 @@ describe("Document.withCells", () => {
     ])("passages and events keep their words when %s", (_, cells) => {
         const document = writtenDocument();
 
-        const newDocument = document.withCells(cells);
+        const newDocument = document.setCells(cells);
         const changed = withSynchronizedPassages(document, newDocument);
 
         const storyWords = new StoryWordsIterator(changed);
@@ -120,7 +120,7 @@ describe("Document.withCells", () => {
     it("passages and events lose the words of a removed cell", () => {
         const document = writtenDocument();
 
-        const newDocument = document.withCells([
+        const newDocument = document.setCells([
             new MarkdownCell("She saw the door.", false, "c2"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),
             new PlotCell("The bell", [new PlotNode("n-bell", new StoryWordRange("c3", 0, 18))], [], "", false, "p1"),
@@ -137,7 +137,7 @@ describe("Document.withCells", () => {
     it("a cell added points at the words it sets", () => {
         const document = writtenDocument();
 
-        const newDocument = document.withCells([
+        const newDocument = document.setCells([
             new MarkdownCell("She saw the door.", false, "c2"),
             new MarkdownCell("He heard the bell.", false, "c3"),
             new SalientConceptCell("Bell", [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))], "What he heard.", false, "k1"),

@@ -32,15 +32,15 @@ class CharacterCell(cell.Cell):
         concepts = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.SalientConceptCell)]
         return concepts
 
-    def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> CharacterCell:
+    def set_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> CharacterCell:
         concept_ids = [concept.unique_id for concept in concepts]
         updated_cell = replace(self, concept_ids=concept_ids)
         return updated_cell
 
-    def with_source(self, source: str) -> CharacterCell:
+    def set_source(self, source: str) -> CharacterCell:
         return replace(self, source=source)
 
-    def with_folded(self, folded: bool) -> CharacterCell:
+    def set_folded(self, folded: bool) -> CharacterCell:
         return replace(self, folded=folded)
 
     def serialize(self) -> str:

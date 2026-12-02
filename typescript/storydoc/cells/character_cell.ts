@@ -19,12 +19,12 @@ export class CharacterCell extends Cell {
 
     constructor(
         readonly title: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
         concepts: readonly string[] = [],
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
         this.conceptIds = Object.freeze([...concepts]);
     }
 
@@ -38,7 +38,7 @@ export class CharacterCell extends Cell {
         return concepts;
     }
 
-    withConcepts(concepts: readonly SalientConceptCell[]): CharacterCell {
+    setConcepts(concepts: readonly SalientConceptCell[]): CharacterCell {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
         const updatedCell = new CharacterCell(
             this.title,
@@ -50,7 +50,7 @@ export class CharacterCell extends Cell {
         return updatedCell;
     }
 
-    withSource(source: string): CharacterCell {
+    setSource(source: string): CharacterCell {
         return new CharacterCell(
             this.title,
             source,
@@ -60,7 +60,7 @@ export class CharacterCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): CharacterCell {
+    setFolded(folded: boolean): CharacterCell {
         return new CharacterCell(
             this.title,
             this.source,

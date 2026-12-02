@@ -29,8 +29,8 @@ describe("a character's concepts", () => {
     });
 
     it.each([
-        ["its backstory is rewritten", (character: CharacterCell) => character.withSource("She came back.")],
-        ["it is folded", (character: CharacterCell) => character.withFolded(true)],
+        ["its backstory is rewritten", (character: CharacterCell) => character.setSource("She came back.")],
+        ["it is folded", (character: CharacterCell) => character.setFolded(true)],
     ])("are kept when %s", (_, change) => {
         const character = new CharacterCell("Captain Varn", "", false, "v1", ["k1", "k2"]);
 
@@ -43,7 +43,7 @@ describe("a character's concepts", () => {
         const motherhood = new SalientConceptCell("Motherhood", [], "", false, "k1");
         const character = new CharacterCell("Captain Varn", "She left the fleet.", false, "v1");
 
-        const supporting = character.withConcepts([motherhood]);
+        const supporting = character.setConcepts([motherhood]);
 
         const written = Document.fromCells([supporting]).text;
         expect(written).toBe(

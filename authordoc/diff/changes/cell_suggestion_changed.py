@@ -35,7 +35,7 @@ class CellSuggestionChanged(author_doc_change.AuthorDocChange):
         if suggestion_after is None:
             updated_document = doc.without_suggestion(self.cell_id)
             return updated_document
-        updated_document = doc.with_suggestion(suggestion_after)
+        updated_document = doc.set_suggestion(suggestion_after)
         return updated_document
 
     def serialize(self) -> str:

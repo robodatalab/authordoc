@@ -14,14 +14,14 @@ const DOCUMENTS = "documents";
 export class RecapCell extends Cell {
     constructor(
         readonly documents: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): RecapCell {
+    setSource(source: string): RecapCell {
         return new RecapCell(
             this.documents,
             source,
@@ -30,7 +30,7 @@ export class RecapCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): RecapCell {
+    setFolded(folded: boolean): RecapCell {
         return new RecapCell(
             this.documents,
             this.source,

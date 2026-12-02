@@ -150,7 +150,7 @@ function moveSection(
     const adjustedTargetIndex =
         targetIndex > sectionStart ? targetIndex - cellsInSection.length : targetIndex;
     cells.splice(adjustedTargetIndex, 0, ...moved);
-    const newDocument = document.withCells(cells);
+    const newDocument = document.setCells(cells);
     const movedDocument = withSynchronizedPassages(document, newDocument);
     return movedDocument;
 }
@@ -221,7 +221,7 @@ export function removeSection(document: Document, cellId: string): Document {
     const cellsInSection = sectionCells(location.section);
     const cells = [...document.cells];
     cells.splice(sectionStart, cellsInSection.length);
-    const newDocument = document.withCells(cells);
+    const newDocument = document.setCells(cells);
     const removed = withSynchronizedPassages(document, newDocument);
     return removed;
 }

@@ -20,14 +20,14 @@ export class AboutCell extends Cell {
         readonly website: string = "",
         readonly substack: string = "",
         readonly portrait: string = "",
-        source: string = "",
-        folded: boolean = false,
+        readonly source: string = "",
+        readonly folded: boolean = false,
         uniqueId: string = crypto.randomUUID(),
     ) {
-        super(source, folded, uniqueId);
+        super(uniqueId);
     }
 
-    withSource(source: string): AboutCell {
+    setSource(source: string): AboutCell {
         return new AboutCell(
             this.kdp,
             this.website,
@@ -39,7 +39,7 @@ export class AboutCell extends Cell {
         );
     }
 
-    withFolded(folded: boolean): AboutCell {
+    setFolded(folded: boolean): AboutCell {
         return new AboutCell(
             this.kdp,
             this.website,

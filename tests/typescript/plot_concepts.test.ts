@@ -52,7 +52,7 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const [motherhood] = new SalientConceptsIterator(document);
 
-        const referencing = plot.withConcepts([motherhood]);
+        const referencing = plot.setConcepts([motherhood]);
 
         const concepts = referencing.concepts(document);
         expect(concepts).toEqual([motherhood]);
@@ -63,7 +63,7 @@ describe("a plot's concepts", () => {
         const promise = new SalientConceptCell("The promise", [], "", false, "k2");
         const plot = new PlotCell("The door", [], [], "She finds the door.", false, "p1");
 
-        const referencing = plot.withConcepts([motherhood, promise]);
+        const referencing = plot.setConcepts([motherhood, promise]);
 
         const written = Document.fromCells([referencing]).text;
 
@@ -82,7 +82,7 @@ describe("a plot's concepts", () => {
         const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
-        const rewritten = plot.withSource('<ol title="A mother.">\n</ol>');
+        const rewritten = plot.setSource('<ol title="A mother.">\n</ol>');
 
         const concepts = rewritten.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
@@ -93,7 +93,7 @@ describe("a plot's concepts", () => {
         const document = Document.deserialize(THE_STORY);
         const [plot] = new PlotsIterator(document);
 
-        const retitled = plot.withTitle("A mother");
+        const retitled = plot.setTitle("A mother");
 
         const concepts = retitled.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
@@ -105,7 +105,7 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const nodes = [new PlotNode("e1", null, "1", "h1", [], "Varn calls her daughter.")];
 
-        const withTheNodes = plot.withNodes(nodes);
+        const withTheNodes = plot.setNodes(nodes);
 
         const concepts = withTheNodes.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
@@ -117,7 +117,7 @@ describe("a plot's concepts", () => {
         const [plot] = new PlotsIterator(document);
         const edges = [new PlotEdge("x1", "e1", "e2")];
 
-        const withTheEdges = plot.withEdges(edges);
+        const withTheEdges = plot.setEdges(edges);
 
         const concepts = withTheEdges.concepts(document);
         const [motherhood, promise] = new SalientConceptsIterator(document);
