@@ -1,5 +1,5 @@
-import type { Cell } from "../cells/cell";
-import type { Document } from "../storydoc";
+import type { Cell } from "../storydoc/cell";
+import type { Document } from "../storydoc/storydoc";
 import { StoryLinesIterator } from "./story_lines_iterator";
 
 export class ChapterLinesIterator implements Iterable<[number, string]> {
@@ -9,18 +9,11 @@ export class ChapterLinesIterator implements Iterable<[number, string]> {
     ) {}
 
     *[Symbol.iterator](): Iterator<[number, string]> {
-        for (const cell of this.cells) {
-            if (cell.at === null) {
-                continue;
-            }
-            const [first, final] = cell.at;
-            const linesOfTheCell = new StoryLinesIterator(
-                this.document,
-                first,
-                final,
-            );
-            yield* linesOfTheCell;
-        }
+        const storyLines = new StoryLinesIterator(
+            this.document,
+            this.cells,
+        );
+        yield* storyLines;
     }
 
     text(): string {

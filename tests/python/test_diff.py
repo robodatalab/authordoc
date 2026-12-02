@@ -3,7 +3,7 @@ import unittest
 from parameterized import parameterized
 
 from authordoc.diff import AuthorDocDiff
-from authordoc.storydoc import Document
+from authordoc.storydoc.storydoc import Document
 
 SHE_SAW = '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n'
 HE_HEARD = '<!-- cell: markdown id="c2" -->\n\nHe heard the bell.\n'
@@ -13,23 +13,23 @@ THE_STORY = THE_CHAPTER + "\n" + SHE_SAW + "\n" + HE_HEARD
 
 class Diff(unittest.TestCase):
     def test_says_nothing_about_two_documents_written_the_same(self) -> None:
-        lhs = Document(SHE_SAW)
-        rhs = Document(SHE_SAW)
+        lhs = Document.deserialize(SHE_SAW)
+        rhs = Document.deserialize(SHE_SAW)
 
         difference = AuthorDocDiff.diff(lhs, rhs)
 
-        self.assertTrue(difference.empty())
+        self.assertTrue(difference.is_empty())
 
 
 class InvertingADifference(unittest.TestCase):
     def test_leaves_a_difference_that_says_nothing_saying_nothing(self) -> None:
-        lhs = Document(SHE_SAW)
-        rhs = Document(SHE_SAW)
+        lhs = Document.deserialize(SHE_SAW)
+        rhs = Document.deserialize(SHE_SAW)
         difference = AuthorDocDiff.diff(lhs, rhs)
 
         inverted = difference.invert()
 
-        self.assertTrue(inverted.empty())
+        self.assertTrue(inverted.is_empty())
 
 
 class ApplyingADifference(unittest.TestCase):
@@ -84,13 +84,13 @@ class ApplyingADifference(unittest.TestCase):
         ]
     )
     def test_turns_one_document_into_the_other_and_back(self, _, lhs_text: str, rhs_text: str) -> None:
-        lhs = Document(lhs_text)
-        rhs = Document(rhs_text)
+        lhs = Document.deserialize(lhs_text)
+        rhs = Document.deserialize(rhs_text)
         change = AuthorDocDiff.diff(lhs, rhs)
 
-        turned = change.apply_the_diff(lhs)
+        turned = change.apply(lhs)
         inverted = change.invert()
-        turned_back = inverted.apply_the_diff(rhs)
+        turned_back = inverted.apply(rhs)
 
         self.assertEqual(turned.text, rhs.text)
         self.assertEqual(turned_back.text, lhs.text)

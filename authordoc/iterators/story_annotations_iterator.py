@@ -2,66 +2,73 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
-from authordoc.cells.story_word_range import StoryWordRange
-from authordoc.iterators.story_words_iterator import StoryWordsIterator
-from authordoc.visitors.annotated_passages_of import AnnotatedPassagesOf
-
-if TYPE_CHECKING:
-    from authordoc.storydoc import Document
+from authordoc.iterators import story_words_iterator
+from authordoc.storydoc import cells
+from authordoc.storydoc import parser
+from authordoc.storydoc import storydoc
 
 
 @dataclass(frozen=True)
-class StoryWordRangeInTheStory(StoryWordRange):
-    cell_id: str
-    words_it_covers: str
+class StoryPassage(cells.StoryWordRange):
+    passage_id: str
+    covered_text: str
 
 
 @dataclass(frozen=True)
-class StoryAnnotationInTheStory:
+class StoryAnnotation:
     annotation_cell_id: str
     title: str
     description: str
-    passages: list[StoryWordRangeInTheStory]
+    passages: list[StoryPassage]
 
 
 class StoryAnnotationsIterator:
-    def __init__(self, document: Document, cell_kind: str) -> None:
+    def __init__(self, document: storydoc.Document, cell_kind: str) -> None:
         self._document = document
         self._cell_kind = cell_kind
 
-    def __iter__(self) -> Iterator[StoryAnnotationInTheStory]:
-        story_words_iterator = StoryWordsIterator(self._document)
-        story_words = list(story_words_iterator)
-        annotated_passages_of = AnnotatedPassagesOf()
+    def __iter__(self) -> Iterator[StoryAnnotation]:
+        all_story_words = story_words_iterator.StoryWordsIterator(self._document)
+        story_words = list(all_story_words)
         for cell in self._document.cells:
-            if cell.kind != self._cell_kind:
+            cell_text = cell.serialize()
+            kind = parser.deserialize_kind(cell_text)
+            if kind != self._cell_kind:
                 continue
-            annotated = cell.accept(annotated_passages_of)
-            if annotated is None:
+            passage_ranges: list[tuple[str, cells.StoryWordRange]] = []
+            if isinstance(cell, cells.SalientConceptCell):
+                description = cell.description
+                for reference in cell.references:
+                    passage_range = (reference.reference_id, reference.story_word_range)
+                    passage_ranges.append(passage_range)
+            elif isinstance(cell, cells.PlotCell):
+                description = cell.overview
+                for node in cell.nodes:
+                    if node.story_word_range is not None:
+                        passage_range = (node.node_id, node.story_word_range)
+                        passage_ranges.append(passage_range)
+            else:
                 continue
-            passages: list[StoryWordRangeInTheStory] = []
-            for story_word_range in annotated.story_word_ranges:
+            passages: list[StoryPassage] = []
+            for passage_id, story_word_range in passage_ranges:
                 words_covered = [
                     word.text
-                    for word in story_words[
-                        story_word_range.first_word : story_word_range.last_word + 1
-                    ]
+                    for word in story_words
+                    if word.cell_id == story_word_range.cell_id
+                    and word.start_character_offset_in_cell < story_word_range.end
+                    and story_word_range.start < word.end_character_offset_in_cell
                 ]
-                first_word = (
-                    story_words[story_word_range.first_word]
-                    if story_word_range.first_word < len(story_words)
-                    else None
-                )
-                cell_id = first_word.cell_id if first_word else ""
-                passage = StoryWordRangeInTheStory(
-                    story_word_range.first_word,
-                    story_word_range.last_word,
-                    cell_id,
-                    " ".join(words_covered),
+                covered_text = " ".join(words_covered)
+                passage = StoryPassage(
+                    story_word_range.cell_id,
+                    story_word_range.start,
+                    story_word_range.end,
+                    passage_id,
+                    covered_text,
                 )
                 passages.append(passage)
-            yield StoryAnnotationInTheStory(
-                cell.unique_id, annotated.title, cell.source, passages
+            annotation = StoryAnnotation(
+                cell.unique_id, cell.title, description, passages
             )
+            yield annotation

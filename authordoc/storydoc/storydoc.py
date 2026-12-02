@@ -1,0 +1,164 @@
+"""A story and the layout it is published in, in one human-readable file.
+
+The file is `<name>.author`, and it is markdown. What makes it a story document
+is that the markdown is cut into cells, each opened by a marker that says what
+the cell *is*:
+
+    <!-- cell: chapter title="The First Night" -->
+
+    The lantern had gone out again.
+
+    <!-- cell: image src="art/cover.jpg" full-page="yes" -->
+"""
+
+from __future__ import annotations
+
+import warnings
+from collections.abc import Sequence
+from pathlib import Path
+
+from authordoc.storydoc import cell, cells, parser
+
+EXTENSION = ".author"
+
+
+class Document:
+    """An .author document"""
+
+    def __init__(
+        self,
+        document_cells: Sequence[cell.Cell],
+        path: Path | None = None,
+    ) -> None:
+        self._path = path
+        self._cells = list(document_cells)
+
+    @classmethod
+    def deserialize(cls, text: str, path: Path | None = None) -> Document:
+        deserialized_cells = _deserialize_cells(text)
+        document = cls(deserialized_cells, path)
+        return document
+
+    @classmethod
+    def from_cells(cls, document_cells: Sequence[cell.Cell], path: Path | None = None) -> Document:
+        """A new document made of `document_cells`, in their order. The cells are written
+        out and read back, so every cell is as a fresh read of the file gives it,
+        with the lines it is written on."""
+        document = cls(document_cells, path)
+        serialized = document.serialize()
+        round_tripped_document = cls.deserialize(serialized, path)
+        return round_tripped_document
+
+    @property
+    def path(self) -> Path | None:
+        return self._path
+
+    @property
+    def cells(self) -> list[cell.Cell]:
+        """The cells, in their order: a copy, so changing it changes no document."""
+        cells_copy = list(self._cells)
+        return cells_copy
+
+    @property
+    def text(self) -> str:
+        """Deprecated: use `serialize()`."""
+        warnings.warn(
+            "Document.text is deprecated; use Document.serialize()", 
+            DeprecationWarning, 
+            stacklevel=2)
+        serialized = self.serialize()
+        return serialized
+
+    def serialize(self) -> str:
+        parts: list[str] = []
+        for c in self._cells:
+            cell_text = c.serialize()
+            parts.append(cell_text)
+            parts.append("")
+        serialized = "\n".join(parts)
+        return serialized
+
+    @property
+    def lines(self) -> list[str]:
+        serialized = self.serialize()
+        return serialized.splitlines()
+
+    @classmethod
+    def load(cls, path: Path) -> "Document":
+        text = path.read_text(encoding="utf-8")
+        document = cls.deserialize(text, path)
+        return document
+
+    def save(self) -> None:
+        assert self._path is not None
+        serialized = self.serialize()
+        self._path.write_text(serialized, encoding="utf-8")
+
+    def cell_with_id(self, cell_id: str) -> cell.Cell | None:
+        return next((cell for cell in self._cells if cell.unique_id == cell_id), None)
+
+    def get_cell(self, cell_type: type[cell.Cell], kind: str) -> cell.Cell | None:
+        """The first cell of `cell_type` whose kind is `kind`; None when the
+        document has no such cell."""
+        for c in self._cells:
+            cell_text = c.serialize()
+            cell_kind = parser.deserialize_kind(cell_text)
+            if isinstance(c, cell_type) and cell_kind == kind:
+                return c
+        return None
+
+    def set_cells(self, document_cells: Sequence[cell.Cell]) -> None:
+        self._cells = list(document_cells)
+
+    def set_cell(self, c: cell.Cell) -> None:
+        updated_cells = [c if existing_cell.unique_id == c.unique_id else existing_cell for existing_cell in self._cells]
+        self._cells = updated_cells
+
+    def clone(self) -> Document:
+        cloned_cells = [c.clone() for c in self._cells]
+        cloned_document = Document(cloned_cells, self._path)
+        return cloned_document
+
+    def __str__(self) -> str:
+        return self.serialize()
+
+
+def _deserialize_cells(text: str) -> list[cell.Cell]:
+    cell_types: dict[str, type[cell.Cell]] = {
+        cells.MARKDOWN: cells.MarkdownCell,
+        cells.CHAPTER: cells.ChapterCell,
+        cells.PART: cells.PartCell,
+        cells.DIVIDER: cells.DividerCell,
+        cells.TITLE_PAGE: cells.TitlePageCell,
+        cells.IMAGE: cells.ImageCell,
+        cells.TABLE_OF_CONTENTS: cells.TableOfContentsCell,
+        cells.DISCLAIMER: cells.DisclaimerCell,
+        cells.ABOUT: cells.AboutCell,
+        cells.BLURB: cells.BlurbCell,
+        cells.NOTE: cells.NoteCell,
+        cells.RECAP: cells.RecapCell,
+        cells.SALIENT_CONCEPT: cells.SalientConceptCell,
+        cells.PLOT: cells.PlotCell,
+        cells.CHARACTER: cells.CharacterCell,
+        cells.PLACE: cells.PlaceCell,
+    }
+    deserialized_cells: list[cell.Cell] = []
+    cell_lines: list[str] = []
+
+    def close() -> None:
+        if cell_lines:
+            cell_text = "\n".join(cell_lines)
+            kind = parser.deserialize_kind(cell_text)
+            cell_type = cell_types.get(kind, cells.UnknownCell)
+            c = cell_type.deserialize(cell_text)
+            deserialized_cells.append(c)
+
+    for line in text.split("\n"):
+        if not parser.MARKER.match(line):
+            if cell_lines:
+                cell_lines.append(line)
+            continue
+        close()
+        cell_lines = [line]
+    close()
+    return deserialized_cells

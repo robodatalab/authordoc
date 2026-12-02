@@ -1,27 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
 
-from authordoc.iterators.story_lines_iterator import StoryLinesIterator
-
-if TYPE_CHECKING:
-    from authordoc.cells.cell import Cell
-    from authordoc.storydoc import Document
+from authordoc.iterators import story_lines_iterator
+from authordoc.storydoc import cell
+from authordoc.storydoc import storydoc
 
 
 class ChapterLinesIterator:
-    def __init__(self, document: Document, cells: list[Cell]) -> None:
+    def __init__(self, document: storydoc.Document, cells: list[cell.Cell]) -> None:
         self._document = document
         self._cells = cells
 
     def __iter__(self) -> Iterator[tuple[int, str]]:
-        for cell in self._cells:
-            if cell.at is None:
-                continue
-            first, final = cell.at
-            lines_of_the_cell = StoryLinesIterator(self._document, first, final)
-            yield from lines_of_the_cell
+        story_lines = story_lines_iterator.StoryLinesIterator(self._document, self._cells)
+        yield from story_lines
 
     def text(self) -> str:
         lines = [line for _, line in self]

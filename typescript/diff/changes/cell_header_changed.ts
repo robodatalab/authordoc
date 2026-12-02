@@ -1,0 +1,46 @@
+import type { AuthorDocChange } from "../author_doc_change";
+import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
+import type { Cell } from "../../storydoc/cell";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeKind,
+    deserializeSource,
+    serializeCell,
+} from "../../storydoc/parser";
+import { Document } from "../../storydoc/storydoc";
+
+export class CellHeaderChanged implements AuthorDocChange {
+    constructor(
+        readonly headerBefore: Cell,
+        readonly headerAfter: Cell,
+    ) {}
+
+    accept<Result>(visitor: AuthorDocChangeVisitor<Result>): Result {
+        return visitor.visitCellHeaderChanged(this);
+    }
+
+    invert(): CellHeaderChanged {
+        return new CellHeaderChanged(this.headerAfter, this.headerBefore);
+    }
+
+    apply(doc: Document): Document {
+        const cells = doc.cells.flatMap((cell) => {
+            if (cell.uniqueId !== this.headerAfter.uniqueId) {
+                return [cell];
+            }
+            const cellText = cell.serialize();
+            const source = deserializeSource(cellText);
+            const headerText = this.headerAfter.serialize();
+            const kind = deserializeKind(headerText);
+            const attributes = deserializeAttributes(headerText);
+            const folded = deserializeFolded(headerText);
+            const updatedCellText = serializeCell(kind, cell.uniqueId, attributes, folded, source);
+            const updatedCellDocument = Document.deserialize(updatedCellText);
+            const updatedCells = updatedCellDocument.cells;
+            return updatedCells;
+        });
+        const updatedDocument = Document.fromCells(cells, doc.path);
+        return updatedDocument;
+    }
+}

@@ -1,6 +1,6 @@
 {
     "name": "authordoc",
-    "version": "0.1.17",
+    "version": "0.2.1",
     "description": ".author files sdk",
     "license": "Apache-2.0",
     "repository": {
@@ -11,6 +11,14 @@
         "lib"
     ],
     "exports": {
+        "./diff": {
+            "types": "./lib/diff/index.d.ts",
+            "default": "./lib/diff/index.js"
+        },
+        "./storydoc": {
+            "types": "./lib/storydoc/index.d.ts",
+            "default": "./lib/storydoc/index.js"
+        },
         "./*": {
             "types": "./lib/*.d.ts",
             "default": "./lib/*.js"

@@ -1,5 +1,6 @@
-import { StoryWordRange } from "../cells/story_word_range";
-import type { Document } from "../storydoc";
+import { MarkdownCell } from "../storydoc/cells/markdown_cell";
+import { StoryWordRange } from "../storydoc/cells/story_word_range";
+import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
 import { TextWordsIterator } from "./text_words_iterator";
 
@@ -28,7 +29,7 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         let number = 0;
         const proseCells = new ProseCellsIterator(this.document);
         for (const cell of proseCells) {
-            const textWords = new TextWordsIterator(cell.source);
+            const textWords = new TextWordsIterator(cell.markdownText);
             for (const word of textWords) {
                 yield new StoryWord(
                     number,
@@ -44,44 +45,28 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
 
     text(range: StoryWordRange): string {
         const spans = this.spans(range);
-        const textsOfTheCells = spans.map((span) => {
+        const cellTexts = spans.map((span) => {
             const cell = this.document.cellWithId(span.cellId);
-            return (
-                cell?.source.slice(
-                    span.startCharacterOffsetInCell,
-                    span.endCharacterOffsetInCell,
-                ) ?? ""
+            if (!(cell instanceof MarkdownCell)) {
+                return "";
+            }
+            const cellText = cell.markdownText.slice(
+                span.startCharacterOffsetInCell,
+                span.endCharacterOffsetInCell,
             );
+            return cellText;
         });
-        return textsOfTheCells.join("\n\n");
+        return cellTexts.join("\n\n");
     }
 
     spans(range: StoryWordRange): StoryTextSpan[] {
-        const spans: StoryTextSpan[] = [];
-        for (const word of this) {
-            if (word.number > range.lastWord) {
-                break;
-            }
-            if (word.number < range.firstWord) {
-                continue;
-            }
-            const spanBefore = spans[spans.length - 1];
-            if (spanBefore?.cellId === word.cellId) {
-                spans[spans.length - 1] = new StoryTextSpan(
-                    spanBefore.cellId,
-                    spanBefore.startCharacterOffsetInCell,
-                    word.endCharacterOffsetInCell,
-                );
-            } else {
-                const span = new StoryTextSpan(
-                    word.cellId,
-                    word.startCharacterOffsetInCell,
-                    word.endCharacterOffsetInCell,
-                );
-                spans.push(span);
-            }
+        const proseCells = new ProseCellsIterator(this.document);
+        const proseCellIds = Array.from(proseCells, (cell) => cell.uniqueId);
+        if (!proseCellIds.includes(range.cellId)) {
+            return [];
         }
-        return spans;
+        const span = new StoryTextSpan(range.cellId, range.start, range.end);
+        return [span];
     }
 
     rangeBetween(
@@ -89,17 +74,22 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         startCharacterOffsetInCell: number,
         endCharacterOffsetInCell: number,
     ): StoryWordRange | null {
-        const wordsTouched = Array.from(this).filter(
+        const overlappingWords = Array.from(this).filter(
             (word) =>
                 word.cellId === cellId &&
                 word.startCharacterOffsetInCell < endCharacterOffsetInCell &&
                 startCharacterOffsetInCell < word.endCharacterOffsetInCell,
         );
-        if (wordsTouched.length === 0) {
+        if (overlappingWords.length === 0) {
             return null;
         }
-        const firstWord = wordsTouched[0];
-        const lastWord = wordsTouched[wordsTouched.length - 1];
-        return new StoryWordRange(firstWord.number, lastWord.number);
+        const firstWord = overlappingWords[0];
+        const lastWord = overlappingWords[overlappingWords.length - 1];
+        const storyWordRange = new StoryWordRange(
+            cellId,
+            firstWord.startCharacterOffsetInCell,
+            lastWord.endCharacterOffsetInCell,
+        );
+        return storyWordRange;
     }
 }

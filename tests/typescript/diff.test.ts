@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AuthorDocDiff } from "../../typescript/diff";
-import { Document } from "../../typescript/storydoc";
+import { Document } from "../../typescript/storydoc/storydoc";
 
 const SHE_SAW = '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n';
 const HE_HEARD = '<!-- cell: markdown id="c2" -->\n\nHe heard the bell.\n';
@@ -10,32 +10,32 @@ const THE_STORY = THE_CHAPTER + "\n" + SHE_SAW + "\n" + HE_HEARD;
 
 function theDifferenceBetween(lhsText: string, rhsText: string): AuthorDocDiff {
     return AuthorDocDiff.diff(
-        new Document(lhsText),
-        new Document(rhsText),
+        Document.deserialize(lhsText),
+        Document.deserialize(rhsText),
     );
 }
 
 describe("diff — what would have to change to turn one document into the other", () => {
     it("says nothing about two documents written the same", () => {
-        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).empty()).toBe(true);
+        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).isEmpty()).toBe(true);
     });
 });
 
 describe("inverting a difference", () => {
     it("leaves a difference that says nothing saying nothing", () => {
-        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).invert().empty()).toBe(
+        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).invert().isEmpty()).toBe(
             true,
         );
     });
 });
 
 function turningOneIntoTheOther(lhsText: string, rhsText: string): void {
-    const lhs = new Document(lhsText);
-    const rhs = new Document(rhsText);
+    const lhs = Document.deserialize(lhsText);
+    const rhs = Document.deserialize(rhsText);
     const change = AuthorDocDiff.diff(lhs, rhs);
 
-    expect(change.applyTheDiff(lhs).text).toEqual(rhs.text);
-    expect(change.invert().applyTheDiff(rhs).text).toEqual(lhs.text);
+    expect(change.apply(lhs).text).toEqual(rhs.text);
+    expect(change.invert().apply(rhs).text).toEqual(lhs.text);
 }
 
 describe("applying a difference to a document", () => {

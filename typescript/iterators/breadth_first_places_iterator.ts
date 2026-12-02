@@ -1,5 +1,5 @@
-import type { PlaceCell } from "../cells/place_cell";
-import type { Document } from "../storydoc";
+import type { PlaceCell } from "../storydoc/cells/place_cell";
+import type { Document } from "../storydoc/storydoc";
 
 export class BreadthFirstPlacesIterator implements Iterable<PlaceCell> {
     constructor(
@@ -9,12 +9,12 @@ export class BreadthFirstPlacesIterator implements Iterable<PlaceCell> {
 
     *[Symbol.iterator](): Iterator<PlaceCell> {
         const placesToVisit: PlaceCell[] = [];
-        let visiting: PlaceCell | undefined = this.place;
-        while (visiting !== undefined) {
-            const children = visiting.children(this.document);
+        let currentPlace: PlaceCell | undefined = this.place;
+        while (currentPlace !== undefined) {
+            const children = currentPlace.children(this.document);
             yield* children;
             placesToVisit.push(...children);
-            visiting = placesToVisit.shift();
+            currentPlace = placesToVisit.shift();
         }
     }
 }

@@ -1,0 +1,101 @@
+import type { AuthorDocChange } from "../author_doc_change";
+import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeKind,
+    deserializeSource,
+    serializeCell,
+} from "../../storydoc/parser";
+import { Document } from "../../storydoc/storydoc";
+
+export class CellTextChanged implements AuthorDocChange {
+    constructor(
+        readonly cellId: string,
+        readonly fromCharacter: number,
+        readonly textRemoved: string,
+        readonly textWritten: string,
+    ) {}
+
+    static fromTexts(
+        cellId: string,
+        textBefore: string,
+        textAfter: string,
+    ): CellTextChanged {
+        let commonPrefixLength = 0;
+        while (
+            commonPrefixLength < textBefore.length &&
+            commonPrefixLength < textAfter.length &&
+            textBefore[commonPrefixLength] ===
+                textAfter[commonPrefixLength]
+        ) {
+            commonPrefixLength += 1;
+        }
+        let commonSuffixLength = 0;
+        while (
+            commonSuffixLength <
+                textBefore.length - commonPrefixLength &&
+            commonSuffixLength <
+                textAfter.length - commonPrefixLength &&
+            textBefore[textBefore.length - 1 - commonSuffixLength] ===
+                textAfter[textAfter.length - 1 - commonSuffixLength]
+        ) {
+            commonSuffixLength += 1;
+        }
+        const textRemoved = textBefore.slice(
+            commonPrefixLength,
+            textBefore.length - commonSuffixLength,
+        );
+        const textWritten = textAfter.slice(
+            commonPrefixLength,
+            textAfter.length - commonSuffixLength,
+        );
+        return new CellTextChanged(
+            cellId,
+            commonPrefixLength,
+            textRemoved,
+            textWritten,
+        );
+    }
+
+    accept<Result>(visitor: AuthorDocChangeVisitor<Result>): Result {
+        return visitor.visitCellTextChanged(this);
+    }
+
+    invert(): CellTextChanged {
+        return new CellTextChanged(
+            this.cellId,
+            this.fromCharacter,
+            this.textWritten,
+            this.textRemoved,
+        );
+    }
+
+    textAfter(textBefore: string): string {
+        const prefix = textBefore.slice(0, this.fromCharacter);
+        const suffix = textBefore.slice(
+            this.fromCharacter + this.textRemoved.length,
+        );
+        return prefix + this.textWritten + suffix;
+    }
+
+    apply(doc: Document): Document {
+        const cells = doc.cells.flatMap((cell) => {
+            if (cell.uniqueId !== this.cellId) {
+                return [cell];
+            }
+            const cellText = cell.serialize();
+            const textBefore = deserializeSource(cellText);
+            const textAfter = this.textAfter(textBefore);
+            const kind = deserializeKind(cellText);
+            const attributes = deserializeAttributes(cellText);
+            const folded = deserializeFolded(cellText);
+            const updatedCellText = serializeCell(kind, cell.uniqueId, attributes, folded, textAfter);
+            const updatedCellDocument = Document.deserialize(updatedCellText);
+            const updatedCells = updatedCellDocument.cells;
+            return updatedCells;
+        });
+        const updatedDocument = Document.fromCells(cells, doc.path);
+        return updatedDocument;
+    }
+}

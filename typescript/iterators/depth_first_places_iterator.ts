@@ -1,5 +1,5 @@
-import type { PlaceCell } from "../cells/place_cell";
-import type { Document } from "../storydoc";
+import type { PlaceCell } from "../storydoc/cells/place_cell";
+import type { Document } from "../storydoc/storydoc";
 
 export class DepthFirstPlacesIterator implements Iterable<PlaceCell> {
     constructor(
@@ -11,11 +11,11 @@ export class DepthFirstPlacesIterator implements Iterable<PlaceCell> {
         const children = this.place.children(this.document);
         for (const child of children) {
             yield child;
-            const placesWithinTheChild = new DepthFirstPlacesIterator(
+            const descendantPlaces = new DepthFirstPlacesIterator(
                 this.document,
                 child,
             );
-            yield* placesWithinTheChild;
+            yield* descendantPlaces;
         }
     }
 }
