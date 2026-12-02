@@ -25,13 +25,42 @@ function deepCopy<Value>(value: Value): Value {
     return copiedValue;
 }
 
+interface CellType {
+    deserialize(text: string): Cell;
+}
+
 /** One thing the document is made of, and what it says it is. */
 export abstract class Cell {
+    private _textBeforeSuggestion: string | null = null;
+
     constructor(readonly uniqueId: string) {}
 
     abstract setFolded(folded: boolean): void;
 
     abstract getFolded(): boolean;
+
+    startSuggestion(): void {
+        if (this._textBeforeSuggestion === null) {
+            this._textBeforeSuggestion = this.serialize();
+        }
+    }
+
+    hasSuggestion(): boolean {
+        return this._textBeforeSuggestion !== null;
+    }
+
+    acceptSuggestion(): void {
+        this._textBeforeSuggestion = null;
+    }
+
+    rejectSuggestion(): void {
+        if (this._textBeforeSuggestion === null) {
+            return;
+        }
+        const cellType = this.constructor as unknown as CellType;
+        const cellBeforeSuggestion = cellType.deserialize(this._textBeforeSuggestion);
+        Object.assign(this, cellBeforeSuggestion);
+    }
 
     clone(): this {
         const clonedCell = deepCopy(this);
