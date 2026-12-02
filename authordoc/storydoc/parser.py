@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from uuid import uuid4
 
-WRITTEN_ATTRIBUTE = re.compile(r'([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"')
+ATTRIBUTE_PATTERN = re.compile(r'([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"')
 
 MARKER = re.compile(r"^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$")
 SUGGESTION_MARKER = re.compile(r"^<!--\s*suggestion:\s*(.*?)\s*-->\s*$")
@@ -24,7 +24,7 @@ def serialize_cell(
     folded_attributes = {FOLDED: TRUE} if folded else {}
     marker_attributes = {_UNIQUE_ID: unique_id, **attributes, **folded_attributes}
     serialized_attributes = "".join(
-        f' {name}="{written_attribute_value(value)}"'
+        f' {name}="{escape_attribute_value(value)}"'
         for name, value in marker_attributes.items()
     )
     marker = f"<!-- cell: {kind}{serialized_attributes} -->"
@@ -81,63 +81,63 @@ def _marker_match(text: str) -> re.Match[str]:
 def _marker_attributes(text: str) -> dict[str, str]:
     marker_match = _marker_match(text)
     serialized_attributes = marker_match.group(2)
-    marker_attributes = attributes_in(serialized_attributes)
+    marker_attributes = parse_attributes(serialized_attributes)
     return marker_attributes
 
 
 def split_comments(lines: list[str], line_indices: list[int]) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
-    kept_indices: list[int] = []
-    inside = False
+    content_line_indices: list[int] = []
+    in_comment = False
 
     for line, index in zip(lines, line_indices):
         # A comment may open on one line and close on another, and one never
         # closed runs to the end, so a line is only known by what came above it.
-        commented = inside
-        remainder: list[str] = []
-        rest = line
+        line_has_comment = in_comment
+        content_parts: list[str] = []
+        remaining_text = line
 
-        while rest:
-            if inside:
-                close = rest.find(_COMMENT_CLOSE)
-                if close < 0:
+        while remaining_text:
+            if in_comment:
+                comment_end = remaining_text.find(_COMMENT_CLOSE)
+                if comment_end < 0:
                     break
-                inside = False
-                rest = rest[close + len(_COMMENT_CLOSE) :]
+                in_comment = False
+                remaining_text = remaining_text[comment_end + len(_COMMENT_CLOSE) :]
             else:
-                opened = rest.find(_COMMENT_OPEN)
-                if opened < 0:
-                    remainder.append(rest)
+                comment_start = remaining_text.find(_COMMENT_OPEN)
+                if comment_start < 0:
+                    content_parts.append(remaining_text)
                     break
-                remainder.append(rest[:opened])
-                commented = True
-                inside = True
-                rest = rest[opened + len(_COMMENT_OPEN) :]
+                content_parts.append(remaining_text[:comment_start])
+                line_has_comment = True
+                in_comment = True
+                remaining_text = remaining_text[comment_start + len(_COMMENT_OPEN) :]
 
         # Prose standing beside a comment is still prose; only a line the comment
         # left nothing of is a comment line. A blank line the author wrote is not.
-        if commented and not "".join(remainder).strip():
-            if kept_indices:
-                ranges.append((kept_indices[0], kept_indices[-1]))
-                kept_indices = []
+        if line_has_comment and not "".join(content_parts).strip():
+            if content_line_indices:
+                ranges.append((content_line_indices[0], content_line_indices[-1]))
+                content_line_indices = []
         else:
-            kept_indices.append(index)
+            content_line_indices.append(index)
 
-    if kept_indices:
-        ranges.append((kept_indices[0], kept_indices[-1]))
+    if content_line_indices:
+        ranges.append((content_line_indices[0], content_line_indices[-1]))
 
     return ranges
 
 
-def attributes_in(text: str) -> dict[str, str]:
-    return {name: _unescaped(value) for name, value in WRITTEN_ATTRIBUTE.findall(text)}
+def parse_attributes(text: str) -> dict[str, str]:
+    return {name: _unescape_attribute_value(value) for name, value in ATTRIBUTE_PATTERN.findall(text)}
 
 
-def written_attribute_value(value: str) -> str:
+def escape_attribute_value(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
-def _unescaped(value: str) -> str:
+def _unescape_attribute_value(value: str) -> str:
     return re.sub(
         r"\\(.)",
         lambda escape: "\n" if escape.group(1) == "n" else escape.group(1),

@@ -15,7 +15,7 @@ class BreadthFirstPlacesIterator:
     def __iter__(self) -> Iterator[cells.PlaceCell]:
         places_to_visit: deque[cells.PlaceCell] = deque([self._place])
         while places_to_visit:
-            visiting = places_to_visit.popleft()
-            children = visiting.children(self._document)
+            current_place = places_to_visit.popleft()
+            children = current_place.children(self._document)
             yield from children
             places_to_visit.extend(children)

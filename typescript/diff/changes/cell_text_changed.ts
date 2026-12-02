@@ -17,42 +17,42 @@ export class CellTextChanged implements AuthorDocChange {
         readonly textWritten: string,
     ) {}
 
-    static between(
+    static fromTexts(
         cellId: string,
         textBefore: string,
         textAfter: string,
     ): CellTextChanged {
-        let charactersSameAtTheStart = 0;
+        let commonPrefixLength = 0;
         while (
-            charactersSameAtTheStart < textBefore.length &&
-            charactersSameAtTheStart < textAfter.length &&
-            textBefore[charactersSameAtTheStart] ===
-                textAfter[charactersSameAtTheStart]
+            commonPrefixLength < textBefore.length &&
+            commonPrefixLength < textAfter.length &&
+            textBefore[commonPrefixLength] ===
+                textAfter[commonPrefixLength]
         ) {
-            charactersSameAtTheStart += 1;
+            commonPrefixLength += 1;
         }
-        let charactersSameAtTheEnd = 0;
+        let commonSuffixLength = 0;
         while (
-            charactersSameAtTheEnd <
-                textBefore.length - charactersSameAtTheStart &&
-            charactersSameAtTheEnd <
-                textAfter.length - charactersSameAtTheStart &&
-            textBefore[textBefore.length - 1 - charactersSameAtTheEnd] ===
-                textAfter[textAfter.length - 1 - charactersSameAtTheEnd]
+            commonSuffixLength <
+                textBefore.length - commonPrefixLength &&
+            commonSuffixLength <
+                textAfter.length - commonPrefixLength &&
+            textBefore[textBefore.length - 1 - commonSuffixLength] ===
+                textAfter[textAfter.length - 1 - commonSuffixLength]
         ) {
-            charactersSameAtTheEnd += 1;
+            commonSuffixLength += 1;
         }
         const textRemoved = textBefore.slice(
-            charactersSameAtTheStart,
-            textBefore.length - charactersSameAtTheEnd,
+            commonPrefixLength,
+            textBefore.length - commonSuffixLength,
         );
         const textWritten = textAfter.slice(
-            charactersSameAtTheStart,
-            textAfter.length - charactersSameAtTheEnd,
+            commonPrefixLength,
+            textAfter.length - commonSuffixLength,
         );
         return new CellTextChanged(
             cellId,
-            charactersSameAtTheStart,
+            commonPrefixLength,
             textRemoved,
             textWritten,
         );
@@ -72,11 +72,11 @@ export class CellTextChanged implements AuthorDocChange {
     }
 
     textAfter(textBefore: string): string {
-        const textAhead = textBefore.slice(0, this.fromCharacter);
-        const textBehind = textBefore.slice(
+        const prefix = textBefore.slice(0, this.fromCharacter);
+        const suffix = textBefore.slice(
             this.fromCharacter + this.textRemoved.length,
         );
-        return textAhead + this.textWritten + textBehind;
+        return prefix + this.textWritten + suffix;
     }
 
     apply(doc: Document): Document {
@@ -85,11 +85,11 @@ export class CellTextChanged implements AuthorDocChange {
                 return cell;
             }
             const textAfter = this.textAfter(cell.source);
-            const rewritten = cell.withSource(textAfter);
-            return rewritten;
+            const updatedCell = cell.withSource(textAfter);
+            return updatedCell;
         });
-        const applied = Document.fromCells(cells, doc.path, doc.suggestions);
-        return applied;
+        const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
+        return updatedDocument;
     }
 
     serialize(): string {

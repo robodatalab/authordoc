@@ -29,10 +29,10 @@ export class CharacterCell extends Cell {
     }
 
     concepts(document: Document): SalientConceptCell[] {
-        const referenced = this.conceptIds.map((conceptId) =>
+        const referencedCells = this.conceptIds.map((conceptId) =>
             document.cellWithId(conceptId),
         );
-        const concepts = referenced.filter(
+        const concepts = referencedCells.filter(
             (cell) => cell instanceof SalientConceptCell,
         );
         return concepts;
@@ -40,14 +40,14 @@ export class CharacterCell extends Cell {
 
     withConcepts(concepts: readonly SalientConceptCell[]): CharacterCell {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
-        const supporting = new CharacterCell(
+        const updatedCell = new CharacterCell(
             this.title,
             this.source,
             this.folded,
             this.uniqueId,
             conceptIds,
         );
-        return supporting;
+        return updatedCell;
     }
 
     withSource(source: string): CharacterCell {

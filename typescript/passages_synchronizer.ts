@@ -76,7 +76,7 @@ export function synchronizePassages(oldDocument: Document, newDocument: Document
 
 export function withSynchronizedPassages(oldDocument: Document, newDocument: Document): Document {
     const passagesMovedDiff = synchronizePassages(oldDocument, newDocument);
-    const newDocumentWithUpdatedPassages = passagesMovedDiff.applyTheDiff(newDocument);
+    const newDocumentWithUpdatedPassages = passagesMovedDiff.apply(newDocument);
     return newDocumentWithUpdatedPassages;
 }
 

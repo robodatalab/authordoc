@@ -1,8 +1,8 @@
 import {
     CHANGE_MARKER,
     SUGGESTION_MARKER,
-    attributesIn,
-    writtenAttributeValue,
+    parseAttributes,
+    escapeAttributeValue,
 } from "./parser";
 
 const CELL_ID = "id";
@@ -14,10 +14,10 @@ export class ChangeMarker {
     ) {}
 
     serialize(): string {
-        const said = Object.entries(this.attributes)
-            .map(([name, value]) => ` ${name}="${writtenAttributeValue(value)}"`)
+        const serializedAttributes = Object.entries(this.attributes)
+            .map(([name, value]) => ` ${name}="${escapeAttributeValue(value)}"`)
             .join("");
-        const marker = `<!-- change: ${this.change}${said} -->`;
+        const marker = `<!-- change: ${this.change}${serializedAttributes} -->`;
         return marker;
     }
 
@@ -28,7 +28,7 @@ export class ChangeMarker {
         }
         const change = changeMarkerMatch[1];
         const serializedAttributes = changeMarkerMatch[2];
-        const attributes = attributesIn(serializedAttributes);
+        const attributes = parseAttributes(serializedAttributes);
         const changeMarker = new ChangeMarker(change, attributes);
         return changeMarker;
     }
@@ -46,10 +46,10 @@ export class Suggestion {
     ) {}
 
     serialize(): string {
-        const cellIdWritten = writtenAttributeValue(this.cellId);
-        const marker = `<!-- suggestion: ${CELL_ID}="${cellIdWritten}" -->`;
-        const changesWritten = this.changeMarkers.map((changeMarker) => changeMarker.serialize());
-        const text = [marker, ...changesWritten].join("\n");
+        const escapedCellId = escapeAttributeValue(this.cellId);
+        const marker = `<!-- suggestion: ${CELL_ID}="${escapedCellId}" -->`;
+        const changeLines = this.changeMarkers.map((changeMarker) => changeMarker.serialize());
+        const text = [marker, ...changeLines].join("\n");
         return text;
     }
 
@@ -61,7 +61,7 @@ export class Suggestion {
             throw new Error(`No suggestion marker is written as "${marker}"`);
         }
         const serializedAttributes = suggestionMarkerMatch[1];
-        const attributes = attributesIn(serializedAttributes);
+        const attributes = parseAttributes(serializedAttributes);
         const cellId = attributes[CELL_ID] ?? "";
         const changeLines = lines.slice(1);
         const changeMarkers = changeLines.map((line) => ChangeMarker.deserialize(line));

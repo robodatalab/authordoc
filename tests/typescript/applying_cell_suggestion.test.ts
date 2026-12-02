@@ -71,7 +71,7 @@ He heard the bell.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const changedText = changedDocument.serialize();
 
         expect(changedText).toBe(`<!-- cell: markdown id="c1" -->
@@ -123,7 +123,7 @@ The bell rings.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const changedText = changedDocument.serialize();
 
         expect(changedText).toBe(`<!-- cell: chapter id="h1" title="Bell" -->
@@ -171,7 +171,7 @@ A quiet man.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const changedText = changedDocument.serialize();
 
         expect(changedText).toBe(`<!-- cell: character id="v1" title="Varn" -->
@@ -202,7 +202,7 @@ He heard the bell.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const changedText = changedDocument.serialize();
 
         expect(changedText).toBe(`<!-- cell: markdown id="c1" -->
@@ -240,7 +240,7 @@ He heard the bell.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const changedText = changedDocument.serialize();
 
         expect(changedText).toBe(`<!-- cell: markdown id="c1" -->
@@ -277,9 +277,9 @@ He heard the bell.
             ),
         ]);
 
-        const changedDocument = diff.applyTheDiff(document);
+        const changedDocument = diff.apply(document);
         const inverseDiff = diff.invert();
-        const restoredDocument = inverseDiff.applyTheDiff(changedDocument);
+        const restoredDocument = inverseDiff.apply(changedDocument);
         const restoredText = restoredDocument.serialize();
 
         expect(restoredText).toBe(`<!-- cell: markdown id="c1" -->
@@ -362,7 +362,7 @@ He heard the bell.
 
         const diff = AuthorDocDiff.diff(documentBefore, documentAfter);
         const inverseDiff = diff.invert();
-        const restoredDocument = inverseDiff.applyTheDiff(documentAfter);
+        const restoredDocument = inverseDiff.apply(documentAfter);
         const restoredText = restoredDocument.serialize();
 
         expect(restoredText).toBe(`<!-- cell: markdown id="c1" -->

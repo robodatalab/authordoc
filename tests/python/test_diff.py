@@ -18,7 +18,7 @@ class Diff(unittest.TestCase):
 
         difference = AuthorDocDiff.diff(lhs, rhs)
 
-        self.assertTrue(difference.empty())
+        self.assertTrue(difference.is_empty())
 
 
 class InvertingADifference(unittest.TestCase):
@@ -29,7 +29,7 @@ class InvertingADifference(unittest.TestCase):
 
         inverted = difference.invert()
 
-        self.assertTrue(inverted.empty())
+        self.assertTrue(inverted.is_empty())
 
 
 class ApplyingADifference(unittest.TestCase):
@@ -88,9 +88,9 @@ class ApplyingADifference(unittest.TestCase):
         rhs = Document.deserialize(rhs_text)
         change = AuthorDocDiff.diff(lhs, rhs)
 
-        turned = change.apply_the_diff(lhs)
+        turned = change.apply(lhs)
         inverted = change.invert()
-        turned_back = inverted.apply_the_diff(rhs)
+        turned_back = inverted.apply(rhs)
 
         self.assertEqual(turned.text, rhs.text)
         self.assertEqual(turned_back.text, lhs.text)

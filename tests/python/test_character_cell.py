@@ -23,6 +23,7 @@ class CharacterConcepts(unittest.TestCase):
     def test_are_the_concepts_the_character_supports_in_its_order_leaving_out_what_is_no_concept(self) -> None:
         document = Document.deserialize(self.THE_STORY)
         varn = document.cell_with_id("v1")
+        assert isinstance(varn, CharacterCell)
 
         concepts = varn.concepts(document)
 

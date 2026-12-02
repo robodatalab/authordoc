@@ -71,18 +71,18 @@ export class Document {
     private _suggestions: readonly Suggestion[];
 
     constructor(
-        cells: readonly Cell[],
+        documentCells: readonly Cell[],
         private readonly _path: string | null = null,
         suggestions: readonly Suggestion[] = [],
     ) {
-        this._cells = [...cells];
+        this._cells = [...documentCells];
         this._suggestions = [...suggestions];
-        const suggestionWithoutItsCell = this._suggestions.find(
+        const orphanSuggestion = this._suggestions.find(
             (suggestion) => this.cellWithId(suggestion.cellId) === undefined,
         );
-        if (suggestionWithoutItsCell !== undefined) {
+        if (orphanSuggestion !== undefined) {
             throw new Error(
-                `The suggestion is for cell ${suggestionWithoutItsCell.cellId}, which the document does not have`,
+                `The suggestion is for cell ${orphanSuggestion.cellId}, which the document does not have`,
             );
         }
     }
@@ -104,14 +104,14 @@ export class Document {
      * the lines it is written on.
      */
     static fromCells(
-        cells: readonly Cell[],
+        documentCells: readonly Cell[],
         path: string | null = null,
         suggestions: readonly Suggestion[] = [],
     ): Document {
-        const written = new Document(cells, path, suggestions);
-        const serialized = written.serialize();
-        const built = Document.deserialize(serialized, path);
-        return built;
+        const document = new Document(documentCells, path, suggestions);
+        const serialized = document.serialize();
+        const roundTrippedDocument = Document.deserialize(serialized, path);
+        return roundTrippedDocument;
     }
 
     get path(): string | null {
@@ -120,8 +120,8 @@ export class Document {
 
     /** The cells, in their order: a copy, so changing it changes no document. */
     get cells(): readonly Cell[] {
-        const cells = [...this._cells];
-        return cells;
+        const cellsCopy = [...this._cells];
+        return cellsCopy;
     }
 
     /** @deprecated Use `serialize()`. */
@@ -131,28 +131,28 @@ export class Document {
     }
 
     serialize(): string {
-        const out: string[] = [];
+        const parts: string[] = [];
         for (const cell of this._cells) {
             const cellText = cell.serialize();
-            out.push(cellText);
-            out.push("");
+            parts.push(cellText);
+            parts.push("");
             const suggestion = this.suggestionFor(cell.uniqueId);
             if (suggestion !== undefined) {
                 const suggestionText = suggestion.serialize();
-                out.push(suggestionText);
-                out.push("");
+                parts.push(suggestionText);
+                parts.push("");
             }
         }
         const cellIds = this._cells.map((cell) => cell.uniqueId);
-        const suggestionsForNoCell = this._suggestions.filter(
+        const orphanSuggestions = this._suggestions.filter(
             (suggestion) => !cellIds.includes(suggestion.cellId),
         );
-        for (const suggestion of suggestionsForNoCell) {
+        for (const suggestion of orphanSuggestions) {
             const suggestionText = suggestion.serialize();
-            out.push(suggestionText);
-            out.push("");
+            parts.push(suggestionText);
+            parts.push("");
         }
-        const serialized = out.join("\n");
+        const serialized = parts.join("\n");
         return serialized;
     }
 
@@ -186,8 +186,8 @@ export class Document {
     ): Cell | undefined {
         for (const cell of this._cells) {
             const cellText = cell.serialize();
-            const kindOfTheCell = deserializeKind(cellText);
-            if (cell instanceof cellType && kindOfTheCell === kind) {
+            const cellKind = deserializeKind(cellText);
+            if (cell instanceof cellType && cellKind === kind) {
                 return cell;
             }
         }
@@ -199,15 +199,15 @@ export class Document {
      * added where it stands, and a cell left out is removed. No document is
      * changed: the one you hold stays as it is.
      */
-    withCells(cells: readonly Cell[]): Document {
-        const suggestionsOfTheCellsKept = this._suggestions.filter(
+    withCells(documentCells: readonly Cell[]): Document {
+        const remainingSuggestions = this._suggestions.filter(
             (suggestion) =>
-                cells.some((cell) => cell.uniqueId === suggestion.cellId),
+                documentCells.some((cell) => cell.uniqueId === suggestion.cellId),
         );
         const newDocument = Document.fromCells(
-            cells,
+            documentCells,
             this._path,
-            suggestionsOfTheCellsKept,
+            remainingSuggestions,
         );
         return newDocument;
     }
@@ -216,34 +216,34 @@ export class Document {
      * A new document with `cell` in the place of the cell with its id.
      */
     withCell(cell: Cell): Document {
-        const replaced = this._cells.map((held) =>
-            held.uniqueId === cell.uniqueId ? cell : held,
+        const updatedCells = this._cells.map((existingCell) =>
+            existingCell.uniqueId === cell.uniqueId ? cell : existingCell,
         );
-        const withTheCell = this.withCells(replaced);
-        return withTheCell;
+        const updatedDocument = this.withCells(updatedCells);
+        return updatedDocument;
     }
 
     withSuggestion(suggestion: Suggestion): Document {
-        const others = this._suggestions.filter(
-            (held) => held.cellId !== suggestion.cellId,
+        const otherSuggestions = this._suggestions.filter(
+            (existingSuggestion) => existingSuggestion.cellId !== suggestion.cellId,
         );
-        const withTheSuggestion = Document.fromCells(this._cells, this._path, [
-            ...others,
+        const updatedDocument = Document.fromCells(this._cells, this._path, [
+            ...otherSuggestions,
             suggestion,
         ]);
-        return withTheSuggestion;
+        return updatedDocument;
     }
 
     withoutSuggestion(cellId: string): Document {
-        const others = this._suggestions.filter(
-            (held) => held.cellId !== cellId,
+        const otherSuggestions = this._suggestions.filter(
+            (existingSuggestion) => existingSuggestion.cellId !== cellId,
         );
-        const withoutTheSuggestion = Document.fromCells(
+        const updatedDocument = Document.fromCells(
             this._cells,
             this._path,
-            others,
+            otherSuggestions,
         );
-        return withoutTheSuggestion;
+        return updatedDocument;
     }
 
     toString(): string {

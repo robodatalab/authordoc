@@ -30,11 +30,11 @@ export class CellSuggestionChanged implements AuthorDocChange {
     apply(doc: Document): Document {
         const suggestionAfter = this.suggestionAfter;
         if (suggestionAfter === undefined) {
-            const withoutTheSuggestion = doc.withoutSuggestion(this.cellId);
-            return withoutTheSuggestion;
+            const updatedDocument = doc.withoutSuggestion(this.cellId);
+            return updatedDocument;
         }
-        const withTheSuggestion = doc.withSuggestion(suggestionAfter);
-        return withTheSuggestion;
+        const updatedDocument = doc.withSuggestion(suggestionAfter);
+        return updatedDocument;
     }
 
     serialize(): string {

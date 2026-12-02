@@ -30,10 +30,10 @@ export class AuthorDocDiff {
             cellIndex >= 0;
             cellIndex--
         ) {
-            const cellInLhs = lhs.cells[cellIndex];
-            if (!cellIdsInRhs.includes(cellInLhs.uniqueId)) {
-                const suggestionInLhs = lhs.suggestionFor(cellInLhs.uniqueId);
-                const removed = new CellRemoved(cellIndex, cellInLhs, suggestionInLhs);
+            const lhsCell = lhs.cells[cellIndex];
+            if (!cellIdsInRhs.includes(lhsCell.uniqueId)) {
+                const suggestionInLhs = lhs.suggestionFor(lhsCell.uniqueId);
+                const removed = new CellRemoved(cellIndex, lhsCell, suggestionInLhs);
                 changes.push(removed);
             }
         }
@@ -44,10 +44,10 @@ export class AuthorDocDiff {
         const cellIdsAfter = cellIdsInRhs.filter((cellId) =>
             cellIdsInLhs.includes(cellId),
         );
-        const theyStandInTheSameOrder = cellIdsBefore.every(
-            (cellId, standing) => cellId === cellIdsAfter[standing],
+        const isSameOrder = cellIdsBefore.every(
+            (cellId, index) => cellId === cellIdsAfter[index],
         );
-        if (!theyStandInTheSameOrder) {
+        if (!isSameOrder) {
             changes.push(new CellsMoved(cellIdsBefore, cellIdsAfter));
         }
 
@@ -67,7 +67,7 @@ export class AuthorDocDiff {
                 changes.push(new CellHeaderChanged(headerBefore, headerAfter));
             }
             if (cellInLhs.source !== cellInRhs.source) {
-                const cellTextChanged = CellTextChanged.between(
+                const cellTextChanged = CellTextChanged.fromTexts(
                     cellInRhs.uniqueId,
                     cellInLhs.source,
                     cellInRhs.source,
@@ -76,11 +76,11 @@ export class AuthorDocDiff {
             }
         }
 
-        const cellIdsSuggested = new Set([
+        const suggestedCellIds = new Set([
             ...lhs.suggestions.map((suggestion) => suggestion.cellId),
             ...rhs.suggestions.map((suggestion) => suggestion.cellId),
         ]);
-        for (const cellId of cellIdsSuggested) {
+        for (const cellId of suggestedCellIds) {
             if (!cellIdsInLhs.includes(cellId) || !cellIdsInRhs.includes(cellId)) {
                 continue;
             }
@@ -101,7 +101,7 @@ export class AuthorDocDiff {
         return new AuthorDocDiff(changes);
     }
 
-    static fromSuggestion(suggestion: Suggestion): AuthorDocDiff {
+    static fromSuggestion(sourceSuggestion: Suggestion): AuthorDocDiff {
         const changeTypes = new Map<
             string,
             { deserialize(text: string, cellId: string): AuthorDocChange }
@@ -114,7 +114,7 @@ export class AuthorDocDiff {
             [CELL_SUGGESTION_CHANGED, CellSuggestionChanged],
         ]);
         const changes: AuthorDocChange[] = [];
-        for (const changeMarker of suggestion.changeMarkers) {
+        for (const changeMarker of sourceSuggestion.changeMarkers) {
             const changeType = changeTypes.get(changeMarker.change);
             if (changeType === undefined) {
                 throw new Error(
@@ -124,12 +124,12 @@ export class AuthorDocDiff {
             const changeText = changeMarker.serialize();
             const change = changeType.deserialize(
                 changeText,
-                suggestion.cellId,
+                sourceSuggestion.cellId,
             );
             changes.push(change);
         }
-        const fromTheSuggestion = new AuthorDocDiff(changes);
-        return fromTheSuggestion;
+        const suggestionDiff = new AuthorDocDiff(changes);
+        return suggestionDiff;
     }
 
     toSuggestion(cellId: string): Suggestion {
@@ -142,19 +142,19 @@ export class AuthorDocDiff {
         return suggestion;
     }
 
-    empty(): boolean {
+    isEmpty(): boolean {
         return this.changes.length === 0;
     }
 
-    followedBy(diffsAfterIt: readonly AuthorDocDiff[]): AuthorDocDiff {
-        const changesAfterIt = diffsAfterIt.flatMap((diff) => diff.changes);
-        return new AuthorDocDiff([...this.changes, ...changesAfterIt]);
+    concat(otherDiffs: readonly AuthorDocDiff[]): AuthorDocDiff {
+        const otherChanges = otherDiffs.flatMap((diff) => diff.changes);
+        return new AuthorDocDiff([...this.changes, ...otherChanges]);
     }
 
     invert(): AuthorDocDiff {
         const changesInReverse = [...this.changes].reverse();
-        const inverted = changesInReverse.map((change) => change.invert());
-        return new AuthorDocDiff(inverted);
+        const inverse = changesInReverse.map((change) => change.invert());
+        return new AuthorDocDiff(inverse);
     }
 
     /**
@@ -165,11 +165,11 @@ export class AuthorDocDiff {
      * documents does. Change a document otherwise with `Document.withCells` or
      * `Document.withCell`.
      */
-    applyTheDiff(document: Document): Document {
-        let applied = document;
+    apply(document: Document): Document {
+        let updatedDocument = document;
         for (const change of this.changes) {
-            applied = change.apply(applied);
+            updatedDocument = change.apply(updatedDocument);
         }
-        return applied;
+        return updatedDocument;
     }
 }

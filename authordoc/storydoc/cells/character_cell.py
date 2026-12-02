@@ -28,14 +28,14 @@ class CharacterCell(cell.Cell):
         object.__setattr__(self, "concept_ids", tuple(self.concept_ids))
 
     def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
-        referenced = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
-        concepts = [held for held in referenced if isinstance(held, cells.SalientConceptCell)]
+        referenced_cells = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
+        concepts = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.SalientConceptCell)]
         return concepts
 
     def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> CharacterCell:
         concept_ids = [concept.unique_id for concept in concepts]
-        supporting = replace(self, concept_ids=concept_ids)
-        return supporting
+        updated_cell = replace(self, concept_ids=concept_ids)
+        return updated_cell
 
     def with_source(self, source: str) -> CharacterCell:
         return replace(self, source=source)

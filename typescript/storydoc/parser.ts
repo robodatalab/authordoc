@@ -1,4 +1,4 @@
-export const WRITTEN_ATTRIBUTE = /([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"/g;
+export const ATTRIBUTE_PATTERN = /([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"/g;
 
 export const MARKER =
     /^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$/;
@@ -27,7 +27,7 @@ export function serializeCell(
         ...foldedAttributes,
     };
     const serializedAttributes = Object.entries(markerAttributes)
-        .map(([name, value]) => ` ${name}="${writtenAttributeValue(value)}"`)
+        .map(([name, value]) => ` ${name}="${escapeAttributeValue(value)}"`)
         .join("");
     const marker = `<!-- cell: ${kind}${serializedAttributes} -->`;
     if (source === "") {
@@ -44,20 +44,20 @@ export function deserializeKind(text: string): string {
 }
 
 export function deserializeAttributes(text: string): Record<string, string> {
-    const attributes = markerAttributesIn(text);
+    const attributes = parseMarkerAttributes(text);
     delete attributes[UNIQUE_ID];
     delete attributes[FOLDED];
     return attributes;
 }
 
 export function deserializeUniqueId(text: string): string {
-    const markerAttributes = markerAttributesIn(text);
+    const markerAttributes = parseMarkerAttributes(text);
     const uniqueId = markerAttributes[UNIQUE_ID] || crypto.randomUUID();
     return uniqueId;
 }
 
 export function deserializeFolded(text: string): boolean {
-    const markerAttributes = markerAttributesIn(text);
+    const markerAttributes = parseMarkerAttributes(text);
     const folded = markerAttributes[FOLDED] === TRUE;
     return folded;
 }
@@ -80,10 +80,10 @@ function matchMarker(text: string): RegExpExecArray {
     return markerMatch;
 }
 
-function markerAttributesIn(text: string): Record<string, string> {
+function parseMarkerAttributes(text: string): Record<string, string> {
     const markerMatch = matchMarker(text);
     const serializedAttributes = markerMatch[2];
-    const markerAttributes = attributesIn(serializedAttributes);
+    const markerAttributes = parseAttributes(serializedAttributes);
     return markerAttributes;
 }
 
@@ -92,82 +92,82 @@ export function splitComments(
     lineIndices: number[],
 ): [number, number][] {
     const ranges: [number, number][] = [];
-    let keptIndices: number[] = [];
-    let inside = false;
+    let contentLineIndices: number[] = [];
+    let inComment = false;
 
     for (
-        let zipped = 0;
-        zipped < Math.min(lines.length, lineIndices.length);
-        zipped += 1
+        let position = 0;
+        position < Math.min(lines.length, lineIndices.length);
+        position += 1
     ) {
-        const line = lines[zipped];
-        const index = lineIndices[zipped];
+        const line = lines[position];
+        const index = lineIndices[position];
         // A comment may open on one line and close on another, and one never
         // closed runs to the end, so a line is only known by what came above it.
-        let commented = inside;
-        const remainder: string[] = [];
-        let rest = line;
+        let lineHasComment = inComment;
+        const contentParts: string[] = [];
+        let remainingText = line;
 
-        while (rest) {
-            if (inside) {
-                const close = rest.indexOf(COMMENT_CLOSE);
-                if (close < 0) {
+        while (remainingText) {
+            if (inComment) {
+                const commentEnd = remainingText.indexOf(COMMENT_CLOSE);
+                if (commentEnd < 0) {
                     break;
                 }
-                inside = false;
-                rest = rest.slice(close + COMMENT_CLOSE.length);
+                inComment = false;
+                remainingText = remainingText.slice(commentEnd + COMMENT_CLOSE.length);
             } else {
-                const opened = rest.indexOf(COMMENT_OPEN);
-                if (opened < 0) {
-                    remainder.push(rest);
+                const commentStart = remainingText.indexOf(COMMENT_OPEN);
+                if (commentStart < 0) {
+                    contentParts.push(remainingText);
                     break;
                 }
-                remainder.push(rest.slice(0, opened));
-                commented = true;
-                inside = true;
-                rest = rest.slice(opened + COMMENT_OPEN.length);
+                contentParts.push(remainingText.slice(0, commentStart));
+                lineHasComment = true;
+                inComment = true;
+                remainingText = remainingText.slice(commentStart + COMMENT_OPEN.length);
             }
         }
 
         // Prose standing beside a comment is still prose; only a line the comment
         // left nothing of is a comment line. A blank line the author wrote is not.
-        if (commented && !remainder.join("").trim()) {
-            if (keptIndices.length > 0) {
+        if (lineHasComment && !contentParts.join("").trim()) {
+            if (contentLineIndices.length > 0) {
                 ranges.push([
-                    keptIndices[0],
-                    keptIndices[keptIndices.length - 1],
+                    contentLineIndices[0],
+                    contentLineIndices[contentLineIndices.length - 1],
                 ]);
-                keptIndices = [];
+                contentLineIndices = [];
             }
         } else {
-            keptIndices.push(index);
+            contentLineIndices.push(index);
         }
     }
 
-    if (keptIndices.length > 0) {
-        ranges.push([keptIndices[0], keptIndices[keptIndices.length - 1]]);
+    if (contentLineIndices.length > 0) {
+        ranges.push([contentLineIndices[0], contentLineIndices[contentLineIndices.length - 1]]);
     }
 
     return ranges;
 }
 
-export function attributesIn(text: string): Record<string, string> {
+export function parseAttributes(text: string): Record<string, string> {
     return Object.fromEntries(
-        Array.from(text.matchAll(WRITTEN_ATTRIBUTE), ([, name, value]) => [
+        Array.from(text.matchAll(ATTRIBUTE_PATTERN), ([, name, value]) => [
             name,
-            unescaped(value),
+            unescapeAttributeValue(value),
         ]),
     );
 }
 
-export function writtenAttributeValue(value: string): string {
+export function escapeAttributeValue(value: string): string {
     return value
         .replace(/\\/g, "\\\\")
         .replace(/"/g, '\\"')
         .replace(/\n/g, "\\n");
 }
 
-function unescaped(value: string): string {
+function unescapeAttributeValue(value: string): string {
     return value.replace(/\\(.)/g, (_, escaped: string) =>
         escaped === "n" ? "\n" : escaped,
     );

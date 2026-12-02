@@ -32,21 +32,21 @@ export class CellRemoved implements AuthorDocChange {
     }
 
     invert(): CellAdded {
-        const inverted = new CellAdded(this.cellIndex, this.cell, this.suggestion);
-        return inverted;
+        const inverse = new CellAdded(this.cellIndex, this.cell, this.suggestion);
+        return inverse;
     }
 
     apply(doc: Document): Document {
         const cellsBefore = doc.cells;
-        const cellsAbove = cellsBefore.slice(0, this.cellIndex);
-        const cellsBelow = cellsBefore.slice(this.cellIndex + 1);
-        const cells = [...cellsAbove, ...cellsBelow];
-        const cellIdsKept = cells.map((cell) => cell.uniqueId);
-        const suggestionsOfTheCellsKept = doc.suggestions.filter((suggestion) =>
-            cellIdsKept.includes(suggestion.cellId),
+        const leadingCells = cellsBefore.slice(0, this.cellIndex);
+        const trailingCells = cellsBefore.slice(this.cellIndex + 1);
+        const cells = [...leadingCells, ...trailingCells];
+        const remainingCellIds = cells.map((cell) => cell.uniqueId);
+        const remainingSuggestions = doc.suggestions.filter((suggestion) =>
+            remainingCellIds.includes(suggestion.cellId),
         );
-        const applied = Document.fromCells(cells, doc.path, suggestionsOfTheCellsKept);
-        return applied;
+        const updatedDocument = Document.fromCells(cells, doc.path, remainingSuggestions);
+        return updatedDocument;
     }
 
     serialize(): string {
@@ -89,8 +89,8 @@ export class CellRemoved implements AuthorDocChange {
         delete header[FOLDED];
         const cellText = serializeCell(kind, cellId, header, folded, source);
         const document = Document.deserialize(cellText);
-        const cellsOfTheDocument = document.cells;
-        const change = new CellRemoved(cellIndex, cellsOfTheDocument[0]);
+        const documentCells = document.cells;
+        const change = new CellRemoved(cellIndex, documentCells[0]);
         return change;
     }
 }

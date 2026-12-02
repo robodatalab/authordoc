@@ -10,29 +10,29 @@ export class ChaptersIterator implements Iterable<
     constructor(private readonly document: Document) {}
 
     *[Symbol.iterator](): Iterator<[string, ChapterLinesIterator]> {
-        let chaptersFound = 0;
+        let chapterCount = 0;
         let title: string | null = null;
-        let cellsOfTheChapter: Cell[] = [];
+        let chapterCells: Cell[] = [];
         for (const cell of this.document.cells) {
             if (cell instanceof ChapterCell) {
                 if (title !== null) {
                     const chapterLines = new ChapterLinesIterator(
                         this.document,
-                        cellsOfTheChapter,
+                        chapterCells,
                     );
                     yield [title, chapterLines];
                 }
-                chaptersFound += 1;
-                title = cell.title || `Chapter ${chaptersFound}`;
-                cellsOfTheChapter = [];
+                chapterCount += 1;
+                title = cell.title || `Chapter ${chapterCount}`;
+                chapterCells = [];
             } else if (title !== null) {
-                cellsOfTheChapter.push(cell);
+                chapterCells.push(cell);
             }
         }
         if (title !== null) {
             const chapterLines = new ChapterLinesIterator(
                 this.document,
-                cellsOfTheChapter,
+                chapterCells,
             );
             yield [title, chapterLines];
         }

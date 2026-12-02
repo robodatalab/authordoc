@@ -23,26 +23,26 @@ class PlaceCell(cell.Cell):
     parent_id: str = ""
 
     def parent(self, document: storydoc.Document) -> PlaceCell | None:
-        referenced = document.cell_with_id(self.parent_id)
-        parent = referenced if isinstance(referenced, PlaceCell) else None
+        referenced_cell = document.cell_with_id(self.parent_id)
+        parent = referenced_cell if isinstance(referenced_cell, PlaceCell) else None
         return parent
 
     def ancestors(self, document: storydoc.Document) -> list[PlaceCell]:
         ancestors: list[PlaceCell] = []
         parent = self.parent(document)
         while parent is not None:
-            reached = parent
-            is_a_cycle = reached.unique_id == self.unique_id or any(
-                outer.unique_id == reached.unique_id for outer in ancestors
+            ancestor = parent
+            is_cycle = ancestor.unique_id == self.unique_id or any(
+                visited_ancestor.unique_id == ancestor.unique_id for visited_ancestor in ancestors
             )
-            if is_a_cycle:
+            if is_cycle:
                 return []
-            ancestors.append(reached)
-            parent = reached.parent(document)
+            ancestors.append(ancestor)
+            parent = ancestor.parent(document)
         return ancestors
 
     def children(self, document: storydoc.Document) -> list[PlaceCell]:
-        places = [held for held in document.cells if isinstance(held, PlaceCell)]
+        places = [document_cell for document_cell in document.cells if isinstance(document_cell, PlaceCell)]
         children: list[PlaceCell] = []
         for place in places:
             ancestors = place.ancestors(document)
@@ -52,8 +52,8 @@ class PlaceCell(cell.Cell):
 
     def with_parent(self, parent: PlaceCell | None) -> PlaceCell:
         parent_id = "" if parent is None else parent.unique_id
-        placed = replace(self, parent_id=parent_id)
-        return placed
+        updated_cell = replace(self, parent_id=parent_id)
+        return updated_cell
 
     def with_source(self, source: str) -> PlaceCell:
         return replace(self, source=source)

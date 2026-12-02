@@ -15,5 +15,5 @@ class DepthFirstPlacesIterator:
         children = self._place.children(self._document)
         for child in children:
             yield child
-            places_within_the_child = DepthFirstPlacesIterator(self._document, child)
-            yield from places_within_the_child
+            descendant_places = DepthFirstPlacesIterator(self._document, child)
+            yield from descendant_places

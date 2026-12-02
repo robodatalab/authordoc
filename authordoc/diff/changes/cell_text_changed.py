@@ -27,38 +27,38 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
     text_written: str
 
     @classmethod
-    def between(cls, cell_id: str, text_before: str, text_after: str) -> CellTextChanged:
-        characters_same_at_the_start = 0
+    def from_texts(cls, cell_id: str, text_before: str, text_after: str) -> CellTextChanged:
+        common_prefix_length = 0
         while (
-            characters_same_at_the_start < len(text_before)
-            and characters_same_at_the_start < len(text_after)
-            and text_before[characters_same_at_the_start] == text_after[characters_same_at_the_start]
+            common_prefix_length < len(text_before)
+            and common_prefix_length < len(text_after)
+            and text_before[common_prefix_length] == text_after[common_prefix_length]
         ):
-            characters_same_at_the_start += 1
-        characters_same_at_the_end = 0
+            common_prefix_length += 1
+        common_suffix_length = 0
         while (
-            characters_same_at_the_end < len(text_before) - characters_same_at_the_start
-            and characters_same_at_the_end < len(text_after) - characters_same_at_the_start
-            and text_before[len(text_before) - 1 - characters_same_at_the_end]
-            == text_after[len(text_after) - 1 - characters_same_at_the_end]
+            common_suffix_length < len(text_before) - common_prefix_length
+            and common_suffix_length < len(text_after) - common_prefix_length
+            and text_before[len(text_before) - 1 - common_suffix_length]
+            == text_after[len(text_after) - 1 - common_suffix_length]
         ):
-            characters_same_at_the_end += 1
-        text_removed = text_before[characters_same_at_the_start : len(text_before) - characters_same_at_the_end]
-        text_written = text_after[characters_same_at_the_start : len(text_after) - characters_same_at_the_end]
-        changed = cls(cell_id, characters_same_at_the_start, text_removed, text_written)
-        return changed
+            common_suffix_length += 1
+        text_removed = text_before[common_prefix_length : len(text_before) - common_suffix_length]
+        text_written = text_after[common_prefix_length : len(text_after) - common_suffix_length]
+        change = cls(cell_id, common_prefix_length, text_removed, text_written)
+        return change
 
     def accept(self, visitor: author_doc_change_visitor.AuthorDocChangeVisitor[_Result]) -> _Result:
         return visitor.visit_cell_text_changed(self)
 
     def invert(self) -> CellTextChanged:
-        inverted = CellTextChanged(self.cell_id, self.from_character, self.text_written, self.text_removed)
-        return inverted
+        inverse = CellTextChanged(self.cell_id, self.from_character, self.text_written, self.text_removed)
+        return inverse
 
     def text_after(self, text_before: str) -> str:
-        text_ahead = text_before[: self.from_character]
-        text_behind = text_before[self.from_character + len(self.text_removed) :]
-        return text_ahead + self.text_written + text_behind
+        prefix = text_before[: self.from_character]
+        suffix = text_before[self.from_character + len(self.text_removed) :]
+        return prefix + self.text_written + suffix
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
         cells_after: list[cell.Cell] = []
@@ -67,10 +67,10 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
                 cells_after.append(c)
                 continue
             text_after = self.text_after(c.source)
-            rewritten = c.with_source(text_after)
-            cells_after.append(rewritten)
-        applied = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
-        return applied
+            updated_cell = c.with_source(text_after)
+            cells_after.append(updated_cell)
+        updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
+        return updated_document
 
     def serialize(self) -> str:
         from_character = str(self.from_character)

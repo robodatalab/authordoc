@@ -44,7 +44,7 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
 
     text(range: StoryWordRange): string {
         const spans = this.spans(range);
-        const textsOfTheCells = spans.map((span) => {
+        const cellTexts = spans.map((span) => {
             const cell = this.document.cellWithId(span.cellId);
             return (
                 cell?.source.slice(
@@ -53,7 +53,7 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
                 ) ?? ""
             );
         });
-        return textsOfTheCells.join("\n\n");
+        return cellTexts.join("\n\n");
     }
 
     spans(range: StoryWordRange): StoryTextSpan[] {
@@ -71,17 +71,17 @@ export class StoryWordsIterator implements Iterable<StoryWord> {
         startCharacterOffsetInCell: number,
         endCharacterOffsetInCell: number,
     ): StoryWordRange | null {
-        const wordsTouched = Array.from(this).filter(
+        const overlappingWords = Array.from(this).filter(
             (word) =>
                 word.cellId === cellId &&
                 word.startCharacterOffsetInCell < endCharacterOffsetInCell &&
                 startCharacterOffsetInCell < word.endCharacterOffsetInCell,
         );
-        if (wordsTouched.length === 0) {
+        if (overlappingWords.length === 0) {
             return null;
         }
-        const firstWord = wordsTouched[0];
-        const lastWord = wordsTouched[wordsTouched.length - 1];
+        const firstWord = overlappingWords[0];
+        const lastWord = overlappingWords[overlappingWords.length - 1];
         const storyWordRange = new StoryWordRange(
             cellId,
             firstWord.startCharacterOffsetInCell,

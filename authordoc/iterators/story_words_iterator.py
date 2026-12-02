@@ -46,14 +46,14 @@ class StoryWordsIterator:
 
     def text(self, story_word_range: cells.StoryWordRange) -> str:
         spans = self.spans(story_word_range)
-        texts_of_the_cells: list[str] = []
+        cell_texts: list[str] = []
         for span in spans:
             cell = self._document.cell_with_id(span.cell_id)
             start = span.start_character_offset_in_cell
             end = span.end_character_offset_in_cell
-            text_of_the_cell = cell.source[start:end] if cell else ""
-            texts_of_the_cells.append(text_of_the_cell)
-        return "\n\n".join(texts_of_the_cells)
+            cell_text = cell.source[start:end] if cell else ""
+            cell_texts.append(cell_text)
+        return "\n\n".join(cell_texts)
 
     def spans(self, story_word_range: cells.StoryWordRange) -> list[StoryTextSpan]:
         prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
@@ -69,17 +69,17 @@ class StoryWordsIterator:
         start_character_offset_in_cell: int,
         end_character_offset_in_cell: int,
     ) -> cells.StoryWordRange | None:
-        words_touched = [
+        overlapping_words = [
             word
             for word in self
             if word.cell_id == cell_id
             and word.start_character_offset_in_cell < end_character_offset_in_cell
             and start_character_offset_in_cell < word.end_character_offset_in_cell
         ]
-        if not words_touched:
+        if not overlapping_words:
             return None
-        first_word = words_touched[0]
-        last_word = words_touched[-1]
+        first_word = overlapping_words[0]
+        last_word = overlapping_words[-1]
         story_word_range = cells.StoryWordRange(
             cell_id,
             first_word.start_character_offset_in_cell,

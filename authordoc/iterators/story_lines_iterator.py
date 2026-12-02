@@ -20,35 +20,35 @@ class StoryLinesIterator:
 
     def __iter__(self) -> Iterator[tuple[int, str]]:
         lines = self._document.lines
-        line_indices_of_cells: list[list[int]] = []
-        inside_a_cell = False
+        line_indices_by_cell: list[list[int]] = []
+        in_cell = False
         for index, line in enumerate(lines):
             if parser.SUGGESTION_MARKER.match(line):
-                inside_a_cell = False
+                in_cell = False
                 continue
             if parser.MARKER.match(line):
-                line_indices_of_cells.append([])
-                inside_a_cell = True
+                line_indices_by_cell.append([])
+                in_cell = True
                 continue
-            if inside_a_cell and line != "":
-                line_indices_of_cells[-1].append(index)
+            if in_cell and line != "":
+                line_indices_by_cell[-1].append(index)
 
         prose_cells = prose_cells_iterator.ProseCellsIterator(self._document)
         prose_cell_ids = {prose_cell.unique_id for prose_cell in prose_cells}
         document_cells = self._document.cells
-        cells_to_read = document_cells if self._cells is None else self._cells
-        cell_ids_to_read = {cell_to_read.unique_id for cell_to_read in cells_to_read}
-        for c, line_indices in zip(document_cells, line_indices_of_cells):
-            if c.unique_id not in prose_cell_ids or c.unique_id not in cell_ids_to_read:
+        selected_cells = document_cells if self._cells is None else self._cells
+        selected_cell_ids = {selected_cell.unique_id for selected_cell in selected_cells}
+        for c, line_indices in zip(document_cells, line_indices_by_cell):
+            if c.unique_id not in prose_cell_ids or c.unique_id not in selected_cell_ids:
                 continue
             if not line_indices:
                 continue
-            covered = list(range(line_indices[0], line_indices[-1] + 1))
-            covered_lines = [lines[i] for i in covered]
+            covered_line_indices = list(range(line_indices[0], line_indices[-1] + 1))
+            covered_lines = [lines[i] for i in covered_line_indices]
             # A cell's prose may carry the author's own notes, and those are no
             # more story than the markers around them.
-            kept_ranges = parser.split_comments(covered_lines, covered)
-            for kept_first, kept_last in kept_ranges:
-                for index in range(kept_first, kept_last + 1):
+            content_ranges = parser.split_comments(covered_lines, covered_line_indices)
+            for range_start, range_end in content_ranges:
+                for index in range(range_start, range_end + 1):
                     if lines[index].strip():
                         yield index, lines[index]

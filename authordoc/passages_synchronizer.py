@@ -74,7 +74,7 @@ def synchronize_passages(old_document: storydoc.Document, new_document: storydoc
 
 def with_synchronized_passages(old_document: storydoc.Document, new_document: storydoc.Document) -> storydoc.Document:
     passages_moved_diff = synchronize_passages(old_document, new_document)
-    new_document_with_updated_passages = passages_moved_diff.apply_the_diff(new_document)
+    new_document_with_updated_passages = passages_moved_diff.apply(new_document)
     return new_document_with_updated_passages
 
 

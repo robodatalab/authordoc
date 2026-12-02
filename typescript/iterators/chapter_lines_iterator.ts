@@ -9,11 +9,11 @@ export class ChapterLinesIterator implements Iterable<[number, string]> {
     ) {}
 
     *[Symbol.iterator](): Iterator<[number, string]> {
-        const linesOfTheCells = new StoryLinesIterator(
+        const storyLines = new StoryLinesIterator(
             this.document,
             this.cells,
         );
-        yield* linesOfTheCells;
+        yield* storyLines;
     }
 
     text(): string {

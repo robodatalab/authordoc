@@ -15,20 +15,20 @@ export class StoryLinesIterator implements Iterable<[number, string]> {
 
     *[Symbol.iterator](): Iterator<[number, string]> {
         const lines = this.document.lines;
-        const lineIndicesOfCells: number[][] = [];
-        let insideACell = false;
+        const lineIndicesByCell: number[][] = [];
+        let inCell = false;
         for (const [index, line] of lines.entries()) {
             if (SUGGESTION_MARKER.test(line)) {
-                insideACell = false;
+                inCell = false;
                 continue;
             }
             if (MARKER.test(line)) {
-                lineIndicesOfCells.push([]);
-                insideACell = true;
+                lineIndicesByCell.push([]);
+                inCell = true;
                 continue;
             }
-            if (insideACell && line !== "") {
-                lineIndicesOfCells[lineIndicesOfCells.length - 1].push(index);
+            if (inCell && line !== "") {
+                lineIndicesByCell[lineIndicesByCell.length - 1].push(index);
             }
         }
 
@@ -38,15 +38,15 @@ export class StoryLinesIterator implements Iterable<[number, string]> {
             proseCellIds.add(proseCell.uniqueId);
         }
         const documentCells = this.document.cells;
-        const cellsToRead = this.cells ?? documentCells;
-        const cellIdsToRead = new Set(
-            cellsToRead.map((cellToRead) => cellToRead.uniqueId),
+        const selectedCells = this.cells ?? documentCells;
+        const selectedCellIds = new Set(
+            selectedCells.map((selectedCell) => selectedCell.uniqueId),
         );
         for (const [cellIndex, cell] of documentCells.entries()) {
-            const lineIndices = lineIndicesOfCells[cellIndex];
+            const lineIndices = lineIndicesByCell[cellIndex];
             if (
                 !proseCellIds.has(cell.uniqueId) ||
-                !cellIdsToRead.has(cell.uniqueId)
+                !selectedCellIds.has(cell.uniqueId)
             ) {
                 continue;
             }
@@ -55,16 +55,16 @@ export class StoryLinesIterator implements Iterable<[number, string]> {
             }
             const first = lineIndices[0];
             const final = lineIndices[lineIndices.length - 1];
-            const covered = Array.from(
+            const coveredLineIndices = Array.from(
                 { length: final + 1 - first },
                 (_, offset) => first + offset,
             );
-            const coveredLines = covered.map((i) => lines[i]);
+            const coveredLines = coveredLineIndices.map((i) => lines[i]);
             // A cell's prose may carry the author's own notes, and those are no
             // more story than the markers around them.
-            const keptRanges = splitComments(coveredLines, covered);
-            for (const [keptFirst, keptLast] of keptRanges) {
-                for (let index = keptFirst; index < keptLast + 1; index += 1) {
+            const contentRanges = splitComments(coveredLines, coveredLineIndices);
+            for (const [rangeStart, rangeEnd] of contentRanges) {
+                for (let index = rangeStart; index < rangeEnd + 1; index += 1) {
                     if (lines[index].trim()) {
                         yield [index, lines[index]];
                     }

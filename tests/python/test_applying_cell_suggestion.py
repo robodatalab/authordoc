@@ -58,7 +58,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         changed_text = changed_document.serialize()
 
         self.assertEqual(
@@ -108,7 +108,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         changed_text = changed_document.serialize()
 
         self.assertEqual(
@@ -154,7 +154,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         changed_text = changed_document.serialize()
 
         self.assertEqual(
@@ -187,7 +187,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         changed_text = changed_document.serialize()
 
         self.assertEqual(
@@ -227,7 +227,7 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         changed_text = changed_document.serialize()
 
         self.assertEqual(
@@ -264,9 +264,9 @@ class CellSuggestionChangedInADocument(unittest.TestCase):
             ]
         )
 
-        changed_document = diff.apply_the_diff(document)
+        changed_document = diff.apply(document)
         inverse_diff = diff.invert()
-        restored_document = inverse_diff.apply_the_diff(changed_document)
+        restored_document = inverse_diff.apply(changed_document)
         restored_text = restored_document.serialize()
 
         self.assertEqual(
@@ -343,7 +343,7 @@ class TheChangeToTheSuggestionsBetweenTwoDocuments(unittest.TestCase):
 
         diff = AuthorDocDiff.diff(document_before, document_after)
         inverse_diff = diff.invert()
-        restored_document = inverse_diff.apply_the_diff(document_after)
+        restored_document = inverse_diff.apply(document_after)
         restored_text = restored_document.serialize()
 
         self.assertEqual(

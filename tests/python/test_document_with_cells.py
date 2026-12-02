@@ -117,6 +117,7 @@ class DocumentWithCells(unittest.TestCase):
         (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the bell.")
+        assert event.story_word_range is not None
         self.assertEqual(story_words.text(event.story_word_range), "He heard the bell.")
 
     def test_passages_and_events_lose_the_words_of_a_removed_cell(self) -> None:

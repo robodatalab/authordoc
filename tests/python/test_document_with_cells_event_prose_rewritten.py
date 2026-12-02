@@ -118,4 +118,5 @@ class DocumentWithCells(unittest.TestCase):
         (plot,) = PlotsIterator(changed)
         (event,) = plot.nodes
         self.assertEqual(story_words.text(reference.story_word_range), "the old bell.")
+        assert event.story_word_range is not None
         self.assertEqual(story_words.text(event.story_word_range), "He heard the old bell.")

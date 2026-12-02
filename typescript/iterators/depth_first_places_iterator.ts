@@ -11,11 +11,11 @@ export class DepthFirstPlacesIterator implements Iterable<PlaceCell> {
         const children = this.place.children(this.document);
         for (const child of children) {
             yield child;
-            const placesWithinTheChild = new DepthFirstPlacesIterator(
+            const descendantPlaces = new DepthFirstPlacesIterator(
                 this.document,
                 child,
             );
-            yield* placesWithinTheChild;
+            yield* descendantPlaces;
         }
     }
 }

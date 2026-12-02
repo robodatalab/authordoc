@@ -29,9 +29,9 @@ PLOT = "plot"
 # are the id of the cell and the characters of its text that tell the event,
 # once there are any.
 _ATTRIBUTES = r'((?:\s+[A-Za-z0-9][A-Za-z0-9_-]*\s*=\s*"(?:[^"\\]|\\.)*")*)\s*'
-_EVENTS_OPENED = re.compile(rf"^<ol{_ATTRIBUTES}>$")
+_EVENTS_OPENING_TAG = re.compile(rf"^<ol{_ATTRIBUTES}>$")
 _EVENT = re.compile(rf"^<li{_ATTRIBUTES}>(.*)</li>$")
-_EVENTS_CLOSED = "</ol>"
+_EVENTS_CLOSING_TAG = "</ol>"
 _EVENT_WORDS = re.compile(r"^([^:\s]+):(\d+)-(\d+)$")
 
 _OVERVIEW = "title"
@@ -64,36 +64,36 @@ class PlotNode:
         object.__setattr__(self, "character_ids", tuple(self.character_ids))
 
     def place(self, document: storydoc.Document) -> cells.PlaceCell | None:
-        referenced = document.cell_with_id(self.place_id)
-        place = referenced if isinstance(referenced, cells.PlaceCell) else None
+        referenced_cell = document.cell_with_id(self.place_id)
+        place = referenced_cell if isinstance(referenced_cell, cells.PlaceCell) else None
         return place
 
     def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
-        referenced = [document.cell_with_id(character_id) for character_id in self.character_ids]
-        characters = [held for held in referenced if isinstance(held, cells.CharacterCell)]
+        referenced_cells = [document.cell_with_id(character_id) for character_id in self.character_ids]
+        characters = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.CharacterCell)]
         return characters
 
     def with_story_word_range(self, story_word_range: cells.StoryWordRange | None) -> PlotNode:
-        with_the_words = replace(self, story_word_range=story_word_range)
-        return with_the_words
+        updated_node = replace(self, story_word_range=story_word_range)
+        return updated_node
 
     def with_timestamp(self, timestamp: str) -> PlotNode:
-        with_the_timestamp = replace(self, timestamp=timestamp)
-        return with_the_timestamp
+        updated_node = replace(self, timestamp=timestamp)
+        return updated_node
 
     def with_place(self, place: cells.PlaceCell | None) -> PlotNode:
         place_id = "" if place is None else place.unique_id
-        with_the_place = replace(self, place_id=place_id)
-        return with_the_place
+        updated_node = replace(self, place_id=place_id)
+        return updated_node
 
     def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotNode:
         character_ids = [character.unique_id for character in characters]
-        with_the_characters = replace(self, character_ids=character_ids)
-        return with_the_characters
+        updated_node = replace(self, character_ids=character_ids)
+        return updated_node
 
     def with_summary(self, summary: str) -> PlotNode:
-        with_the_summary = replace(self, summary=summary)
-        return with_the_summary
+        updated_node = replace(self, summary=summary)
+        return updated_node
 
 
 @dataclass(frozen=True)
@@ -125,7 +125,7 @@ class PlotCell(cell.Cell):
 
     @property
     def source(self) -> str:  # type: ignore[override]
-        return written_plot_body(self.overview, self.nodes)
+        return serialize_plot_body(self.overview, self.nodes)
 
     @classmethod
     def from_body(
@@ -139,7 +139,7 @@ class PlotCell(cell.Cell):
         characters: list[str],
     ) -> PlotCell:
         """The plot whose body is `body`: its overview and events read from it."""
-        overview, nodes = plot_body_read(body)
+        overview, nodes = deserialize_plot_body(body)
         return cls(title, nodes, edges, overview, folded, unique_id, concepts, characters)
 
     def get_node_by_id(self, node_id: str) -> PlotNode:
@@ -161,12 +161,12 @@ class PlotCell(cell.Cell):
     def concepts(self, document: storydoc.Document) -> list[cells.SalientConceptCell]:
         """The salient concepts of `document` the plot references, in the order it
         references them; a concept the document no longer has is left out."""
-        referenced = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
-        concepts = [held for held in referenced if isinstance(held, cells.SalientConceptCell)]
+        referenced_cells = [document.cell_with_id(concept_id) for concept_id in self.concept_ids]
+        concepts = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.SalientConceptCell)]
         return concepts
 
     def with_source(self, source: str) -> PlotCell:
-        overview, nodes = plot_body_read(source)
+        overview, nodes = deserialize_plot_body(source)
         return replace(self, overview=overview, nodes=nodes)
 
     def with_folded(self, folded: bool) -> PlotCell:
@@ -176,38 +176,38 @@ class PlotCell(cell.Cell):
         return replace(self, overview=overview)
 
     def with_title(self, title: str) -> PlotCell:
-        retitled = replace(self, title=title)
-        return retitled
+        updated_plot = replace(self, title=title)
+        return updated_plot
 
     def with_nodes(self, nodes: Sequence[PlotNode]) -> PlotCell:
-        with_the_nodes = replace(self, nodes=nodes)
-        return with_the_nodes
+        updated_plot = replace(self, nodes=nodes)
+        return updated_plot
 
     def with_node(self, node: PlotNode) -> PlotCell:
         """The plot with `node` in place of its event of the same id."""
-        nodes = [node if held.node_id == node.node_id else held for held in self.nodes]
-        with_the_node = replace(self, nodes=nodes)
-        return with_the_node
+        nodes = [node if existing_node.node_id == node.node_id else existing_node for existing_node in self.nodes]
+        updated_plot = replace(self, nodes=nodes)
+        return updated_plot
 
     def with_edges(self, edges: Sequence[PlotEdge]) -> PlotCell:
-        with_the_edges = replace(self, edges=edges)
-        return with_the_edges
+        updated_plot = replace(self, edges=edges)
+        return updated_plot
 
     def with_concepts(self, concepts: Sequence[cells.SalientConceptCell]) -> PlotCell:
         """The plot referencing `concepts`, in their order."""
         concept_ids = [concept.unique_id for concept in concepts]
-        referencing = replace(self, concept_ids=concept_ids)
-        return referencing
+        updated_plot = replace(self, concept_ids=concept_ids)
+        return updated_plot
 
     def characters(self, document: storydoc.Document) -> list[cells.CharacterCell]:
-        referenced = [document.cell_with_id(character_id) for character_id in self.character_ids]
-        characters = [held for held in referenced if isinstance(held, cells.CharacterCell)]
+        referenced_cells = [document.cell_with_id(character_id) for character_id in self.character_ids]
+        characters = [referenced_cell for referenced_cell in referenced_cells if isinstance(referenced_cell, cells.CharacterCell)]
         return characters
 
     def with_characters(self, characters: Sequence[cells.CharacterCell]) -> PlotCell:
         character_ids = [character.unique_id for character in characters]
-        following = replace(self, character_ids=character_ids)
-        return following
+        updated_plot = replace(self, character_ids=character_ids)
+        return updated_plot
 
     def serialize(self) -> str:
         serialized_edges = [
@@ -261,40 +261,40 @@ class PlotCell(cell.Cell):
         return plot
 
 
-def written_plot_body(overview: str, nodes: list[PlotNode]) -> str:
+def serialize_plot_body(overview: str, nodes: Sequence[PlotNode]) -> str:
     """A plot's body as the schema writes it; nothing at all for a plot with
     neither an overview nor events."""
     if overview == "" and not nodes:
         return ""
-    opened = f"<ol{_written_attributes([(_OVERVIEW, overview)])}>"
-    events = [_written_plot_event(node) for node in nodes]
-    return "\n".join([opened, *events, _EVENTS_CLOSED])
+    opening_tag = f"<ol{_serialize_attributes([(_OVERVIEW, overview)])}>"
+    events = [_serialize_event(node) for node in nodes]
+    return "\n".join([opening_tag, *events, _EVENTS_CLOSING_TAG])
 
 
-def plot_body_read(body: str) -> tuple[str, list[PlotNode]]:
+def deserialize_plot_body(body: str) -> tuple[str, list[PlotNode]]:
     """The overview and the events a plot's body holds. A body that is not a list
     of events — one written before plots had events, or one never given any — is
     all overview."""
     lines = [line.strip() for line in body.split("\n")]
     lines = [line for line in lines if line != ""]
-    opened = _EVENTS_OPENED.match(lines[0]) if lines else None
-    if opened is None:
+    opening_tag_match = _EVENTS_OPENING_TAG.match(lines[0]) if lines else None
+    if opening_tag_match is None:
         return body, []
-    overview = parser.attributes_in(opened.group(1)).get(_OVERVIEW, "")
+    overview = parser.parse_attributes(opening_tag_match.group(1)).get(_OVERVIEW, "")
     nodes: list[PlotNode] = []
     for line in lines[1:]:
-        if line == _EVENTS_CLOSED:
+        if line == _EVENTS_CLOSING_TAG:
             break
         event = _EVENT.match(line)
         if event is None:
             continue
-        node = _plot_event_read(event.group(1), event.group(2))
+        node = _deserialize_event(event.group(1), event.group(2))
         nodes.append(node)
     return overview, nodes
 
 
-def _plot_event_read(attributes_written: str, summary: str) -> PlotNode:
-    attributes = parser.attributes_in(attributes_written)
+def _deserialize_event(serialized_attributes: str, summary: str) -> PlotNode:
+    attributes = parser.parse_attributes(serialized_attributes)
     node_id = attributes.get(_EVENT_ID) or str(uuid4())
     words = _EVENT_WORDS.match(attributes.get(_WORDS, ""))
     story_word_range = (
@@ -302,10 +302,10 @@ def _plot_event_read(attributes_written: str, summary: str) -> PlotNode:
         if words is None
         else cells.StoryWordRange(words.group(1), int(words.group(2)), int(words.group(3)))
     )
-    written_character_ids = [
+    stripped_character_ids = [
         character_id.strip() for character_id in attributes.get(_CHARACTERS, "").split(",")
     ]
-    character_ids = [character_id for character_id in written_character_ids if character_id]
+    character_ids = [character_id for character_id in stripped_character_ids if character_id]
     return PlotNode(
         node_id,
         story_word_range,
@@ -316,14 +316,14 @@ def _plot_event_read(attributes_written: str, summary: str) -> PlotNode:
     )
 
 
-def _written_plot_event(node: PlotNode) -> str:
+def _serialize_event(node: PlotNode) -> str:
     words = (
         ""
         if node.story_word_range is None
         else f"{node.story_word_range.cell_id}:{node.story_word_range.start}-{node.story_word_range.end}"
     )
     character_ids = ", ".join(node.character_ids)
-    attributes = _written_attributes(
+    attributes = _serialize_attributes(
         [
             (_EVENT_ID, node.node_id),
             (_TIMESTAMP, node.timestamp),
@@ -337,9 +337,9 @@ def _written_plot_event(node: PlotNode) -> str:
     return f"<li{attributes}>{summary}</li>"
 
 
-def _written_attributes(attributes: list[tuple[str, str]]) -> str:
+def _serialize_attributes(attributes: list[tuple[str, str]]) -> str:
     return "".join(
-        f' {name}="{parser.written_attribute_value(value)}"'
+        f' {name}="{parser.escape_attribute_value(value)}"'
         for name, value in attributes
         if value != ""
     )

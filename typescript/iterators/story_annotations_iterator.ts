@@ -5,34 +5,34 @@ import { StoryWordRange } from "../storydoc/cells/story_word_range";
 import type { Document } from "../storydoc/storydoc";
 import { StoryWordsIterator } from "./story_words_iterator";
 
-export class StoryWordRangeInTheStory extends StoryWordRange {
+export class StoryPassage extends StoryWordRange {
     constructor(
         readonly passageId: string,
         cellId: string,
         start: number,
         end: number,
-        readonly wordsItCovers: string,
+        readonly coveredText: string,
     ) {
         super(cellId, start, end);
     }
 }
 
-export class StoryAnnotationInTheStory {
+export class StoryAnnotation {
     constructor(
         readonly annotationCellId: string,
         readonly title: string,
         readonly description: string,
-        readonly passages: readonly StoryWordRangeInTheStory[],
+        readonly passages: readonly StoryPassage[],
     ) {}
 }
 
-export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheStory> {
+export class StoryAnnotationsIterator implements Iterable<StoryAnnotation> {
     constructor(
         private readonly document: Document,
         private readonly cellKind: string,
     ) {}
 
-    *[Symbol.iterator](): Iterator<StoryAnnotationInTheStory> {
+    *[Symbol.iterator](): Iterator<StoryAnnotation> {
         const storyWordsIterator = new StoryWordsIterator(this.document);
         const storyWords = Array.from(storyWordsIterator);
         for (const cell of this.document.cells) {
@@ -70,16 +70,16 @@ export class StoryAnnotationsIterator implements Iterable<StoryAnnotationInTheSt
                             range.start < word.endCharacterOffsetInCell,
                     )
                     .map((word) => word.text);
-                const wordsItCovers = wordsCovered.join(" ");
-                return new StoryWordRangeInTheStory(
+                const coveredText = wordsCovered.join(" ");
+                return new StoryPassage(
                     passageId,
                     range.cellId,
                     range.start,
                     range.end,
-                    wordsItCovers,
+                    coveredText,
                 );
             });
-            const annotation = new StoryAnnotationInTheStory(
+            const annotation = new StoryAnnotation(
                 cell.uniqueId,
                 cell.title,
                 description,

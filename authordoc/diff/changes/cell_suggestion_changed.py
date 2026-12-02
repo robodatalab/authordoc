@@ -27,16 +27,16 @@ class CellSuggestionChanged(author_doc_change.AuthorDocChange):
         return visitor.visit_cell_suggestion_changed(self)
 
     def invert(self) -> CellSuggestionChanged:
-        inverted = CellSuggestionChanged(self.cell_id, self.suggestion_after, self.suggestion_before)
-        return inverted
+        inverse = CellSuggestionChanged(self.cell_id, self.suggestion_after, self.suggestion_before)
+        return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
         suggestion_after = self.suggestion_after
         if suggestion_after is None:
-            without_the_suggestion = doc.without_suggestion(self.cell_id)
-            return without_the_suggestion
-        with_the_suggestion = doc.with_suggestion(suggestion_after)
-        return with_the_suggestion
+            updated_document = doc.without_suggestion(self.cell_id)
+            return updated_document
+        updated_document = doc.with_suggestion(suggestion_after)
+        return updated_document
 
     def serialize(self) -> str:
         attributes: dict[str, str] = {}

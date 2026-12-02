@@ -46,20 +46,20 @@ class Document:
 
     def __init__(
         self,
-        cells: Sequence[cell.Cell],
+        document_cells: Sequence[cell.Cell],
         path: Path | None = None,
         suggestions: Sequence[suggestion.Suggestion] = (),
     ) -> None:
         self._path = path
-        self._cells = list(cells)
+        self._cells = list(document_cells)
         self._suggestions = list(suggestions)
-        suggestion_without_its_cell = next(
+        orphan_suggestion = next(
             (suggestion for suggestion in self._suggestions if self.cell_with_id(suggestion.cell_id) is None),
             None,
         )
-        if suggestion_without_its_cell is not None:
+        if orphan_suggestion is not None:
             raise ValueError(
-                f"The suggestion is for cell {suggestion_without_its_cell.cell_id}, which the document does not have"
+                f"The suggestion is for cell {orphan_suggestion.cell_id}, which the document does not have"
             )
 
     @classmethod
@@ -72,15 +72,15 @@ class Document:
     @classmethod
     def from_cells(
         cls, 
-        cells: Sequence[cell.Cell], path: Path | None = None, 
+        document_cells: Sequence[cell.Cell], path: Path | None = None, 
         suggestions: Sequence[suggestion.Suggestion] = ()) -> Document:
-        """A new document made of `cells`, in their order. The cells are written
+        """A new document made of `document_cells`, in their order. The cells are written
         out and read back, so every cell is as a fresh read of the file gives it,
         with the lines it is written on."""
-        written = cls(cells, path, suggestions)
-        serialized = written.serialize()
-        built = cls.deserialize(serialized, path)
-        return built
+        document = cls(document_cells, path, suggestions)
+        serialized = document.serialize()
+        round_tripped_document = cls.deserialize(serialized, path)
+        return round_tripped_document
 
     @property
     def path(self) -> Path | None:
@@ -89,8 +89,8 @@ class Document:
     @property
     def cells(self) -> list[cell.Cell]:
         """The cells, in their order: a copy, so changing it changes no document."""
-        cells = list(self._cells)
-        return cells
+        cells_copy = list(self._cells)
+        return cells_copy
 
     @property
     def text(self) -> str:
@@ -103,23 +103,23 @@ class Document:
         return serialized
 
     def serialize(self) -> str:
-        out: list[str] = []
+        parts: list[str] = []
         for c in self._cells:
             cell_text = c.serialize()
-            out.append(cell_text)
-            out.append("")
-            suggestion_of_the_cell = self.suggestion_for(c.unique_id)
-            if suggestion_of_the_cell is not None:
-                suggestion_text = suggestion_of_the_cell.serialize()
-                out.append(suggestion_text)
-                out.append("")
+            parts.append(cell_text)
+            parts.append("")
+            cell_suggestion = self.suggestion_for(c.unique_id)
+            if cell_suggestion is not None:
+                suggestion_text = cell_suggestion.serialize()
+                parts.append(suggestion_text)
+                parts.append("")
         cell_ids = [c.unique_id for c in self._cells]
-        suggestions_for_no_cell = [held for held in self._suggestions if held.cell_id not in cell_ids]
-        for suggestion_for_no_cell in suggestions_for_no_cell:
-            suggestion_text = suggestion_for_no_cell.serialize()
-            out.append(suggestion_text)
-            out.append("")
-        serialized = "\n".join(out)
+        orphan_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id not in cell_ids]
+        for orphan_suggestion in orphan_suggestions:
+            suggestion_text = orphan_suggestion.serialize()
+            parts.append(suggestion_text)
+            parts.append("")
+        serialized = "\n".join(parts)
         return serialized
 
     @property
@@ -154,35 +154,35 @@ class Document:
         document has no such cell."""
         for c in self._cells:
             cell_text = c.serialize()
-            kind_of_the_cell = parser.deserialize_kind(cell_text)
-            if isinstance(c, cell_type) and kind_of_the_cell == kind:
+            cell_kind = parser.deserialize_kind(cell_text)
+            if isinstance(c, cell_type) and cell_kind == kind:
                 return c
         return None
 
-    def with_cells(self, cells: Sequence[cell.Cell]) -> Document:
-        """A new document made of `cells`, in their order: a cell with a new id is
+    def with_cells(self, document_cells: Sequence[cell.Cell]) -> Document:
+        """A new document made of `document_cells`, in their order: a cell with a new id is
         added where it stands, and a cell left out is removed. No document is
         changed: the one you hold stays as it is."""
-        cell_ids_kept = {cell.unique_id for cell in cells}
-        suggestions_of_the_cells_kept = [suggestion for suggestion in self._suggestions if suggestion.cell_id in cell_ids_kept]
-        new_document = Document.from_cells(cells, self._path, suggestions_of_the_cells_kept)
+        remaining_cell_ids = {c.unique_id for c in document_cells}
+        remaining_suggestions = [suggestion for suggestion in self._suggestions if suggestion.cell_id in remaining_cell_ids]
+        new_document = Document.from_cells(document_cells, self._path, remaining_suggestions)
         return new_document
 
     def with_cell(self, c: cell.Cell) -> Document:
         """A new document with `cell` in the place of the cell with its id."""
-        replaced = [c if held.unique_id == c.unique_id else held for held in self._cells]
-        with_the_cell = self.with_cells(replaced)
-        return with_the_cell
+        updated_cells = [c if existing_cell.unique_id == c.unique_id else existing_cell for existing_cell in self._cells]
+        updated_document = self.with_cells(updated_cells)
+        return updated_document
 
     def with_suggestion(self, s: suggestion.Suggestion) -> Document:
-        others = [held for held in self._suggestions if held.cell_id != s.cell_id]
-        with_the_suggestion = Document.from_cells(self._cells, self._path, [*others, s])
-        return with_the_suggestion
+        other_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id != s.cell_id]
+        updated_document = Document.from_cells(self._cells, self._path, [*other_suggestions, s])
+        return updated_document
 
     def without_suggestion(self, cell_id: str) -> Document:
-        others = [held for held in self._suggestions if held.cell_id != cell_id]
-        without_the_suggestion = Document.from_cells(self._cells, self._path, others)
-        return without_the_suggestion
+        other_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id != cell_id]
+        updated_document = Document.from_cells(self._cells, self._path, other_suggestions)
+        return updated_document
 
     def __str__(self) -> str:
         return self.serialize()

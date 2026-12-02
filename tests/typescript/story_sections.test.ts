@@ -10,10 +10,10 @@ import { PlotCell, PlotNode } from "../../typescript/storydoc/cells/plot_cell";
 import { StoryWordRange } from "../../typescript/storydoc/cells/story_word_range";
 import { ChapterCell } from "../../typescript/storydoc/cells/chapter_cell";
 import {
-    moveTheSectionDown,
-    moveTheSectionUp,
-    removeTheSection,
-    standsOutsideTheStory,
+    moveSectionDown,
+    moveSectionUp,
+    removeSection,
+    isOutsideStory,
 } from "../../typescript/story_sections";
 import { PlotsIterator } from "../../typescript/iterators/plots_iterator";
 import { SalientConceptsIterator } from "../../typescript/iterators/salient_concepts_iterator";
@@ -55,26 +55,26 @@ describe("changing a section", () => {
     it.each([
         [
             "moved up takes its passages and events with it",
-            moveTheSectionUp,
+            moveSectionUp,
             "ch2",
             [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
             new StoryWordRange("c3", 0, 18),
         ],
         [
             "moved down leaves the passages and events after it",
-            moveTheSectionDown,
+            moveSectionDown,
             "ch1",
             [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
             new StoryWordRange("c3", 0, 18),
         ],
         [
             "removed leaves the passages and events after it",
-            removeTheSection,
+            removeSection,
             "ch1",
             [new SalientConceptReference("r1", new StoryWordRange("c3", 9, 18))],
             new StoryWordRange("c3", 0, 18),
         ],
-        ["removed loses the passages and events in it", removeTheSection, "ch2", [], null],
+        ["removed loses the passages and events in it", removeSection, "ch2", [], null],
     ] as const)(
         "keeps passages and events on their words: %s",
         (_, change, cellId, expectedReferences, expectedWords) => {
@@ -100,7 +100,7 @@ describe("standing outside the story", () => {
         ["a chapter", "chapter", false],
         ["a markdown cell", "markdown", false],
     ] as const)("is said of the kinds that tell no story: %s", (_, kind, expected) => {
-        const standsOutside = standsOutsideTheStory(kind);
+        const standsOutside = isOutsideStory(kind);
 
         expect(standsOutside).toBe(expected);
     });

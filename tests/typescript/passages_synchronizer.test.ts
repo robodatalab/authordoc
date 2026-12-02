@@ -27,7 +27,7 @@ function withThePassagesInStep(beforeText: string, afterText: string): Document 
     const before = Document.deserialize(beforeText);
     const after = Document.deserialize(afterText);
     const passagesMoved = synchronizePassages(before, after);
-    return passagesMoved.applyTheDiff(after);
+    return passagesMoved.apply(after);
 }
 
 describe("a salient concept's passages, as the author writes in a cell", () => {
@@ -239,6 +239,6 @@ describe("a change that moves no passage", () => {
 
         const passagesMoved = synchronizePassages(before, after);
 
-        expect(passagesMoved.empty()).toBe(true);
+        expect(passagesMoved.isEmpty()).toBe(true);
     });
 });

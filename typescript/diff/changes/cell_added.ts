@@ -32,21 +32,21 @@ export class CellAdded implements AuthorDocChange {
     }
 
     invert(): CellRemoved {
-        const inverted = new CellRemoved(this.cellIndex, this.cell, this.suggestion);
-        return inverted;
+        const inverse = new CellRemoved(this.cellIndex, this.cell, this.suggestion);
+        return inverse;
     }
 
     apply(doc: Document): Document {
         const cellsBefore = doc.cells;
-        const cellsAbove = cellsBefore.slice(0, this.cellIndex);
-        const cellsBelow = cellsBefore.slice(this.cellIndex);
-        const cells = [...cellsAbove, this.cell, ...cellsBelow];
+        const leadingCells = cellsBefore.slice(0, this.cellIndex);
+        const trailingCells = cellsBefore.slice(this.cellIndex);
+        const cells = [...leadingCells, this.cell, ...trailingCells];
         const suggestions = [...doc.suggestions];
         if (this.suggestion !== undefined) {
             suggestions.push(this.suggestion);
         }
-        const applied = Document.fromCells(cells, doc.path, suggestions);
-        return applied;
+        const updatedDocument = Document.fromCells(cells, doc.path, suggestions);
+        return updatedDocument;
     }
 
     serialize(): string {
@@ -89,8 +89,8 @@ export class CellAdded implements AuthorDocChange {
         delete header[FOLDED];
         const cellText = serializeCell(kind, cellId, header, folded, source);
         const document = Document.deserialize(cellText);
-        const cellsOfTheDocument = document.cells;
-        const change = new CellAdded(cellIndex, cellsOfTheDocument[0]);
+        const documentCells = document.cells;
+        const change = new CellAdded(cellIndex, documentCells[0]);
         return change;
     }
 }

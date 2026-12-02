@@ -33,7 +33,7 @@ class SuggestionInADocument(unittest.TestCase):
         assert suggestion is not None
 
         diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
-        patched = diff_of_the_suggestion.apply_the_diff(document)
+        patched = diff_of_the_suggestion.apply(document)
 
         patched_cell = patched.cell_with_id("c1")
         assert patched_cell is not None
@@ -63,7 +63,7 @@ class SuggestionInADocument(unittest.TestCase):
         suggestion = read_back.suggestion_for("h1")
         assert suggestion is not None
         diff_of_the_suggestion = AuthorDocDiff.from_suggestion(suggestion)
-        patched = diff_of_the_suggestion.apply_the_diff(read_back)
+        patched = diff_of_the_suggestion.apply(read_back)
         patched_written = Document.from_cells(patched.cells).serialize()
 
         self.assertEqual(patched_written, THE_CHAPTER_AFTER)
@@ -141,7 +141,7 @@ class SuggestionInADocument(unittest.TestCase):
         removal = AuthorDocDiff([she_saw_removed])
 
         deleted_with_cells = document.with_cells([he_heard])
-        deleted_with_a_diff = removal.apply_the_diff(document)
+        deleted_with_a_diff = removal.apply(document)
 
         self.assertEqual([deleted_with_cells.suggestions, deleted_with_a_diff.suggestions], [[], []])
 

@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-_RUN_OF_NON_SPACES = re.compile(r"\S+")
+_NON_WHITESPACE_RUN = re.compile(r"\S+")
 _WORD_CHARACTER = re.compile(r"\w", re.ASCII)
 
 
@@ -20,6 +20,6 @@ class TextWordsIterator:
         self._text = text
 
     def __iter__(self) -> Iterator[TextWord]:
-        for run in _RUN_OF_NON_SPACES.finditer(self._text):
-            if _WORD_CHARACTER.search(run.group()):
-                yield TextWord(run.group(), run.start(), run.end())
+        for match in _NON_WHITESPACE_RUN.finditer(self._text):
+            if _WORD_CHARACTER.search(match.group()):
+                yield TextWord(match.group(), match.start(), match.end())

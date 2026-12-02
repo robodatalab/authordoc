@@ -38,8 +38,8 @@ export class CellHeaderChanged implements AuthorDocChange {
                 ? this.headerAfter.withSource(cell.source)
                 : cell,
         );
-        const applied = Document.fromCells(cells, doc.path, doc.suggestions);
-        return applied;
+        const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
+        return updatedDocument;
     }
 
     serialize(): string {
@@ -60,12 +60,12 @@ export class CellHeaderChanged implements AuthorDocChange {
         const entriesAfter = Object.entries(attributesAfter).map(
             ([name, value]) => [`${AFTER}${name}`, value],
         );
-        const prefixedBefore = Object.fromEntries(entriesBefore);
-        const prefixedAfter = Object.fromEntries(entriesAfter);
+        const prefixedAttributesBefore = Object.fromEntries(entriesBefore);
+        const prefixedAttributesAfter = Object.fromEntries(entriesAfter);
         const changeMarker = new ChangeMarker(CELL_HEADER_CHANGED, {
             [KIND]: kind,
-            ...prefixedBefore,
-            ...prefixedAfter,
+            ...prefixedAttributesBefore,
+            ...prefixedAttributesAfter,
         });
         const text = changeMarker.serialize();
         return text;
@@ -89,8 +89,8 @@ export class CellHeaderChanged implements AuthorDocChange {
             delete header[FOLDED];
             const cellText = serializeCell(kind, cellId, header, folded, "");
             const document = Document.deserialize(cellText);
-            const cellsOfTheDocument = document.cells;
-            headers.push(cellsOfTheDocument[0]);
+            const documentCells = document.cells;
+            headers.push(documentCells[0]);
         }
         const change = new CellHeaderChanged(headers[0], headers[1]);
         return change;

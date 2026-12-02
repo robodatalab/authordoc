@@ -20,10 +20,10 @@ class AuthorDocDiff:
         cell_ids_in_rhs = [cell.unique_id for cell in rhs.cells]
 
         for cell_index in reversed(range(len(lhs.cells))):
-            cell_in_lhs = lhs.cells[cell_index]
-            if cell_in_lhs.unique_id not in cell_ids_in_rhs:
-                suggestion_in_lhs = lhs.suggestion_for(cell_in_lhs.unique_id)
-                removed = changes.CellRemoved(cell_index, cell_in_lhs, suggestion_in_lhs)
+            lhs_cell = lhs.cells[cell_index]
+            if lhs_cell.unique_id not in cell_ids_in_rhs:
+                suggestion_in_lhs = lhs.suggestion_for(lhs_cell.unique_id)
+                removed = changes.CellRemoved(cell_index, lhs_cell, suggestion_in_lhs)
                 result_diff.append(removed)
 
         cell_ids_before = [cell_id for cell_id in cell_ids_in_lhs if cell_id in cell_ids_in_rhs]
@@ -47,18 +47,18 @@ class AuthorDocDiff:
                 header_changed = changes.CellHeaderChanged(header_before, header_after)
                 result_diff.append(header_changed)
             if cell_in_lhs.source != cell_in_rhs.source:
-                text_changed = changes.CellTextChanged.between(cell_in_rhs.unique_id, cell_in_lhs.source, cell_in_rhs.source)
+                text_changed = changes.CellTextChanged.from_texts(cell_in_rhs.unique_id, cell_in_lhs.source, cell_in_rhs.source)
                 result_diff.append(text_changed)
 
-        cell_ids_suggested = list(
+        suggested_cell_ids = list(
             dict.fromkeys(
                 [
-                    *(held.cell_id for held in lhs.suggestions),
-                    *(held.cell_id for held in rhs.suggestions),
+                    *(document_suggestion.cell_id for document_suggestion in lhs.suggestions),
+                    *(document_suggestion.cell_id for document_suggestion in rhs.suggestions),
                 ]
             )
         )
-        for cell_id in cell_ids_suggested:
+        for cell_id in suggested_cell_ids:
             if cell_id not in cell_ids_in_lhs or cell_id not in cell_ids_in_rhs:
                 continue
             lhs_suggestion = lhs.suggestion_for(cell_id)
@@ -69,11 +69,11 @@ class AuthorDocDiff:
                 cell_suggestion_changed = changes.CellSuggestionChanged(cell_id, lhs_suggestion, rhs_suggestion)
                 result_diff.append(cell_suggestion_changed)
 
-        difference = cls(result_diff)
-        return difference
+        document_diff = cls(result_diff)
+        return document_diff
 
     @classmethod
-    def from_suggestion(cls, suggestion: suggestion.Suggestion) -> AuthorDocDiff:
+    def from_suggestion(cls, source_suggestion: suggestion.Suggestion) -> AuthorDocDiff:
         change_types: dict[str, type[author_doc_change.AuthorDocChange]] = {
             changes.CELL_ADDED: changes.CellAdded,
             changes.CELL_REMOVED: changes.CellRemoved,
@@ -83,15 +83,15 @@ class AuthorDocDiff:
             changes.CELL_SUGGESTION_CHANGED: changes.CellSuggestionChanged,
         }
         deserialized_changes: list[author_doc_change.AuthorDocChange] = []
-        for change_marker in suggestion.change_markers:
+        for change_marker in source_suggestion.change_markers:
             change_type = change_types.get(change_marker.change)
             if change_type is None:
                 raise ValueError(f'No change is written as "{change_marker.change}"')
             change_text = change_marker.serialize()
-            change = change_type.deserialize(change_text, suggestion.cell_id)
+            change = change_type.deserialize(change_text, source_suggestion.cell_id)
             deserialized_changes.append(change)
-        from_the_suggestion = cls(deserialized_changes)
-        return from_the_suggestion
+        suggestion_diff = cls(deserialized_changes)
+        return suggestion_diff
 
     def to_suggestion(self, cell_id: str) -> suggestion.Suggestion:
         change_markers: list[suggestion.ChangeMarker] = []
@@ -99,25 +99,25 @@ class AuthorDocDiff:
             change_text = change.serialize()
             change_marker = suggestion.ChangeMarker.deserialize(change_text)
             change_markers.append(change_marker)
-        suggestion_of_the_diff = suggestion.Suggestion(cell_id, change_markers)
-        return suggestion_of_the_diff
+        diff_suggestion = suggestion.Suggestion(cell_id, change_markers)
+        return diff_suggestion
 
-    def empty(self) -> bool:
+    def is_empty(self) -> bool:
         return not self.changes
 
-    def followed_by(self, diffs_after_it: Sequence[AuthorDocDiff]) -> AuthorDocDiff:
-        changes_after_it = [change for diff in diffs_after_it for change in diff.changes]
-        followed = AuthorDocDiff([*self.changes, *changes_after_it])
-        return followed
+    def concat(self, other_diffs: Sequence[AuthorDocDiff]) -> AuthorDocDiff:
+        other_changes = [change for diff in other_diffs for change in diff.changes]
+        concatenated_diff = AuthorDocDiff([*self.changes, *other_changes])
+        return concatenated_diff
 
     def invert(self) -> AuthorDocDiff:
         changes_in_reverse = reversed(self.changes)
         inverted_changes = [change.invert() for change in changes_in_reverse]
-        inverted = AuthorDocDiff(inverted_changes)
-        return inverted
+        inverse = AuthorDocDiff(inverted_changes)
+        return inverse
 
-    def apply_the_diff(self, document: storydoc.Document) -> storydoc.Document:
-        applied = document
+    def apply(self, document: storydoc.Document) -> storydoc.Document:
+        updated_document = document
         for change in self.changes:
-            applied = change.apply(applied)
-        return applied
+            updated_document = change.apply(updated_document)
+        return updated_document

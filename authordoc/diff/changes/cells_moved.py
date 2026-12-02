@@ -27,14 +27,14 @@ class CellsMoved(author_doc_change.AuthorDocChange):
         return visitor.visit_cells_moved(self)
 
     def invert(self) -> CellsMoved:
-        inverted = CellsMoved(self.cell_ids_after, self.cell_ids_before)
-        return inverted
+        inverse = CellsMoved(self.cell_ids_after, self.cell_ids_before)
+        return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
-        cell_of_id = {cell.unique_id: cell for cell in doc.cells}
-        cells = [cell_of_id[cell_id] for cell_id in self.cell_ids_after]
-        applied = storydoc.Document.from_cells(cells, doc.path, doc.suggestions)
-        return applied
+        cells_by_id = {cell.unique_id: cell for cell in doc.cells}
+        cells = [cells_by_id[cell_id] for cell_id in self.cell_ids_after]
+        updated_document = storydoc.Document.from_cells(cells, doc.path, doc.suggestions)
+        return updated_document
 
     def serialize(self) -> str:
         cell_ids_before = _CELL_IDS_SEPARATOR.join(self.cell_ids_before)

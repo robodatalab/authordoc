@@ -30,16 +30,16 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
         return visitor.visit_cell_header_changed(self)
 
     def invert(self) -> CellHeaderChanged:
-        inverted = CellHeaderChanged(self.header_after, self.header_before)
-        return inverted
+        inverse = CellHeaderChanged(self.header_after, self.header_before)
+        return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
         cells_after = [
             self.header_after.with_source(c.source) if c.unique_id == self.header_after.unique_id else c
             for c in doc.cells
         ]
-        applied = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
-        return applied
+        updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
+        return updated_document
 
     def serialize(self) -> str:
         text_before = self.header_before.serialize()
@@ -51,9 +51,9 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
         attributes_after = parser.deserialize_attributes(text_after)
         if self.header_after.folded:
             attributes_after[parser.FOLDED] = parser.TRUE
-        prefixed_before = {f"{_BEFORE}{name}": value for name, value in attributes_before.items()}
-        prefixed_after = {f"{_AFTER}{name}": value for name, value in attributes_after.items()}
-        attributes = {_KIND: kind, **prefixed_before, **prefixed_after}
+        prefixed_attributes_before = {f"{_BEFORE}{name}": value for name, value in attributes_before.items()}
+        prefixed_attributes_after = {f"{_AFTER}{name}": value for name, value in attributes_after.items()}
+        attributes = {_KIND: kind, **prefixed_attributes_before, **prefixed_attributes_after}
         change_marker = suggestion.ChangeMarker(CELL_HEADER_CHANGED, attributes)
         text = change_marker.serialize()
         return text
@@ -73,7 +73,7 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
             folded = header.pop(parser.FOLDED, "") == parser.TRUE
             cell_text = parser.serialize_cell(kind, cell_id, header, folded, "")
             document = storydoc.Document.deserialize(cell_text)
-            cells_of_the_document = document.cells
-            headers.append(cells_of_the_document[0])
+            document_cells = document.cells
+            headers.append(document_cells[0])
         change = cls(headers[0], headers[1])
         return change

@@ -25,8 +25,8 @@ export class PlaceCell extends Cell {
     }
 
     parent(document: Document): PlaceCell | undefined {
-        const referenced = document.cellWithId(this.parentId);
-        const parent = referenced instanceof PlaceCell ? referenced : undefined;
+        const referencedCell = document.cellWithId(this.parentId);
+        const parent = referencedCell instanceof PlaceCell ? referencedCell : undefined;
         return parent;
     }
 
@@ -34,15 +34,15 @@ export class PlaceCell extends Cell {
         const ancestors: PlaceCell[] = [];
         let parent = this.parent(document);
         while (parent !== undefined) {
-            const reached = parent;
-            const isACycle =
-                reached.uniqueId === this.uniqueId ||
-                ancestors.some((outer) => outer.uniqueId === reached.uniqueId);
-            if (isACycle) {
+            const ancestor = parent;
+            const isCycle =
+                ancestor.uniqueId === this.uniqueId ||
+                ancestors.some((visitedAncestor) => visitedAncestor.uniqueId === ancestor.uniqueId);
+            if (isCycle) {
                 return [];
             }
-            ancestors.push(reached);
-            parent = reached.parent(document);
+            ancestors.push(ancestor);
+            parent = ancestor.parent(document);
         }
         return ancestors;
     }
@@ -60,14 +60,14 @@ export class PlaceCell extends Cell {
 
     withParent(parent: PlaceCell | null): PlaceCell {
         const parentId = parent?.uniqueId ?? "";
-        const placed = new PlaceCell(
+        const updatedCell = new PlaceCell(
             this.title,
             this.source,
             this.folded,
             this.uniqueId,
             parentId,
         );
-        return placed;
+        return updatedCell;
     }
 
     withSource(source: string): PlaceCell {

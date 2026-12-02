@@ -33,20 +33,20 @@ class CellRemoved(author_doc_change.AuthorDocChange):
         return visitor.visit_cell_removed(self)
 
     def invert(self) -> cell_added.CellAdded:
-        inverted = cell_added.CellAdded(self.cell_index, self.cell, self.suggestion)
-        return inverted
+        inverse = cell_added.CellAdded(self.cell_index, self.cell, self.suggestion)
+        return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
         cells_before = doc.cells
-        cells_above = cells_before[: self.cell_index]
-        cells_below = cells_before[self.cell_index + 1 :]
-        cells_after = [*cells_above, *cells_below]
-        cell_ids_kept = {c.unique_id for c in cells_after}
-        suggestions_of_the_cells_kept = [
-            suggestion for suggestion in doc.suggestions if suggestion.cell_id in cell_ids_kept
+        leading_cells = cells_before[: self.cell_index]
+        trailing_cells = cells_before[self.cell_index + 1 :]
+        cells_after = [*leading_cells, *trailing_cells]
+        remaining_cell_ids = {c.unique_id for c in cells_after}
+        remaining_suggestions = [
+            suggestion for suggestion in doc.suggestions if suggestion.cell_id in remaining_cell_ids
         ]
-        applied = storydoc.Document.from_cells(cells_after, doc.path, suggestions_of_the_cells_kept)
-        return applied
+        updated_document = storydoc.Document.from_cells(cells_after, doc.path, remaining_suggestions)
+        return updated_document
 
     def serialize(self) -> str:
         cell_text = self.cell.serialize()
@@ -76,6 +76,6 @@ class CellRemoved(author_doc_change.AuthorDocChange):
         folded = header.pop(parser.FOLDED, "") == parser.TRUE
         cell_text = parser.serialize_cell(kind, cell_id, header, folded, source)
         document = storydoc.Document.deserialize(cell_text)
-        cells_of_the_document = document.cells
-        change = cls(cell_index, cells_of_the_document[0])
+        document_cells = document.cells
+        change = cls(cell_index, document_cells[0])
         return change

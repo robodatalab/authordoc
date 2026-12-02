@@ -1,13 +1,13 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
 import {
-    attributesIn,
+    parseAttributes,
     deserializeAttributes,
     deserializeFolded,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
-    writtenAttributeValue,
+    escapeAttributeValue,
 } from "../parser";
 import { CharacterCell } from "./character_cell";
 import { PlaceCell } from "./place_cell";
@@ -32,9 +32,9 @@ export const PLOT = "plot";
 // are the id of the cell and the characters of its text that tell the event,
 // once there are any.
 const ATTRIBUTES = String.raw`((?:\s+[A-Za-z0-9][A-Za-z0-9_-]*\s*=\s*"(?:[^"\\]|\\.)*")*)\s*`;
-const EVENTS_OPENED = new RegExp(String.raw`^<ol${ATTRIBUTES}>$`);
+const EVENTS_OPENING_TAG = new RegExp(String.raw`^<ol${ATTRIBUTES}>$`);
 const EVENT = new RegExp(String.raw`^<li${ATTRIBUTES}>(.*)</li>$`);
-const EVENTS_CLOSED = "</ol>";
+const EVENTS_CLOSING_TAG = "</ol>";
 const EVENT_WORDS = /^([^:\s]+):(\d+)-(\d+)$/;
 
 const OVERVIEW = "title";
@@ -68,16 +68,16 @@ export class PlotNode {
     }
 
     place(document: Document): PlaceCell | undefined {
-        const referenced = document.cellWithId(this.placeId);
-        const place = referenced instanceof PlaceCell ? referenced : undefined;
+        const referencedCell = document.cellWithId(this.placeId);
+        const place = referencedCell instanceof PlaceCell ? referencedCell : undefined;
         return place;
     }
 
     characters(document: Document): CharacterCell[] {
-        const referenced = this.characterIds.map((characterId) =>
+        const referencedCells = this.characterIds.map((characterId) =>
             document.cellWithId(characterId),
         );
-        const characters = referenced.filter(
+        const characters = referencedCells.filter(
             (cell) => cell instanceof CharacterCell,
         );
         return characters;
@@ -166,7 +166,7 @@ export class PlotCell extends Cell {
         concepts: readonly string[] = [],
         characters: readonly string[] = [],
     ) {
-        super(writtenPlotBody(overview, nodes), folded, uniqueId);
+        super(serializePlotBody(overview, nodes), folded, uniqueId);
         // Kept as frozen copies, whatever arrays they come as, so that no one
         // changes them in place.
         this.nodes = Object.freeze([...nodes]);
@@ -185,7 +185,7 @@ export class PlotCell extends Cell {
         concepts: readonly string[],
         characters: readonly string[],
     ): PlotCell {
-        const [overview, nodes] = plotBodyRead(body);
+        const [overview, nodes] = deserializePlotBody(body);
         return new PlotCell(
             title,
             nodes,
@@ -223,10 +223,10 @@ export class PlotCell extends Cell {
      * references them; a concept the document no longer has is left out.
      */
     concepts(document: Document): SalientConceptCell[] {
-        const referenced = this.conceptIds.map((conceptId) =>
+        const referencedCells = this.conceptIds.map((conceptId) =>
             document.cellWithId(conceptId),
         );
-        const concepts = referenced.filter(
+        const concepts = referencedCells.filter(
             (cell) => cell instanceof SalientConceptCell,
         );
         return concepts;
@@ -271,7 +271,7 @@ export class PlotCell extends Cell {
     }
 
     withTitle(title: string): PlotCell {
-        const retitled = new PlotCell(
+        const updatedPlot = new PlotCell(
             title,
             this.nodes,
             this.edges,
@@ -281,11 +281,11 @@ export class PlotCell extends Cell {
             this.conceptIds,
             this.characterIds,
         );
-        return retitled;
+        return updatedPlot;
     }
 
     withNodes(nodes: readonly PlotNode[]): PlotCell {
-        const withTheNodes = new PlotCell(
+        const updatedPlot = new PlotCell(
             this.title,
             nodes,
             this.edges,
@@ -295,11 +295,11 @@ export class PlotCell extends Cell {
             this.conceptIds,
             this.characterIds,
         );
-        return withTheNodes;
+        return updatedPlot;
     }
 
     withEdges(edges: readonly PlotEdge[]): PlotCell {
-        const withTheEdges = new PlotCell(
+        const updatedPlot = new PlotCell(
             this.title,
             this.nodes,
             edges,
@@ -309,13 +309,13 @@ export class PlotCell extends Cell {
             this.conceptIds,
             this.characterIds,
         );
-        return withTheEdges;
+        return updatedPlot;
     }
 
     /** The plot referencing `concepts`, in their order. */
     withConcepts(concepts: readonly SalientConceptCell[]): PlotCell {
         const conceptIds = concepts.map((concept) => concept.uniqueId);
-        const referencing = new PlotCell(
+        const updatedPlot = new PlotCell(
             this.title,
             this.nodes,
             this.edges,
@@ -325,14 +325,14 @@ export class PlotCell extends Cell {
             conceptIds,
             this.characterIds,
         );
-        return referencing;
+        return updatedPlot;
     }
 
     characters(document: Document): CharacterCell[] {
-        const referenced = this.characterIds.map((characterId) =>
+        const referencedCells = this.characterIds.map((characterId) =>
             document.cellWithId(characterId),
         );
-        const characters = referenced.filter(
+        const characters = referencedCells.filter(
             (cell) => cell instanceof CharacterCell,
         );
         return characters;
@@ -340,7 +340,7 @@ export class PlotCell extends Cell {
 
     withCharacters(characters: readonly CharacterCell[]): PlotCell {
         const characterIds = characters.map((character) => character.uniqueId);
-        const referencing = new PlotCell(
+        const updatedPlot = new PlotCell(
             this.title,
             this.nodes,
             this.edges,
@@ -350,13 +350,13 @@ export class PlotCell extends Cell {
             this.conceptIds,
             characterIds,
         );
-        return referencing;
+        return updatedPlot;
     }
 
     /** The plot with `node` in place of its event of the same id. */
     withNode(node: PlotNode): PlotCell {
-        const nodes = this.nodes.map((nodeInThePlot) =>
-            nodeInThePlot.nodeId === node.nodeId ? node : nodeInThePlot,
+        const nodes = this.nodes.map((existingNode) =>
+            existingNode.nodeId === node.nodeId ? node : existingNode,
         );
         return new PlotCell(
             this.title,
@@ -370,19 +370,19 @@ export class PlotCell extends Cell {
         );
     }
 
-    withNodeMovedInPlaceOf(nodeId: string, inPlaceOfNodeId: string): PlotCell {
-        const nodeMoved = this.nodes.find((node) => node.nodeId === nodeId);
-        const placeTaken = this.nodes.findIndex(
-            (node) => node.nodeId === inPlaceOfNodeId,
+    withNodeMovedTo(nodeId: string, targetNodeId: string): PlotCell {
+        const movedNode = this.nodes.find((node) => node.nodeId === nodeId);
+        const targetIndex = this.nodes.findIndex(
+            (node) => node.nodeId === targetNodeId,
         );
-        if (nodeMoved === undefined || placeTaken < 0) {
+        if (movedNode === undefined || targetIndex < 0) {
             return this;
         }
-        const nodesLeft = this.nodes.filter((node) => node.nodeId !== nodeId);
+        const remainingNodes = this.nodes.filter((node) => node.nodeId !== nodeId);
         const nodes = [
-            ...nodesLeft.slice(0, placeTaken),
-            nodeMoved,
-            ...nodesLeft.slice(placeTaken),
+            ...remainingNodes.slice(0, targetIndex),
+            movedNode,
+            ...remainingNodes.slice(targetIndex),
         ];
         return new PlotCell(
             this.title,
@@ -467,16 +467,16 @@ export class PlotCell extends Cell {
  * A plot's body as the schema writes it; nothing at all for a plot with neither
  * an overview nor events.
  */
-export function writtenPlotBody(
+export function serializePlotBody(
     overview: string,
     nodes: readonly PlotNode[],
 ): string {
     if (overview === "" && nodes.length === 0) {
         return "";
     }
-    const opened = `<ol${writtenAttributes([[OVERVIEW, overview]])}>`;
-    const events = nodes.map(writtenPlotEvent);
-    return [opened, ...events, EVENTS_CLOSED].join("\n");
+    const openingTag = `<ol${serializeAttributes([[OVERVIEW, overview]])}>`;
+    const events = nodes.map(serializeEvent);
+    return [openingTag, ...events, EVENTS_CLOSING_TAG].join("\n");
 }
 
 /**
@@ -484,43 +484,43 @@ export function writtenPlotBody(
  * events — one written before plots had events, or one never given any — is
  * all overview.
  */
-export function plotBodyRead(body: string): [string, PlotNode[]] {
+export function deserializePlotBody(body: string): [string, PlotNode[]] {
     const lines = body
         .split("\n")
         .map((line) => line.trim())
         .filter((line) => line !== "");
-    const opened = lines.length > 0 ? EVENTS_OPENED.exec(lines[0]) : null;
-    if (opened === null) {
+    const openingTagMatch = lines.length > 0 ? EVENTS_OPENING_TAG.exec(lines[0]) : null;
+    if (openingTagMatch === null) {
         return [body, []];
     }
-    const overview = attributesIn(opened[1])[OVERVIEW] ?? "";
+    const overview = parseAttributes(openingTagMatch[1])[OVERVIEW] ?? "";
     const nodes: PlotNode[] = [];
     for (const line of lines.slice(1)) {
-        if (line === EVENTS_CLOSED) {
+        if (line === EVENTS_CLOSING_TAG) {
             break;
         }
         const event = EVENT.exec(line);
         if (event === null) {
             continue;
         }
-        const node = plotEventRead(event[1], event[2]);
+        const node = deserializeEvent(event[1], event[2]);
         nodes.push(node);
     }
     return [overview, nodes];
 }
 
-function plotEventRead(writtenAttributes: string, summary: string): PlotNode {
-    const attributes = attributesIn(writtenAttributes);
+function deserializeEvent(serializeAttributes: string, summary: string): PlotNode {
+    const attributes = parseAttributes(serializeAttributes);
     const nodeId = attributes[EVENT_ID] || crypto.randomUUID();
     const words = EVENT_WORDS.exec(attributes[WORDS] ?? "");
     const storyWordRange =
         words === null
             ? null
             : new StoryWordRange(words[1], Number(words[2]), Number(words[3]));
-    const writtenCharacterIds = (attributes[CHARACTERS] ?? "")
+    const strippedCharacterIds = (attributes[CHARACTERS] ?? "")
         .split(",")
         .map((characterId) => characterId.trim());
-    const characterIds = writtenCharacterIds.filter(
+    const characterIds = strippedCharacterIds.filter(
         (characterId) => characterId !== "",
     );
     return new PlotNode(
@@ -533,13 +533,13 @@ function plotEventRead(writtenAttributes: string, summary: string): PlotNode {
     );
 }
 
-function writtenPlotEvent(node: PlotNode): string {
+function serializeEvent(node: PlotNode): string {
     const words =
         node.storyWordRange === null
             ? ""
             : `${node.storyWordRange.cellId}:${node.storyWordRange.start}-${node.storyWordRange.end}`;
     const characterIds = node.characterIds.join(", ");
-    const attributes = writtenAttributes([
+    const attributes = serializeAttributes([
         [EVENT_ID, node.nodeId],
         [TIMESTAMP, node.timestamp],
         [PLACE, node.placeId],
@@ -551,10 +551,10 @@ function writtenPlotEvent(node: PlotNode): string {
     return `<li${attributes}>${summary}</li>`;
 }
 
-function writtenAttributes(attributes: readonly [string, string][]): string {
+function serializeAttributes(attributes: readonly [string, string][]): string {
     return attributes
         .filter(([, value]) => value !== "")
-        .map(([name, value]) => ` ${name}="${writtenAttributeValue(value)}"`)
+        .map(([name, value]) => ` ${name}="${escapeAttributeValue(value)}"`)
         .join("");
 }
 

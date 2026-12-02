@@ -10,19 +10,19 @@ from authordoc.storydoc import storydoc
 
 
 @dataclass(eq=False)
-class CellsInASection:
+class Section:
     cell: cell.Cell
-    within: list[CellsInASection] = field(default_factory=list)
+    subsections: list[Section] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
-class WhereACellStands:
-    section: CellsInASection
-    among: list[CellsInASection]
-    under: tuple[CellsInASection, ...]
+class SectionLocation:
+    section: Section
+    siblings: list[Section]
+    ancestors: tuple[Section, ...]
 
 
-_KINDS_THAT_STAND_OUTSIDE_THE_STORY = frozenset(
+_NON_STORY_KINDS = frozenset(
     {
         cells.TITLE_PAGE,
         cells.TABLE_OF_CONTENTS,
@@ -38,146 +38,146 @@ _KINDS_THAT_STAND_OUTSIDE_THE_STORY = frozenset(
 )
 
 
-def stands_outside_the_story(kind: str) -> bool:
-    return kind in _KINDS_THAT_STAND_OUTSIDE_THE_STORY
+def is_outside_story(kind: str) -> bool:
+    return kind in _NON_STORY_KINDS
 
 
-def opens_a_section(kind: str) -> bool:
+def is_section_start(kind: str) -> bool:
     return kind in (cells.PART, cells.CHAPTER)
 
 
-def a_section_of_kind_holds(section_kind: str, kind: str) -> bool:
-    if stands_outside_the_story(kind):
+def section_can_contain(section_kind: str, kind: str) -> bool:
+    if is_outside_story(kind):
         return False
     if section_kind == cells.PART:
         return kind != cells.PART
-    return section_kind == cells.CHAPTER and not opens_a_section(kind)
+    return section_kind == cells.CHAPTER and not is_section_start(kind)
 
 
-def cells_by_section(document_cells: list[cell.Cell]) -> list[CellsInASection]:
-    whole_document: list[CellsInASection] = []
-    open_sections: list[CellsInASection] = []
+def cells_by_section(document_cells: list[cell.Cell]) -> list[Section]:
+    root_sections: list[Section] = []
+    open_sections: list[Section] = []
     for c in document_cells:
         cell_text = c.serialize()
         kind = parser.deserialize_kind(cell_text)
         while open_sections:
             section_text = open_sections[-1].cell.serialize()
             section_kind = parser.deserialize_kind(section_text)
-            if a_section_of_kind_holds(section_kind, kind):
+            if section_can_contain(section_kind, kind):
                 break
             open_sections.pop()
-        section = CellsInASection(c)
-        holder = open_sections[-1].within if open_sections else whole_document
-        holder.append(section)
+        section = Section(c)
+        sibling_sections = open_sections[-1].subsections if open_sections else root_sections
+        sibling_sections.append(section)
         open_sections.append(section)
-    return whole_document
+    return root_sections
 
 
-def cells_within_a_section(section: CellsInASection) -> list[cell.Cell]:
-    cells_held = [
-        c for held in section.within for c in cells_within_a_section(held)
+def section_cells(section: Section) -> list[cell.Cell]:
+    cells_in_section = [
+        c for subsection in section.subsections for c in section_cells(subsection)
     ]
-    return [section.cell, *cells_held]
+    return [section.cell, *cells_in_section]
 
 
-def where_a_cell_stands(
-    sections: list[CellsInASection],
+def find_section_location(
+    sections: list[Section],
     cell_id: str,
-    under: tuple[CellsInASection, ...] = (),
-) -> WhereACellStands | None:
+    ancestors: tuple[Section, ...] = (),
+) -> SectionLocation | None:
     for section in sections:
         if section.cell.unique_id == cell_id:
-            return WhereACellStands(section, sections, under)
-        standing = where_a_cell_stands(section.within, cell_id, (*under, section))
-        if standing:
-            return standing
+            return SectionLocation(section, sections, ancestors)
+        location = find_section_location(section.subsections, cell_id, (*ancestors, section))
+        if location:
+            return location
     return None
 
 
-def _where_the_cell_stands(document: storydoc.Document, c: cell.Cell) -> int:
+def _cell_index(document: storydoc.Document, c: cell.Cell) -> int:
     return next(
         (
             index
-            for index, in_the_document in enumerate(document.cells)
-            if in_the_document.unique_id == c.unique_id
+            for index, document_cell in enumerate(document.cells)
+            if document_cell.unique_id == c.unique_id
         ),
         -1,
     )
 
 
-def _end_of_section(document: storydoc.Document, section: CellsInASection) -> int:
-    stands_at = _where_the_cell_stands(document, section.cell)
-    cells_held = cells_within_a_section(section)
-    return stands_at + len(cells_held)
+def _end_of_section(document: storydoc.Document, section: Section) -> int:
+    section_start = _cell_index(document, section.cell)
+    cells_in_section = section_cells(section)
+    return section_start + len(cells_in_section)
 
 
-def _move_section(document: storydoc.Document, section: CellsInASection, lands: int) -> storydoc.Document:
-    stands_at = _where_the_cell_stands(document, section.cell)
-    cells_held = cells_within_a_section(section)
+def _move_section(document: storydoc.Document, section: Section, target_index: int) -> storydoc.Document:
+    section_start = _cell_index(document, section.cell)
+    cells_in_section = section_cells(section)
     document_cells = document.cells
-    moved = document_cells[stands_at : stands_at + len(cells_held)]
-    del document_cells[stands_at : stands_at + len(cells_held)]
-    lands_after_the_move = lands - len(cells_held) if lands > stands_at else lands
-    document_cells[lands_after_the_move:lands_after_the_move] = moved
+    moved = document_cells[section_start : section_start + len(cells_in_section)]
+    del document_cells[section_start : section_start + len(cells_in_section)]
+    adjusted_target_index = target_index - len(cells_in_section) if target_index > section_start else target_index
+    document_cells[adjusted_target_index:adjusted_target_index] = moved
     new_document = document.with_cells(document_cells)
     moved_document = passages_synchronizer.with_synchronized_passages(document, new_document)
     return moved_document
 
 
-def move_the_section_up(document: storydoc.Document, cell_id: str) -> storydoc.Document:
+def move_section_up(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document with the section the cell opens moved up past the section
     before it; the same document when there is none to move past."""
     sections = cells_by_section(document.cells)
-    standing = where_a_cell_stands(sections, cell_id)
-    if standing is None:
+    location = find_section_location(sections, cell_id)
+    if location is None:
         return document
-    stands_among_at = standing.among.index(standing.section)
-    if stands_among_at > 0:
-        goes_before = standing.among[stands_among_at - 1]
-    elif standing.under:
-        goes_before = standing.under[-1]
+    sibling_index = location.siblings.index(location.section)
+    if sibling_index > 0:
+        previous_section = location.siblings[sibling_index - 1]
+    elif location.ancestors:
+        previous_section = location.ancestors[-1]
     else:
         return document
-    lands = _where_the_cell_stands(document, goes_before.cell)
-    moved = _move_section(document, standing.section, lands)
+    target_index = _cell_index(document, previous_section.cell)
+    moved = _move_section(document, location.section, target_index)
     return moved
 
 
-def move_the_section_down(document: storydoc.Document, cell_id: str) -> storydoc.Document:
+def move_section_down(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document with the section the cell opens moved down past the section
     after it; the same document when there is none to move past."""
     sections = cells_by_section(document.cells)
-    standing = where_a_cell_stands(sections, cell_id)
-    if standing is None:
+    location = find_section_location(sections, cell_id)
+    if location is None:
         return document
-    stands_among_at = standing.among.index(standing.section)
-    if stands_among_at + 1 < len(standing.among):
-        next_in_the_scope = standing.among[stands_among_at + 1]
-        lands = _end_of_section(document, next_in_the_scope)
-        moved = _move_section(document, standing.section, lands)
+    sibling_index = location.siblings.index(location.section)
+    if sibling_index + 1 < len(location.siblings):
+        next_section = location.siblings[sibling_index + 1]
+        target_index = _end_of_section(document, next_section)
+        moved = _move_section(document, location.section, target_index)
         return moved
-    if not standing.under:
+    if not location.ancestors:
         return document
-    scope_it_leaves = standing.under[-1]
-    end_of_the_scope = _end_of_section(document, scope_it_leaves)
-    past_the_cell_that_ends_the_scope = end_of_the_scope + 1
-    if past_the_cell_that_ends_the_scope > len(document.cells):
+    parent_section = location.ancestors[-1]
+    parent_section_end = _end_of_section(document, parent_section)
+    index_after_parent_section = parent_section_end + 1
+    if index_after_parent_section > len(document.cells):
         return document
-    moved = _move_section(document, standing.section, past_the_cell_that_ends_the_scope)
+    moved = _move_section(document, location.section, index_after_parent_section)
     return moved
 
 
-def remove_the_section(document: storydoc.Document, cell_id: str) -> storydoc.Document:
+def remove_section(document: storydoc.Document, cell_id: str) -> storydoc.Document:
     """The document without the section the cell opens; the same document when
     no section opens with it."""
     sections = cells_by_section(document.cells)
-    standing = where_a_cell_stands(sections, cell_id)
-    if standing is None:
+    location = find_section_location(sections, cell_id)
+    if location is None:
         return document
-    stands_at = _where_the_cell_stands(document, standing.section.cell)
-    cells_held = cells_within_a_section(standing.section)
+    section_start = _cell_index(document, location.section.cell)
+    cells_in_section = section_cells(location.section)
     document_cells = document.cells
-    del document_cells[stands_at : stands_at + len(cells_held)]
+    del document_cells[section_start : section_start + len(cells_in_section)]
     new_document = document.with_cells(document_cells)
     removed = passages_synchronizer.with_synchronized_passages(document, new_document)
     return removed

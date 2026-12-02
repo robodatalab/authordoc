@@ -26,14 +26,14 @@ export class CellsMoved implements AuthorDocChange {
     apply(doc: Document): Document {
         const cellsBefore = doc.cells;
         const cells = this.cellIdsAfter.map((cellId) => {
-            const cellMoved = cellsBefore.find((cell) => cell.uniqueId === cellId);
-            if (cellMoved === undefined) {
+            const movedCell = cellsBefore.find((cell) => cell.uniqueId === cellId);
+            if (movedCell === undefined) {
                 throw new Error(`Cell ${cellId} is not there to move`);
             }
-            return cellMoved;
+            return movedCell;
         });
-        const applied = Document.fromCells(cells, doc.path, doc.suggestions);
-        return applied;
+        const updatedDocument = Document.fromCells(cells, doc.path, doc.suggestions);
+        return updatedDocument;
     }
 
     serialize(): string {

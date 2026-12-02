@@ -17,13 +17,13 @@ function theDifferenceBetween(lhsText: string, rhsText: string): AuthorDocDiff {
 
 describe("diff — what would have to change to turn one document into the other", () => {
     it("says nothing about two documents written the same", () => {
-        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).empty()).toBe(true);
+        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).isEmpty()).toBe(true);
     });
 });
 
 describe("inverting a difference", () => {
     it("leaves a difference that says nothing saying nothing", () => {
-        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).invert().empty()).toBe(
+        expect(theDifferenceBetween(SHE_SAW, SHE_SAW).invert().isEmpty()).toBe(
             true,
         );
     });
@@ -34,8 +34,8 @@ function turningOneIntoTheOther(lhsText: string, rhsText: string): void {
     const rhs = Document.deserialize(rhsText);
     const change = AuthorDocDiff.diff(lhs, rhs);
 
-    expect(change.applyTheDiff(lhs).text).toEqual(rhs.text);
-    expect(change.invert().applyTheDiff(rhs).text).toEqual(lhs.text);
+    expect(change.apply(lhs).text).toEqual(rhs.text);
+    expect(change.invert().apply(rhs).text).toEqual(lhs.text);
 }
 
 describe("applying a difference to a document", () => {

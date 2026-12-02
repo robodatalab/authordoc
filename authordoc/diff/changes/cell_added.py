@@ -33,19 +33,19 @@ class CellAdded(author_doc_change.AuthorDocChange):
         return visitor.visit_cell_added(self)
 
     def invert(self) -> cell_removed.CellRemoved:
-        inverted = cell_removed.CellRemoved(self.cell_index, self.cell, self.suggestion)
-        return inverted
+        inverse = cell_removed.CellRemoved(self.cell_index, self.cell, self.suggestion)
+        return inverse
 
     def apply(self, doc: storydoc.Document) -> storydoc.Document:
         cells_before = doc.cells
-        cells_above = cells_before[: self.cell_index]
-        cells_below = cells_before[self.cell_index :]
-        cells_after = [*cells_above, self.cell, *cells_below]
+        leading_cells = cells_before[: self.cell_index]
+        trailing_cells = cells_before[self.cell_index :]
+        cells_after = [*leading_cells, self.cell, *trailing_cells]
         suggestions = doc.suggestions
         if self.suggestion is not None:
             suggestions.append(self.suggestion)
-        applied = storydoc.Document.from_cells(cells_after, doc.path, suggestions)
-        return applied
+        updated_document = storydoc.Document.from_cells(cells_after, doc.path, suggestions)
+        return updated_document
 
     def serialize(self) -> str:
         cell_text = self.cell.serialize()
@@ -75,6 +75,6 @@ class CellAdded(author_doc_change.AuthorDocChange):
         folded = header.pop(parser.FOLDED, "") == parser.TRUE
         cell_text = parser.serialize_cell(kind, cell_id, header, folded, source)
         document = storydoc.Document.deserialize(cell_text)
-        cells_of_the_document = document.cells
-        change = cls(cell_index, cells_of_the_document[0])
+        document_cells = document.cells
+        change = cls(cell_index, document_cells[0])
         return change

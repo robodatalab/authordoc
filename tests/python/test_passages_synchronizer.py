@@ -130,7 +130,7 @@ class SalientConceptPassages(unittest.TestCase):
 
         passages_moved = synchronize_passages(before, after)
 
-        story = passages_moved.apply_the_diff(after)
+        story = passages_moved.apply(after)
         (concept,) = SalientConceptsIterator(story)
         self.assertEqual(concept.references, expected)
 
@@ -181,7 +181,7 @@ class PlotNodes(unittest.TestCase):
 
         passages_moved = synchronize_passages(before, after)
 
-        story = passages_moved.apply_the_diff(after)
+        story = passages_moved.apply(after)
         (plot,) = PlotsIterator(story)
         self.assertEqual(plot.nodes, expected_nodes)
         self.assertEqual(plot.edges, expected_edges)
@@ -202,4 +202,4 @@ class AChangeThatMovesNoPassage(unittest.TestCase):
 
         passages_moved = synchronize_passages(before, after)
 
-        self.assertTrue(passages_moved.empty())
+        self.assertTrue(passages_moved.is_empty())

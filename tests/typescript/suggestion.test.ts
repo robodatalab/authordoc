@@ -34,7 +34,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const suggestion = document.suggestionFor("c1")!;
 
         const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestion);
-        const patched = diffOfTheSuggestion.applyTheDiff(document);
+        const patched = diffOfTheSuggestion.apply(document);
 
         expect(patched.cellWithId("c1")?.source).toBe("She saw the door at last.");
     });
@@ -61,7 +61,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const readBack = Document.deserialize(suggested.serialize());
         const suggestionReadBack = readBack.suggestionFor("h1")!;
         const diffOfTheSuggestion = AuthorDocDiff.fromSuggestion(suggestionReadBack);
-        const patched = diffOfTheSuggestion.applyTheDiff(readBack);
+        const patched = diffOfTheSuggestion.apply(readBack);
         const patchedWritten = Document.fromCells(patched.cells).serialize();
 
         expect(patchedWritten).toBe(THE_CHAPTER_AFTER);
@@ -138,7 +138,7 @@ describe("Suggestion — a change proposed to a cell, kept beside it as the diff
         const removal = new AuthorDocDiff([sheSawRemoved]);
 
         const deletedWithCells = document.withCells([heHeard]);
-        const deletedWithADiff = removal.applyTheDiff(document);
+        const deletedWithADiff = removal.apply(document);
 
         expect([deletedWithCells.suggestions, deletedWithADiff.suggestions]).toEqual([[], []]);
     });

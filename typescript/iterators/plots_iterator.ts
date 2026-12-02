@@ -17,13 +17,13 @@ export class PlotsIterator implements Iterable<PlotCell> {
 export function getPlotOfEdge(document: Document, edge: PlotEdge): PlotCell {
     const plots = new PlotsIterator(document);
     for (const plot of plots) {
-        const holdsTheEdge = plot.edges.some(
-            (edgeOfThePlot) =>
-                edgeOfThePlot.edgeId === edge.edgeId &&
-                edgeOfThePlot.fromNodeId === edge.fromNodeId &&
-                edgeOfThePlot.toNodeId === edge.toNodeId,
+        const containsEdge = plot.edges.some(
+            (plotEdge) =>
+                plotEdge.edgeId === edge.edgeId &&
+                plotEdge.fromNodeId === edge.fromNodeId &&
+                plotEdge.toNodeId === edge.toNodeId,
         );
-        if (holdsTheEdge) {
+        if (containsEdge) {
             return plot;
         }
     }
@@ -33,25 +33,25 @@ export function getPlotOfEdge(document: Document, edge: PlotEdge): PlotCell {
 export function getPlotOfNode(document: Document, node: PlotNode): PlotCell {
     const plots = new PlotsIterator(document);
     for (const plot of plots) {
-        const holdsTheNode = plot.nodes.some(
-            (nodeOfThePlot) =>
-                nodeOfThePlot.nodeId === node.nodeId &&
-                nodeOfThePlot.storyWordRange?.cellId ===
+        const containsNode = plot.nodes.some(
+            (plotNode) =>
+                plotNode.nodeId === node.nodeId &&
+                plotNode.storyWordRange?.cellId ===
                     node.storyWordRange?.cellId &&
-                nodeOfThePlot.storyWordRange?.start ===
+                plotNode.storyWordRange?.start ===
                     node.storyWordRange?.start &&
-                nodeOfThePlot.storyWordRange?.end ===
+                plotNode.storyWordRange?.end ===
                     node.storyWordRange?.end &&
-                nodeOfThePlot.timestamp === node.timestamp &&
-                nodeOfThePlot.placeId === node.placeId &&
-                nodeOfThePlot.characterIds.length ===
+                plotNode.timestamp === node.timestamp &&
+                plotNode.placeId === node.placeId &&
+                plotNode.characterIds.length ===
                     node.characterIds.length &&
-                nodeOfThePlot.characterIds.every(
+                plotNode.characterIds.every(
                     (characterId, at) => characterId === node.characterIds[at],
                 ) &&
-                nodeOfThePlot.summary === node.summary,
+                plotNode.summary === node.summary,
         );
-        if (holdsTheNode) {
+        if (containsNode) {
             return plot;
         }
     }
