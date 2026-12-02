@@ -15,6 +15,9 @@ _UNIQUE_ID = "id"
 _COMMENT_OPEN = "<!--"
 _COMMENT_CLOSE = "-->"
 
+_LINE_BREAK = re.compile("[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
+_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", flags=re.DOTALL)
+
 
 def serialize_cell(
     kind: str, unique_id: str, attributes: dict[str, str], folded: bool, source: str
@@ -132,13 +135,29 @@ def parse_attributes(text: str) -> dict[str, str]:
 
 
 def escape_attribute_value(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("-->", "--\\>")
+    escaped_value = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("-->", "--\\>")
+    value_on_one_line = _LINE_BREAK.sub(_escape_line_break, escaped_value)
+    return value_on_one_line
+
+
+def _escape_line_break(line_break: re.Match[str]) -> str:
+    character = line_break.group(0)
+    code = ord(character)
+    return f"\\u{code:04x}"
 
 
 def _unescape_attribute_value(value: str) -> str:
-    return re.sub(
-        r"\\(.)",
-        lambda escape: "\n" if escape.group(1) == "n" else escape.group(1),
-        value,
-        flags=re.DOTALL,
-    )
+    unescaped_value = _ESCAPE.sub(_unescape_character, value)
+    return unescaped_value
+
+
+def _unescape_character(escape: re.Match[str]) -> str:
+    hex_code = escape.group(1)
+    if hex_code is not None:
+        code = int(hex_code, 16)
+        character = chr(code)
+        return character
+    escaped = escape.group(2)
+    if escaped == "n":
+        return "\n"
+    return escaped

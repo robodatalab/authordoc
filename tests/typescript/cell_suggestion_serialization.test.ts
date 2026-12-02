@@ -82,6 +82,43 @@ describe("the suggestion of a serialized cell", () => {
         expect(writtenText).toBe(text);
     });
 
+    it("is written on one line when the cell holds a line separator", () => {
+        const markdown = new MarkdownCell("One.\u2028Two.", false, "c1");
+        markdown.startSuggestion();
+
+        const text = markdown.serialize();
+
+        expect(text).toBe(
+            '<!-- cell: markdown id="c1" suggestion="<!-- cell: markdown id=\\"c1\\" --\\>\\n\\nOne.\\u2028Two." -->\n' +
+                "\n" +
+                "One.\u2028Two.",
+        );
+    });
+
+    it("gives back a line separator once read back and rejected", () => {
+        const text =
+            '<!-- cell: markdown id="c1" suggestion="<!-- cell: markdown id=\\"c1\\" --\\>\\n\\nOne.\\u2028Two." -->\n' +
+            "\n" +
+            "Three.";
+        const markdown = MarkdownCell.deserialize(text);
+
+        markdown.rejectSuggestion();
+
+        expect(markdown.markdownText).toBe("One.\u2028Two.");
+    });
+
+    it("gives back a backslash before a u as it was", () => {
+        const markdown = new MarkdownCell("One.\\u2028Two.", false, "c1");
+        markdown.startSuggestion();
+        markdown.setMarkdownText("Three.");
+        const text = markdown.serialize();
+        const readMarkdown = MarkdownCell.deserialize(text);
+
+        readMarkdown.rejectSuggestion();
+
+        expect(readMarkdown.markdownText).toBe("One.\\u2028Two.");
+    });
+
     it("is not among the attributes of a cell of an unknown kind", () => {
         const text =
             '<!-- cell: epigraph id="c1" attribution="Anon" suggestion="<!-- cell: epigraph id=\\"c1\\" --\\>" -->\n' +

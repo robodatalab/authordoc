@@ -11,6 +11,9 @@ const UNIQUE_ID = "id";
 const COMMENT_OPEN = "<!--";
 const COMMENT_CLOSE = "-->";
 
+const LINE_BREAK = /[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/g;
+const ESCAPE = /\\(?:u([0-9a-fA-F]{4})|(.))/g;
+
 export function serializeCell(
     kind: string,
     uniqueId: string,
@@ -163,11 +166,34 @@ export function escapeAttributeValue(value: string): string {
         .replace(/\\/g, "\\\\")
         .replace(/"/g, '\\"')
         .replace(/\n/g, "\\n")
-        .replace(/-->/g, "--\\>");
+        .replace(/-->/g, "--\\>")
+        .replace(LINE_BREAK, escapeLineBreak);
+}
+
+function escapeLineBreak(lineBreak: string): string {
+    const code = lineBreak.charCodeAt(0);
+    const hexCode = code.toString(16);
+    const paddedHexCode = hexCode.padStart(4, "0");
+    return `\\u${paddedHexCode}`;
 }
 
 function unescapeAttributeValue(value: string): string {
-    return value.replace(/\\(.)/g, (_, escaped: string) =>
-        escaped === "n" ? "\n" : escaped,
-    );
+    const unescapedValue = value.replace(ESCAPE, unescapeCharacter);
+    return unescapedValue;
+}
+
+function unescapeCharacter(
+    _: string,
+    hexCode: string | undefined,
+    escaped: string,
+): string {
+    if (hexCode !== undefined) {
+        const code = parseInt(hexCode, 16);
+        const character = String.fromCharCode(code);
+        return character;
+    }
+    if (escaped === "n") {
+        return "\n";
+    }
+    return escaped;
 }

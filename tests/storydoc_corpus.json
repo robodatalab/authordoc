@@ -364,6 +364,18 @@
             "dumped": "<!-- cell: chapter id=\"c1\" title=\"Before --\\> after\" -->\n\nProse.\n"
         },
         {
+            "name": "a line break inside an attribute is written escaped, so the marker stays one line",
+            "text": "<!-- cell: chapter id=\"c1\" title=\"One\fTwo\\u2028Three\" -->\n\nProse.\n",
+            "cells": [
+                {
+                    "kind": "chapter",
+                    "source": "Prose.",
+                    "id": "c1"
+                }
+            ],
+            "dumped": "<!-- cell: chapter id=\"c1\" title=\"One\\u000cTwo\\u2028Three\" -->\n\nProse.\n"
+        },
+        {
             "name": "a suggestion is carried in the marker of its cell, as the cell it started from",
             "text": "<!-- cell: markdown id=\"c1\" suggestion=\"<!-- cell: markdown id=\\\"c1\\\" --\\>\\n\\nShe saw the door.\" -->\n\nShe saw the open door.\n",
             "cells": [

@@ -56,3 +56,14 @@ class StoryLines(unittest.TestCase):
             [line for _, line in StoryLinesIterator(document, [lantern])],
             ["The lantern had gone out.", "She did not light it."],
         )
+
+    def test_are_the_same_when_a_cell_that_holds_a_line_separator_has_a_suggestion_on(self) -> None:
+        first_markdown = MarkdownCell("One.\u2028Two.", False, "c1")
+        first_markdown.start_suggestion()
+        second_markdown = MarkdownCell("Three.", False, "c2")
+        document = Document.from_cells([first_markdown, second_markdown])
+        story_lines = StoryLinesIterator(document)
+
+        lines = [line for _, line in story_lines]
+
+        self.assertEqual(lines, ["One.", "Two.", "Three."])

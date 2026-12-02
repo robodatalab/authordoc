@@ -69,6 +69,42 @@ class SuggestionOfASerializedCell(unittest.TestCase):
 
         self.assertEqual(written_text, text)
 
+    def test_is_written_on_one_line_when_the_cell_holds_a_line_separator(self) -> None:
+        markdown = cells.MarkdownCell("One.\u2028Two.", False, "c1")
+        markdown.start_suggestion()
+
+        text = markdown.serialize()
+
+        self.assertEqual(
+            text,
+            '<!-- cell: markdown id="c1" suggestion="<!-- cell: markdown id=\\"c1\\" --\\>\\n\\nOne.\\u2028Two." -->\n'
+            "\n"
+            "One.\u2028Two.",
+        )
+
+    def test_gives_back_a_line_separator_once_read_back_and_rejected(self) -> None:
+        text = (
+            '<!-- cell: markdown id="c1" suggestion="<!-- cell: markdown id=\\"c1\\" --\\>\\n\\nOne.\\u2028Two." -->\n'
+            "\n"
+            "Three."
+        )
+        markdown = cells.MarkdownCell.deserialize(text)
+
+        markdown.reject_suggestion()
+
+        self.assertEqual(markdown.markdown_text, "One.\u2028Two.")
+
+    def test_gives_back_a_backslash_before_a_u_as_it_was(self) -> None:
+        markdown = cells.MarkdownCell("One.\\u2028Two.", False, "c1")
+        markdown.start_suggestion()
+        markdown.set_markdown_text("Three.")
+        text = markdown.serialize()
+        read_markdown = cells.MarkdownCell.deserialize(text)
+
+        read_markdown.reject_suggestion()
+
+        self.assertEqual(read_markdown.markdown_text, "One.\\u2028Two.")
+
     def test_is_not_among_the_attributes_of_a_cell_of_an_unknown_kind(self) -> None:
         text = (
             '<!-- cell: epigraph id="c1" attribution="Anon" suggestion="<!-- cell: epigraph id=\\"c1\\" --\\>" -->\n'
