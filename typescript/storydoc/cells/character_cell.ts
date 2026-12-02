@@ -63,7 +63,7 @@ export class CharacterCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const concepts = this.conceptIds.join(", ");
         const allAttributes = { [TITLE]: this.title, [CONCEPTS]: concepts };
         const entriesWithValues = Object.entries(allAttributes).filter(
@@ -80,7 +80,7 @@ export class CharacterCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): CharacterCell {
+    protected static deserializeImpl(text: string): CharacterCell {
         const attributes = deserializeAttributes(text);
         const backstory = deserializeSource(text);
         const folded = deserializeFolded(text);

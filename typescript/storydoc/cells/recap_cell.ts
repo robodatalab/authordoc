@@ -37,7 +37,7 @@ export class RecapCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = { [DOCUMENTS]: this.documents };
         const entriesWithValues = Object.entries(allAttributes).filter(
             ([, value]) => value !== "",
@@ -53,7 +53,7 @@ export class RecapCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): RecapCell {
+    protected static deserializeImpl(text: string): RecapCell {
         const attributes = deserializeAttributes(text);
         const recapText = deserializeSource(text);
         const folded = deserializeFolded(text);

@@ -307,7 +307,7 @@ export class PlotCell extends Cell {
         );
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const serializedEdges = this.edges.map(
             (edge) => `${edge.edgeId}:${edge.fromNodeId}>${edge.toNodeId}`,
         );
@@ -335,7 +335,7 @@ export class PlotCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): PlotCell {
+    protected static deserializeImpl(text: string): PlotCell {
         const attributes = deserializeAttributes(text);
         const source = deserializeSource(text);
         const folded = deserializeFolded(text);

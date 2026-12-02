@@ -8,23 +8,12 @@ import {
     serializeCell,
 } from "../storydoc/parser";
 import { Document } from "../storydoc/storydoc";
-import { ChangeMarker, Suggestion } from "../storydoc/suggestion";
 import type { AuthorDocChange } from "./author_doc_change";
-import { CELL_ADDED, CellAdded } from "./changes/cell_added";
-import {
-    CELL_HEADER_CHANGED,
-    CellHeaderChanged,
-} from "./changes/cell_header_changed";
-import { CELL_REMOVED, CellRemoved } from "./changes/cell_removed";
-import {
-    CELL_SUGGESTION_CHANGED,
-    CellSuggestionChanged,
-} from "./changes/cell_suggestion_changed";
-import {
-    CELL_TEXT_CHANGED,
-    CellTextChanged,
-} from "./changes/cell_text_changed";
-import { CELLS_MOVED, CellsMoved } from "./changes/cells_moved";
+import { CellAdded } from "./changes/cell_added";
+import { CellHeaderChanged } from "./changes/cell_header_changed";
+import { CellRemoved } from "./changes/cell_removed";
+import { CellTextChanged } from "./changes/cell_text_changed";
+import { CellsMoved } from "./changes/cells_moved";
 
 export class AuthorDocDiff {
     constructor(readonly changes: readonly AuthorDocChange[]) {}
@@ -41,9 +30,8 @@ export class AuthorDocDiff {
         ) {
             const lhsCell = lhs.cells[cellIndex];
             if (!cellIdsInRhs.includes(lhsCell.uniqueId)) {
-                const suggestionInLhs = lhs.suggestionFor(lhsCell.uniqueId);
                 const removedCell = lhsCell.clone();
-                const removed = new CellRemoved(cellIndex, removedCell, suggestionInLhs);
+                const removed = new CellRemoved(cellIndex, removedCell);
                 changes.push(removed);
             }
         }
@@ -64,9 +52,8 @@ export class AuthorDocDiff {
         for (const [cellIndex, cellInRhs] of rhs.cells.entries()) {
             const cellInLhs = lhs.cellWithId(cellInRhs.uniqueId);
             if (cellInLhs === undefined) {
-                const suggestionInRhs = rhs.suggestionFor(cellInRhs.uniqueId);
                 const addedCell = cellInRhs.clone();
-                const added = new CellAdded(cellIndex, addedCell, suggestionInRhs);
+                const added = new CellAdded(cellIndex, addedCell);
                 changes.push(added);
                 continue;
             }
@@ -91,70 +78,7 @@ export class AuthorDocDiff {
             }
         }
 
-        const suggestedCellIds = new Set([
-            ...lhs.suggestions.map((suggestion) => suggestion.cellId),
-            ...rhs.suggestions.map((suggestion) => suggestion.cellId),
-        ]);
-        for (const cellId of suggestedCellIds) {
-            if (!cellIdsInLhs.includes(cellId) || !cellIdsInRhs.includes(cellId)) {
-                continue;
-            }
-            const lhsSuggestion = lhs.suggestionFor(cellId);
-            const rhsSuggestion = rhs.suggestionFor(cellId);
-            const lhsSuggestionStr = lhsSuggestion?.toString();
-            const rhsSuggestionStr = rhsSuggestion?.toString();
-            if (lhsSuggestionStr !== rhsSuggestionStr) {
-                const cellSuggestionChanged = new CellSuggestionChanged(
-                    cellId,
-                    lhsSuggestion,
-                    rhsSuggestion,
-                );
-                changes.push(cellSuggestionChanged);
-            }
-        }
-
         return new AuthorDocDiff(changes);
-    }
-
-    static fromSuggestion(sourceSuggestion: Suggestion): AuthorDocDiff {
-        const changeTypes = new Map<
-            string,
-            { deserialize(text: string, cellId: string): AuthorDocChange }
-        >([
-            [CELL_ADDED, CellAdded],
-            [CELL_REMOVED, CellRemoved],
-            [CELLS_MOVED, CellsMoved],
-            [CELL_HEADER_CHANGED, CellHeaderChanged],
-            [CELL_TEXT_CHANGED, CellTextChanged],
-            [CELL_SUGGESTION_CHANGED, CellSuggestionChanged],
-        ]);
-        const changes: AuthorDocChange[] = [];
-        for (const changeMarker of sourceSuggestion.changeMarkers) {
-            const changeType = changeTypes.get(changeMarker.change);
-            if (changeType === undefined) {
-                throw new Error(
-                    `No change is written as "${changeMarker.change}"`,
-                );
-            }
-            const changeText = changeMarker.serialize();
-            const change = changeType.deserialize(
-                changeText,
-                sourceSuggestion.cellId,
-            );
-            changes.push(change);
-        }
-        const suggestionDiff = new AuthorDocDiff(changes);
-        return suggestionDiff;
-    }
-
-    toSuggestion(cellId: string): Suggestion {
-        const changeMarkers = this.changes.map((change) => {
-            const changeText = change.serialize();
-            const changeMarker = ChangeMarker.deserialize(changeText);
-            return changeMarker;
-        });
-        const suggestion = new Suggestion(cellId, changeMarkers);
-        return suggestion;
     }
 
     isEmpty(): boolean {

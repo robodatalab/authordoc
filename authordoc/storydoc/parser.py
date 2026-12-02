@@ -6,8 +6,6 @@ from uuid import uuid4
 ATTRIBUTE_PATTERN = re.compile(r'([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|\\.)*)"')
 
 MARKER = re.compile(r"^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$")
-SUGGESTION_MARKER = re.compile(r"^<!--\s*suggestion:\s*(.*?)\s*-->\s*$")
-CHANGE_MARKER = re.compile(r"^<!--\s*change:\s*([a-z]+)\s*(.*?)\s*-->\s*$")
 
 FOLDED = "folded"
 TRUE = "true"
@@ -134,7 +132,7 @@ def parse_attributes(text: str) -> dict[str, str]:
 
 
 def escape_attribute_value(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("-->", "--\\>")
 
 
 def _unescape_attribute_value(value: str) -> str:

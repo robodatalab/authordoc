@@ -2,8 +2,6 @@ export const ATTRIBUTE_PATTERN = /([A-Za-z0-9][A-Za-z0-9_-]*)\s*=\s*"((?:[^"\\]|
 
 export const MARKER =
     /^<!--\s*cell:\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*(.*?)\s*-->\s*$/;
-export const SUGGESTION_MARKER = /^<!--\s*suggestion:\s*(.*?)\s*-->\s*$/;
-export const CHANGE_MARKER = /^<!--\s*change:\s*([a-z]+)\s*(.*?)\s*-->\s*$/;
 
 export const FOLDED = "folded";
 export const TRUE = "true";
@@ -164,7 +162,8 @@ export function escapeAttributeValue(value: string): string {
     return value
         .replace(/\\/g, "\\\\")
         .replace(/"/g, '\\"')
-        .replace(/\n/g, "\\n");
+        .replace(/\n/g, "\\n")
+        .replace(/-->/g, "--\\>");
 }
 
 function unescapeAttributeValue(value: string): string {

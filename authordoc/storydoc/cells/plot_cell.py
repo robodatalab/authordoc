@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -223,7 +224,7 @@ class PlotCell(cell.Cell):
         character_ids = [character.unique_id for character in characters]
         self._character_ids = tuple(character_ids)
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         serialized_edges = [
             f"{edge.edge_id}:{edge.from_node_id}>{edge.to_node_id}" for edge in self.edges
         ]
@@ -244,7 +245,7 @@ class PlotCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> PlotCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         attributes = parser.deserialize_attributes(text)
         source = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

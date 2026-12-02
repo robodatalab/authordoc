@@ -31,12 +31,7 @@
  * marker opens a new cell. Markdown has the same bargain with fences.
  */
 
-import {
-    CHANGE_MARKER,
-    MARKER,
-    SUGGESTION_MARKER,
-    deserializeKind,
-} from "./parser";
+import { MARKER, deserializeKind } from "./parser";
 import { Cell, splitlines } from "./cell";
 import { ABOUT, AboutCell } from "./cells/about_cell";
 import { BLURB, BlurbCell } from "./cells/blurb_cell";
@@ -61,40 +56,23 @@ import {
 } from "./cells/table_of_contents_cell";
 import { TITLE_PAGE, TitlePageCell } from "./cells/title_page_cell";
 import { UnknownCell } from "./cells/unknown_cell";
-import { Suggestion } from "./suggestion";
 
 export const EXTENSION = ".author";
 
 /** An .author document */
 export class Document {
     private _cells: readonly Cell[];
-    private _suggestions: readonly Suggestion[];
 
     constructor(
         documentCells: readonly Cell[],
         private readonly _path: string | null = null,
-        suggestions: readonly Suggestion[] = [],
     ) {
         this._cells = [...documentCells];
-        this._suggestions = [...suggestions];
-        const orphanSuggestion = this._suggestions.find(
-            (suggestion) => this.cellWithId(suggestion.cellId) === undefined,
-        );
-        if (orphanSuggestion !== undefined) {
-            throw new Error(
-                `The suggestion is for cell ${orphanSuggestion.cellId}, which the document does not have`,
-            );
-        }
     }
 
     static deserialize(text: string, path: string | null = null): Document {
         const deserializedCells = deserializeCells(text);
-        const deserializedSuggestions = deserializeSuggestions(text);
-        const document = new Document(
-            deserializedCells,
-            path,
-            deserializedSuggestions,
-        );
+        const document = new Document(deserializedCells, path);
         return document;
     }
 
@@ -106,9 +84,8 @@ export class Document {
     static fromCells(
         documentCells: readonly Cell[],
         path: string | null = null,
-        suggestions: readonly Suggestion[] = [],
     ): Document {
-        const document = new Document(documentCells, path, suggestions);
+        const document = new Document(documentCells, path);
         const serialized = document.serialize();
         const roundTrippedDocument = Document.deserialize(serialized, path);
         return roundTrippedDocument;
@@ -136,35 +113,9 @@ export class Document {
             const cellText = cell.serialize();
             parts.push(cellText);
             parts.push("");
-            const suggestion = this.suggestionFor(cell.uniqueId);
-            if (suggestion !== undefined) {
-                const suggestionText = suggestion.serialize();
-                parts.push(suggestionText);
-                parts.push("");
-            }
-        }
-        const cellIds = this._cells.map((cell) => cell.uniqueId);
-        const orphanSuggestions = this._suggestions.filter(
-            (suggestion) => !cellIds.includes(suggestion.cellId),
-        );
-        for (const suggestion of orphanSuggestions) {
-            const suggestionText = suggestion.serialize();
-            parts.push(suggestionText);
-            parts.push("");
         }
         const serialized = parts.join("\n");
         return serialized;
-    }
-
-    get suggestions(): readonly Suggestion[] {
-        const suggestions = [...this._suggestions];
-        return suggestions;
-    }
-
-    suggestionFor(cellId: string): Suggestion | undefined {
-        return this._suggestions.find(
-            (suggestion) => suggestion.cellId === cellId,
-        );
     }
 
     get lines(): string[] {
@@ -195,12 +146,7 @@ export class Document {
     }
 
     setCells(documentCells: readonly Cell[]): void {
-        const remainingSuggestions = this._suggestions.filter(
-            (suggestion) =>
-                documentCells.some((cell) => cell.uniqueId === suggestion.cellId),
-        );
         this._cells = [...documentCells];
-        this._suggestions = remainingSuggestions;
     }
 
     setCell(cell: Cell): void {
@@ -210,39 +156,10 @@ export class Document {
         this._cells = updatedCells;
     }
 
-    setSuggestion(suggestion: Suggestion): void {
-        const suggestedCell = this.cellWithId(suggestion.cellId);
-        if (suggestedCell === undefined) {
-            throw new Error(
-                `The suggestion is for cell ${suggestion.cellId}, which the document does not have`,
-            );
-        }
-        const otherSuggestions = this._suggestions.filter(
-            (existingSuggestion) => existingSuggestion.cellId !== suggestion.cellId,
-        );
-        this._suggestions = [...otherSuggestions, suggestion];
-    }
-
     clone(): Document {
         const clonedCells = this._cells.map((cell) => cell.clone());
-        const clonedDocument = new Document(
-            clonedCells,
-            this._path,
-            this._suggestions,
-        );
+        const clonedDocument = new Document(clonedCells, this._path);
         return clonedDocument;
-    }
-
-    withoutSuggestion(cellId: string): Document {
-        const otherSuggestions = this._suggestions.filter(
-            (existingSuggestion) => existingSuggestion.cellId !== cellId,
-        );
-        const updatedDocument = Document.fromCells(
-            this._cells,
-            this._path,
-            otherSuggestions,
-        );
-        return updatedDocument;
     }
 
     toString(): string {
@@ -283,11 +200,6 @@ function deserializeCells(text: string): Cell[] {
     }
 
     for (const line of text.split("\n")) {
-        if (SUGGESTION_MARKER.test(line)) {
-            close();
-            cellLines = [];
-            continue;
-        }
         if (!MARKER.test(line)) {
             if (cellLines.length > 0) {
                 cellLines.push(line);
@@ -299,35 +211,4 @@ function deserializeCells(text: string): Cell[] {
     }
     close();
     return deserializedCells;
-}
-
-function deserializeSuggestions(text: string): Suggestion[] {
-    const deserializedSuggestions: Suggestion[] = [];
-    let suggestionLines: string[] = [];
-
-    function close(): void {
-        if (suggestionLines.length > 0) {
-            const suggestionText = suggestionLines.join("\n");
-            const suggestion = Suggestion.deserialize(suggestionText);
-            deserializedSuggestions.push(suggestion);
-        }
-    }
-
-    for (const line of text.split("\n")) {
-        if (SUGGESTION_MARKER.test(line)) {
-            close();
-            suggestionLines = [line];
-            continue;
-        }
-        if (CHANGE_MARKER.test(line) && suggestionLines.length > 0) {
-            suggestionLines.push(line);
-            continue;
-        }
-        if (line.trim() !== "") {
-            close();
-            suggestionLines = [];
-        }
-    }
-    close();
-    return deserializedSuggestions;
 }

@@ -67,7 +67,7 @@ def synchronize_passages(old_document: storydoc.Document, new_document: storydoc
         updated_cells[c.unique_id] = updated_cell
 
     cells_of_updated_document = [updated_cells.get(c.unique_id, c) for c in new_document.cells]
-    updated_document = storydoc.Document.from_cells(cells_of_updated_document, new_document.path, new_document.suggestions)
+    updated_document = storydoc.Document.from_cells(cells_of_updated_document, new_document.path)
     passages_moved_diff = diff.AuthorDocDiff.diff(new_document, updated_document)
     return passages_moved_diff
 
@@ -122,8 +122,8 @@ def _from_passages(c: cell.Cell, passages: dict[str, _Passage], deleted_passage_
             cells.SalientConceptReference(reference_id, story_word_range)
             for reference_id, story_word_range in ranges.items()
         ]
-        folded = c.get_folded()
-        concept = cells.SalientConceptCell(c.title, references, c.description, folded, c.unique_id)
+        concept = c.clone()
+        concept.set_references(references)
         return concept
     if isinstance(c, cells.PlotCell):
         plot = c.clone()

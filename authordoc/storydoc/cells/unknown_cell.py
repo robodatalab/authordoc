@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -48,7 +49,7 @@ class UnknownCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         attributes = dict(self.attrs)
         text = parser.serialize_cell(
             self.kind, self.unique_id, attributes, self._folded, self.body_text
@@ -56,7 +57,7 @@ class UnknownCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> UnknownCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         kind = parser.deserialize_kind(text)
         attributes = parser.deserialize_attributes(text)
         body_text = parser.deserialize_source(text)

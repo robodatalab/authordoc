@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -50,6 +51,9 @@ class SalientConceptCell(cell.Cell):
     def references(self) -> Sequence[SalientConceptReference]:
         return self._references
 
+    def set_references(self, references: Sequence[SalientConceptReference]) -> None:
+        self._references = tuple(references)
+
     @property
     def description(self) -> str:
         return self._description
@@ -63,7 +67,7 @@ class SalientConceptCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         serialized_references = [
             f"{reference.reference_id}:{reference.story_word_range.cell_id}"
             f":{reference.story_word_range.start}-{reference.story_word_range.end}"
@@ -78,7 +82,7 @@ class SalientConceptCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> SalientConceptCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         attributes = parser.deserialize_attributes(text)
         description = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

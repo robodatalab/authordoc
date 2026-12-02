@@ -203,3 +203,29 @@ class AChangeThatMovesNoPassage(unittest.TestCase):
         passages_moved = synchronize_passages(before, after)
 
         self.assertTrue(passages_moved.is_empty())
+
+
+class SuggestionOfASalientConcept(unittest.TestCase):
+    def test_stays_on_when_the_passages_of_the_concept_are_moved(self) -> None:
+        old_document = Document.deserialize(
+            '<!-- cell: markdown id="c2" -->\n\nShe saw the door.\n\n'
+            '<!-- cell: salient-concept id="k1" title="Door" words="r1:c2:12-16" -->\n'
+        )
+        new_document = Document.deserialize(
+            '<!-- cell: markdown id="c2" -->\n\nAt last she saw the door.\n\n'
+            '<!-- cell: salient-concept id="k1" title="Door" words="r1:c2:12-16" -->\n'
+        )
+        concept = new_document.cell_with_id("k1")
+        assert concept is not None
+        concept.start_suggestion()
+        passages_moved_diff = synchronize_passages(old_document, new_document)
+
+        synchronized_document = passages_moved_diff.apply(new_document)
+
+        (synchronized_concept,) = SalientConceptsIterator(synchronized_document)
+        expected_range = StoryWordRange("c2", 20, 24)
+        expected_reference = SalientConceptReference("r1", expected_range)
+        self.assertEqual(
+            [synchronized_concept.has_suggestion(), synchronized_concept.references],
+            [True, (expected_reference,)],
+        )

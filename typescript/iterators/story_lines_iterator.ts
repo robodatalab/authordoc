@@ -1,5 +1,5 @@
 import type { Cell } from "../storydoc/cell";
-import { MARKER, SUGGESTION_MARKER, splitComments } from "../storydoc/parser";
+import { MARKER, splitComments } from "../storydoc/parser";
 import type { Document } from "../storydoc/storydoc";
 import { ProseCellsIterator } from "./prose_cells_iterator";
 
@@ -18,10 +18,6 @@ export class StoryLinesIterator implements Iterable<[number, string]> {
         const lineIndicesByCell: number[][] = [];
         let inCell = false;
         for (const [index, line] of lines.entries()) {
-            if (SUGGESTION_MARKER.test(line)) {
-                inCell = false;
-                continue;
-            }
             if (MARKER.test(line)) {
                 lineIndicesByCell.push([]);
                 inCell = true;

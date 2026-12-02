@@ -8,14 +8,6 @@ from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
-from authordoc.storydoc import suggestion
-
-
-CELL_TEXT_CHANGED = "text"
-
-_FROM = "from"
-_TEXT_REMOVED = "removed"
-_TEXT_WRITTEN = "written"
 
 _Result = TypeVar("_Result")
 
@@ -77,26 +69,5 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
             updated_cell_document = storydoc.Document.deserialize(updated_cell_text)
             updated_cells = updated_cell_document.cells
             cells_after.extend(updated_cells)
-        updated_document = storydoc.Document.from_cells(cells_after, doc.path, doc.suggestions)
+        updated_document = storydoc.Document.from_cells(cells_after, doc.path)
         return updated_document
-
-    def serialize(self) -> str:
-        from_character = str(self.from_character)
-        attributes = {
-            _FROM: from_character,
-            _TEXT_REMOVED: self.text_removed,
-            _TEXT_WRITTEN: self.text_written,
-        }
-        change_marker = suggestion.ChangeMarker(CELL_TEXT_CHANGED, attributes)
-        text = change_marker.serialize()
-        return text
-
-    @classmethod
-    def deserialize(cls, text: str, cell_id: str) -> CellTextChanged:
-        change_marker = suggestion.ChangeMarker.deserialize(text)
-        attributes = change_marker.attributes
-        from_character = int(attributes[_FROM])
-        text_removed = attributes.get(_TEXT_REMOVED, "")
-        text_written = attributes.get(_TEXT_WRITTEN, "")
-        change = cls(cell_id, from_character, text_removed, text_written)
-        return change

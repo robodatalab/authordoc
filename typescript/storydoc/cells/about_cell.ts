@@ -43,7 +43,7 @@ export class AboutCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = {
             [KDP]: this.kdp,
             [WEBSITE]: this.website,
@@ -64,7 +64,7 @@ export class AboutCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): AboutCell {
+    protected static deserializeImpl(text: string): AboutCell {
         const attributes = deserializeAttributes(text);
         const authorsBio = deserializeSource(text);
         const folded = deserializeFolded(text);

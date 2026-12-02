@@ -33,7 +33,7 @@ export class BlurbCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const text = serializeCell(
             BLURB,
             this.uniqueId,
@@ -44,7 +44,7 @@ export class BlurbCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): BlurbCell {
+    protected static deserializeImpl(text: string): BlurbCell {
         const blurbText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

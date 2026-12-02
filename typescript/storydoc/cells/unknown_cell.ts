@@ -40,7 +40,7 @@ export class UnknownCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const attributes = { ...this.attrs };
         const text = serializeCell(
             this.kind,
@@ -52,7 +52,7 @@ export class UnknownCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): UnknownCell {
+    protected static deserializeImpl(text: string): UnknownCell {
         const kind = deserializeKind(text);
         const attributes = deserializeAttributes(text);
         const bodyText = deserializeSource(text);

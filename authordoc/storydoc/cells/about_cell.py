@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -65,7 +66,7 @@ class AboutCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         all_attributes = {
             _KDP: self.kdp,
             _WEBSITE: self.website,
@@ -79,7 +80,7 @@ class AboutCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> AboutCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         attributes = parser.deserialize_attributes(text)
         authors_bio = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

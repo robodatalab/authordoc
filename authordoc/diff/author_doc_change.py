@@ -18,10 +18,3 @@ class AuthorDocChange(ABC):
 
     @abstractmethod
     def apply(self, doc: storydoc.Document) -> storydoc.Document: ...
-
-    @abstractmethod
-    def serialize(self) -> str: ...
-
-    @classmethod
-    @abstractmethod
-    def deserialize(cls, text: str, cell_id: str) -> AuthorDocChange: ...

@@ -23,6 +23,3 @@ class AuthorDocChangeVisitor(ABC, Generic[_Result]):
 
     @abstractmethod
     def visit_cell_text_changed(self, cell_text_changed: diff.CellTextChanged) -> _Result: ...
-
-    @abstractmethod
-    def visit_cell_suggestion_changed(self, cell_suggestion_changed: diff.CellSuggestionChanged) -> _Result: ...

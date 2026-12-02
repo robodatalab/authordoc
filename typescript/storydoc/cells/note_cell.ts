@@ -33,7 +33,7 @@ export class NoteCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const text = serializeCell(
             NOTE,
             this.uniqueId,
@@ -44,7 +44,7 @@ export class NoteCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): NoteCell {
+    protected static deserializeImpl(text: string): NoteCell {
         const noteText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

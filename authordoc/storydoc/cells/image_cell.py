@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -52,7 +53,7 @@ class ImageCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         full_page = "" if self.full_page else _NO
         all_attributes = {_SRC: self.src, _FULL_PAGE: full_page}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
@@ -62,7 +63,7 @@ class ImageCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> ImageCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         attributes = parser.deserialize_attributes(text)
         image_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

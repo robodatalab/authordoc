@@ -23,9 +23,6 @@ class StoryLinesIterator:
         line_indices_by_cell: list[list[int]] = []
         in_cell = False
         for index, line in enumerate(lines):
-            if parser.SUGGESTION_MARKER.match(line):
-                in_cell = False
-                continue
             if parser.MARKER.match(line):
                 line_indices_by_cell.append([])
                 in_cell = True

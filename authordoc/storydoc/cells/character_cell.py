@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -63,7 +64,7 @@ class CharacterCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         concepts = ", ".join(self.concept_ids)
         all_attributes = {_TITLE: self.title, _CONCEPTS: concepts}
         attributes = {name: value for name, value in all_attributes.items() if value != ""}
@@ -73,7 +74,7 @@ class CharacterCell(cell.Cell):
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> CharacterCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         attributes = parser.deserialize_attributes(text)
         backstory = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

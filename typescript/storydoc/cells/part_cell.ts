@@ -37,7 +37,7 @@ export class PartCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(
             ([, value]) => value !== "",
@@ -53,7 +53,7 @@ export class PartCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): PartCell {
+    protected static deserializeImpl(text: string): PartCell {
         const attributes = deserializeAttributes(text);
         const partText = deserializeSource(text);
         const folded = deserializeFolded(text);

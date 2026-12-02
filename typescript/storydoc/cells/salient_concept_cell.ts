@@ -23,7 +23,7 @@ export class SalientConceptReference {
 }
 
 export class SalientConceptCell extends Cell {
-    readonly references: readonly SalientConceptReference[];
+    private _references: readonly SalientConceptReference[];
 
     constructor(
         readonly title: string = "",
@@ -35,7 +35,15 @@ export class SalientConceptCell extends Cell {
         super(uniqueId);
         // Kept as a frozen copy, whatever array they come as, so that no one
         // changes them in place.
-        this.references = Object.freeze([...references]);
+        this._references = Object.freeze([...references]);
+    }
+
+    get references(): readonly SalientConceptReference[] {
+        return this._references;
+    }
+
+    setReferences(references: readonly SalientConceptReference[]): void {
+        this._references = Object.freeze([...references]);
     }
 
     get description(): string {
@@ -54,7 +62,7 @@ export class SalientConceptCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const serializedReferences = this.references.map(
             (reference) =>
                 `${reference.referenceId}:${reference.storyWordRange.cellId}:${reference.storyWordRange.start}-${reference.storyWordRange.end}`,
@@ -78,7 +86,7 @@ export class SalientConceptCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): SalientConceptCell {
+    protected static deserializeImpl(text: string): SalientConceptCell {
         const attributes = deserializeAttributes(text);
         const description = deserializeSource(text);
         const folded = deserializeFolded(text);

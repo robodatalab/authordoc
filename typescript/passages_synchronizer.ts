@@ -69,7 +69,7 @@ export function synchronizePassages(oldDocument: Document, newDocument: Document
     }
 
     const cellsOfUpdatedDocument = newDocument.cells.map((cell) => updatedCells.get(cell.uniqueId) ?? cell);
-    const updatedDocument = Document.fromCells(cellsOfUpdatedDocument, newDocument.path, newDocument.suggestions);
+    const updatedDocument = Document.fromCells(cellsOfUpdatedDocument, newDocument.path);
     const passagesMovedDiff = AuthorDocDiff.diff(newDocument, updatedDocument);
     return passagesMovedDiff;
 }
@@ -155,14 +155,8 @@ function fromPassages(cell: Cell, passages: Map<string, Passage>, deletedPassage
             const reference = new SalientConceptReference(referenceId, storyWordRange);
             references.push(reference);
         }
-        const folded = cell.getFolded();
-        const concept = new SalientConceptCell(
-            cell.title,
-            references,
-            cell.description,
-            folded,
-            cell.uniqueId,
-        );
+        const concept = cell.clone();
+        concept.setReferences(references);
         return concept;
     }
     if (cell instanceof PlotCell) {

@@ -44,3 +44,14 @@ class SalientConcepts(unittest.TestCase):
         ]).text
 
         self.assertEqual(written, '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, r2:m1:0-7" -->\n')
+
+    def test_take_new_references_in_place_of_the_ones_they_had(self) -> None:
+        old_range = StoryWordRange("m1", 8, 17)
+        old_reference = SalientConceptReference("r1", old_range)
+        new_range = StoryWordRange("m1", 0, 7)
+        new_reference = SalientConceptReference("r2", new_range)
+        salient_concept = SalientConceptCell("Door", [old_reference], "", False, "k1")
+
+        salient_concept.set_references([new_reference])
+
+        self.assertEqual(salient_concept.references, (new_reference,))

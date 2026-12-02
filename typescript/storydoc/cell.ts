@@ -1,3 +1,13 @@
+import {
+    deserializeAttributes,
+    deserializeFolded,
+    deserializeKind,
+    deserializeUniqueId,
+    serializeCell,
+} from "./parser";
+
+const SUGGESTION = "suggestion";
+
 export function splitlines(text: string): string[] {
     const lines = text.split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/);
     if (lines[lines.length - 1] === "") {
@@ -26,7 +36,7 @@ function deepCopy<Value>(value: Value): Value {
 }
 
 interface CellType {
-    deserialize(text: string): Cell;
+    deserializeImpl(text: string): Cell;
 }
 
 /** One thing the document is made of, and what it says it is. */
@@ -41,7 +51,7 @@ export abstract class Cell {
 
     startSuggestion(): void {
         if (this._textBeforeSuggestion === null) {
-            this._textBeforeSuggestion = this.serialize();
+            this._textBeforeSuggestion = this.serializeImpl();
         }
     }
 
@@ -58,7 +68,7 @@ export abstract class Cell {
             return;
         }
         const cellType = this.constructor as unknown as CellType;
-        const cellBeforeSuggestion = cellType.deserialize(this._textBeforeSuggestion);
+        const cellBeforeSuggestion = cellType.deserializeImpl(this._textBeforeSuggestion);
         Object.assign(this, cellBeforeSuggestion);
     }
 
@@ -67,5 +77,49 @@ export abstract class Cell {
         return clonedCell;
     }
 
-    abstract serialize(): string;
+    serialize(): string {
+        const cellText = this.serializeImpl();
+        const text = Cell.serializeSuggestion(cellText, this._textBeforeSuggestion);
+        return text;
+    }
+
+    static deserialize<CellKind extends Cell>(
+        this: abstract new (...args: never[]) => CellKind,
+        text: string,
+    ): CellKind {
+        const textBeforeSuggestion = Cell.deserializeSuggestion(text);
+        const cellText = Cell.serializeSuggestion(text, null);
+        const cellType = this as unknown as CellType;
+        const deserializedCell = cellType.deserializeImpl(cellText) as CellKind;
+        deserializedCell._textBeforeSuggestion = textBeforeSuggestion;
+        return deserializedCell;
+    }
+
+    protected abstract serializeImpl(): string;
+
+    private static serializeSuggestion(
+        cellText: string,
+        textBeforeSuggestion: string | null,
+    ): string {
+        const lines = cellText.split("\n");
+        const marker = lines[0];
+        const bodyLines = lines.slice(1);
+        const kind = deserializeKind(marker);
+        const uniqueId = deserializeUniqueId(marker);
+        const attributes = deserializeAttributes(marker);
+        const folded = deserializeFolded(marker);
+        delete attributes[SUGGESTION];
+        if (textBeforeSuggestion !== null) {
+            attributes[SUGGESTION] = textBeforeSuggestion;
+        }
+        const markerWithSuggestion = serializeCell(kind, uniqueId, attributes, folded, "");
+        const text = [markerWithSuggestion, ...bodyLines].join("\n");
+        return text;
+    }
+
+    private static deserializeSuggestion(cellText: string): string | null {
+        const attributes = deserializeAttributes(cellText);
+        const textBeforeSuggestion = attributes[SUGGESTION] ?? null;
+        return textBeforeSuggestion;
+    }
 }

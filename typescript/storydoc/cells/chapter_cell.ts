@@ -37,7 +37,7 @@ export class ChapterCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(
             ([, value]) => value !== "",
@@ -53,7 +53,7 @@ export class ChapterCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): ChapterCell {
+    protected static deserializeImpl(text: string): ChapterCell {
         const attributes = deserializeAttributes(text);
         const chapterText = deserializeSource(text);
         const folded = deserializeFolded(text);

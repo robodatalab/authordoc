@@ -7,8 +7,6 @@ import { Document } from "../../typescript/storydoc/storydoc";
 
 const THE_STORY =
     '<!-- cell: markdown id="c1" -->\n\nShe saw the door.\n\n' +
-    '<!-- suggestion: id="c1" -->\n' +
-    '<!-- change: text from="16" removed="" written=" at last" -->\n\n' +
     '<!-- cell: plot id="p1" title="The door" -->\n\n' +
     '<ol title="She finds the door.">\n' +
     '<li id="e1">She sees it.</li>\n' +

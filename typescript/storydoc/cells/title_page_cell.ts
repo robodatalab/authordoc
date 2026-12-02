@@ -53,7 +53,7 @@ export class TitlePageCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = {
             [TITLE]: this.title,
             [SUBTITLE]: this.subtitle,
@@ -79,7 +79,7 @@ export class TitlePageCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): TitlePageCell {
+    protected static deserializeImpl(text: string): TitlePageCell {
         const attributes = deserializeAttributes(text);
         const titlePageText = deserializeSource(text);
         const folded = deserializeFolded(text);

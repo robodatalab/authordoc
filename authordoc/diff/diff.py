@@ -8,7 +8,6 @@ from authordoc.diff import changes
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
-from authordoc.storydoc import suggestion
 
 
 @dataclass(frozen=True)
@@ -24,9 +23,8 @@ class AuthorDocDiff:
         for cell_index in reversed(range(len(lhs.cells))):
             lhs_cell = lhs.cells[cell_index]
             if lhs_cell.unique_id not in cell_ids_in_rhs:
-                suggestion_in_lhs = lhs.suggestion_for(lhs_cell.unique_id)
                 removed_cell = lhs_cell.clone()
-                removed = changes.CellRemoved(cell_index, removed_cell, suggestion_in_lhs)
+                removed = changes.CellRemoved(cell_index, removed_cell)
                 result_diff.append(removed)
 
         cell_ids_before = [cell_id for cell_id in cell_ids_in_lhs if cell_id in cell_ids_in_rhs]
@@ -38,9 +36,8 @@ class AuthorDocDiff:
         for cell_index, cell_in_rhs in enumerate(rhs.cells):
             cell_in_lhs = lhs.cell_with_id(cell_in_rhs.unique_id)
             if cell_in_lhs is None:
-                suggestion_in_rhs = rhs.suggestion_for(cell_in_rhs.unique_id)
                 added_cell = cell_in_rhs.clone()
-                added = changes.CellAdded(cell_index, added_cell, suggestion_in_rhs)
+                added = changes.CellAdded(cell_index, added_cell)
                 result_diff.append(added)
                 continue
             serialized_cell_in_lhs = cell_in_lhs.serialize()
@@ -58,57 +55,8 @@ class AuthorDocDiff:
                 text_changed = changes.CellTextChanged.from_texts(cell_in_rhs.unique_id, source_in_lhs, source_in_rhs)
                 result_diff.append(text_changed)
 
-        suggested_cell_ids = list(
-            dict.fromkeys(
-                [
-                    *(document_suggestion.cell_id for document_suggestion in lhs.suggestions),
-                    *(document_suggestion.cell_id for document_suggestion in rhs.suggestions),
-                ]
-            )
-        )
-        for cell_id in suggested_cell_ids:
-            if cell_id not in cell_ids_in_lhs or cell_id not in cell_ids_in_rhs:
-                continue
-            lhs_suggestion = lhs.suggestion_for(cell_id)
-            rhs_suggestion = rhs.suggestion_for(cell_id)
-            lhs_suggestion_str = None if lhs_suggestion is None else str(lhs_suggestion)
-            rhs_suggestion_str = None if rhs_suggestion is None else str(rhs_suggestion)
-            if lhs_suggestion_str != rhs_suggestion_str:
-                cell_suggestion_changed = changes.CellSuggestionChanged(cell_id, lhs_suggestion, rhs_suggestion)
-                result_diff.append(cell_suggestion_changed)
-
         document_diff = cls(result_diff)
         return document_diff
-
-    @classmethod
-    def from_suggestion(cls, source_suggestion: suggestion.Suggestion) -> AuthorDocDiff:
-        change_types: dict[str, type[author_doc_change.AuthorDocChange]] = {
-            changes.CELL_ADDED: changes.CellAdded,
-            changes.CELL_REMOVED: changes.CellRemoved,
-            changes.CELLS_MOVED: changes.CellsMoved,
-            changes.CELL_HEADER_CHANGED: changes.CellHeaderChanged,
-            changes.CELL_TEXT_CHANGED: changes.CellTextChanged,
-            changes.CELL_SUGGESTION_CHANGED: changes.CellSuggestionChanged,
-        }
-        deserialized_changes: list[author_doc_change.AuthorDocChange] = []
-        for change_marker in source_suggestion.change_markers:
-            change_type = change_types.get(change_marker.change)
-            if change_type is None:
-                raise ValueError(f'No change is written as "{change_marker.change}"')
-            change_text = change_marker.serialize()
-            change = change_type.deserialize(change_text, source_suggestion.cell_id)
-            deserialized_changes.append(change)
-        suggestion_diff = cls(deserialized_changes)
-        return suggestion_diff
-
-    def to_suggestion(self, cell_id: str) -> suggestion.Suggestion:
-        change_markers: list[suggestion.ChangeMarker] = []
-        for change in self.changes:
-            change_text = change.serialize()
-            change_marker = suggestion.ChangeMarker.deserialize(change_text)
-            change_markers.append(change_marker)
-        diff_suggestion = suggestion.Suggestion(cell_id, change_markers)
-        return diff_suggestion
 
     def is_empty(self) -> bool:
         return not self.changes

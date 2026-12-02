@@ -40,7 +40,7 @@ export class ImageCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const fullPage = this.fullPage ? "" : NO;
         const allAttributes = { [SRC]: this.src, [FULL_PAGE]: fullPage };
         const entriesWithValues = Object.entries(allAttributes).filter(
@@ -57,7 +57,7 @@ export class ImageCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): ImageCell {
+    protected static deserializeImpl(text: string): ImageCell {
         const attributes = deserializeAttributes(text);
         const imageText = deserializeSource(text);
         const folded = deserializeFolded(text);

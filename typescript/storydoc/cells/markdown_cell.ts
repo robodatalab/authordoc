@@ -33,7 +33,7 @@ export class MarkdownCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const text = serializeCell(
             MARKDOWN,
             this.uniqueId,
@@ -44,7 +44,7 @@ export class MarkdownCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): MarkdownCell {
+    protected static deserializeImpl(text: string): MarkdownCell {
         const markdownText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
@@ -36,14 +37,14 @@ class NoteCell(cell.Cell):
     def set_folded(self, folded: bool) -> None:
         self._folded = folded
 
-    def serialize(self) -> str:
+    def _serialize_impl(self) -> str:
         text = parser.serialize_cell(
             NOTE, self.unique_id, {}, self._folded, self.note_text
         )
         return text
 
     @classmethod
-    def deserialize(cls, text: str) -> NoteCell:
+    def _deserialize_impl(cls, text: str) -> Self:
         note_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)

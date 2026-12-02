@@ -37,7 +37,7 @@ export class DisclaimerCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = { [TITLE]: this.title };
         const entriesWithValues = Object.entries(allAttributes).filter(
             ([, value]) => value !== "",
@@ -53,7 +53,7 @@ export class DisclaimerCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): DisclaimerCell {
+    protected static deserializeImpl(text: string): DisclaimerCell {
         const attributes = deserializeAttributes(text);
         const disclaimerText = deserializeSource(text);
         const folded = deserializeFolded(text);

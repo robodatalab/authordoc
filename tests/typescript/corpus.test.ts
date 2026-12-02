@@ -3,14 +3,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { Document } from "../../typescript/storydoc/storydoc";
-import { AuthorDocDiff } from "../../typescript/diff";
 import { deserializeKind, deserializeSource } from "../../typescript/storydoc/parser";
 
 interface CorpusCase {
     name: string;
     text: string;
     cells: { kind: string; source: string; id: string }[];
-    suggestions: { id: string; changes: string[] }[];
     dumped: string;
 }
 
@@ -29,16 +27,6 @@ describe("the shared corpus — the same documents authordoc/parser.py reads", (
         });
 
         expect(parsed).toEqual(cells);
-    });
-
-    it.each(CORPUS.cases)("reads the suggestions of $name", ({ text, suggestions }) => {
-        const document = Document.deserialize(text);
-        const parsed = document.suggestions.map((suggestion) => ({
-            id: suggestion.cellId,
-            changes: AuthorDocDiff.fromSuggestion(suggestion).changes.map((change) => change.constructor.name),
-        }));
-
-        expect(parsed).toEqual(suggestions);
     });
 
     it.each(CORPUS.cases)(

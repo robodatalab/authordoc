@@ -33,7 +33,7 @@ export class TableOfContentsCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const text = serializeCell(
             TABLE_OF_CONTENTS,
             this.uniqueId,
@@ -44,7 +44,7 @@ export class TableOfContentsCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): TableOfContentsCell {
+    protected static deserializeImpl(text: string): TableOfContentsCell {
         const tableOfContentsText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

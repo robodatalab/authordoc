@@ -27,8 +27,6 @@ A document holds cells, and both are changed in place:
 | The cells, in their order | `document.cells` | `document.cells` |
 | The cell with an id, if there is one | `document.cell_with_id(cell_id)` | `document.cellWithId(cellId)` |
 | The first cell of a type and kind, if there is one | `document.get_cell(cell_type, kind)` | `document.getCell(cellType, kind)` |
-| The suggestions | `document.suggestions` | `document.suggestions` |
-| The suggestion for a cell, if there is one | `document.suggestion_for(cell_id)` | `document.suggestionFor(cellId)` |
 
 `document.cells` is a new list each time, so adding to it or removing from it does not change the document. The cells in it are the document's own cells: changing one of them changes the document.
 
@@ -38,13 +36,9 @@ A document holds cells, and both are changed in place:
 |---|---|---|
 | Replace all the cells | `document.set_cells(cells)` | `document.setCells(cells)` |
 | Replace the cell that has the same id | `document.set_cell(cell)` | `document.setCell(cell)` |
-| Set the suggestion for a cell | `document.set_suggestion(suggestion)` | `document.setSuggestion(suggestion)` |
-| Get a new document without a cell's suggestion | `document.without_suggestion(cell_id)` | `document.withoutSuggestion(cellId)` |
 
-- `set_cells` keeps the cells in the order given. A cell left out is removed, and so is its suggestion.
+- `set_cells` keeps the cells in the order given. A cell left out is removed.
 - `set_cell` does nothing when the document has no cell with that id.
-- `set_suggestion` replaces the suggestion the cell already had. It raises `ValueError` (Python) or throws an `Error` (TypeScript) when the document has no cell with the suggestion's id.
-- `without_suggestion` is the one operation here that does not change the document it is called on. It returns a new document.
 
 ### Changing a cell
 
@@ -94,6 +88,7 @@ The first 16 rows are the text written under the cell's marker. It has a differe
 | `PlotNode` | summary | `summary` | `set_summary(summary)` | `summary` | `setSummary(summary)` |
 | `CharacterCell` | salient concepts | `concepts(document)` | `set_concepts(concepts)` | `concepts(document)` | `setConcepts(concepts)` |
 | `PlaceCell` | parent place | `parent(document)` | `set_parent(parent)` | `parent(document)` | `setParent(parent)` |
+| `SalientConceptCell` | the passages that show the concept | `references` | `set_references(references)` | `references` | `setReferences(references)` |
 
 A `PlotCell` has no value for the text under its marker: that text is written from its overview and its events, so change those instead. `set_node` puts the event in place of the plot's event with the same id. `set_place` and `set_parent` accept no place (`None` in Python, `null` in TypeScript) to clear the value.
 
@@ -164,9 +159,18 @@ if (cell instanceof MarkdownCell) {
 }
 ```
 
-A suggestion started this way is kept in memory only. `serialize()` and `save()` write the cell's current values and nothing about the suggestion, so a document that is saved and read again comes back with the changes kept and no suggestion on. Applying a diff with `apply` has the same effect on the document it returns. Accept or reject before saving.
+A suggestion is saved with the document. `serialize()` and `save()` write it into the marker of its cell, as an attribute named `suggestion` that holds the cell as it was when the suggestion started:
 
-These are separate from the suggestions stored in a document's file, which are read with `document.suggestions`.
+```
+<!-- cell: markdown id="c1" suggestion="<!-- cell: markdown id=\"c1\" --\>\n\nShe saw the door." -->
+
+She saw the open door.
+```
+
+- Reading the document back switches the suggestion on again, so it can still be accepted or rejected.
+- The suggestion stays on through everything that writes a cell out and reads it back: `Document.from_cells`, `apply`, and `with_synchronized_passages`.
+- A diff between two documents reports a suggestion that started or ended as a `CellHeaderChanged` for its cell.
+- `suggestion` is a reserved attribute name. A cell's marker cannot use it for anything else.
 
 ### Tracking changes
 

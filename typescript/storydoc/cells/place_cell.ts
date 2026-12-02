@@ -83,7 +83,7 @@ export class PlaceCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const allAttributes = { [TITLE]: this.title, [PARENT]: this.parentId };
         const entriesWithValues = Object.entries(allAttributes).filter(
             ([, value]) => value !== "",
@@ -99,7 +99,7 @@ export class PlaceCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): PlaceCell {
+    protected static deserializeImpl(text: string): PlaceCell {
         const attributes = deserializeAttributes(text);
         const description = deserializeSource(text);
         const folded = deserializeFolded(text);

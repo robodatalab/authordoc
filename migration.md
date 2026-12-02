@@ -2,13 +2,14 @@
 
 Many public names in `authordoc` were renamed to plain, conventional ones. A rename changes a name and nothing else, so updating a caller means replacing the old name with the new one.
 
-Three changes in this release are not renames. Each has its own section:
+Four changes in this release are not renames. Each has its own section:
 
 - [Setters change the object in place](#setters-change-the-object-in-place)
 - [`source` and `folded` are gone](#source-and-folded-are-gone)
 - [Python cells are regular classes](#python-cells-are-regular-classes)
+- [Suggestions moved onto the cell](#suggestions-moved-onto-the-cell)
 
-Apart from those three, this document covers only the renames. It does not cover modules that moved or functions that were removed in the same release.
+Apart from those four, this document covers only the renames. It does not cover modules that moved or functions that were removed in the same release.
 
 Each table lists the Python name and its TypeScript twin.
 
@@ -50,8 +51,6 @@ Module: `authordoc.diff` (Python), `authordoc/diff` (TypeScript).
 | `AuthorDocDiff` | `followed_by` | `concat` | `followedBy` | `concat` |
 | `AuthorDocDiff` | `empty` | `is_empty` | `empty` | `isEmpty` |
 | `CellTextChanged` | `between` | `from_texts` | `between` | `fromTexts` |
-
-`AuthorDocDiff.from_suggestion` takes its argument under the name `source_suggestion` (was `suggestion`). This matters only to Python callers that pass it by keyword.
 
 ## Story annotations
 
@@ -108,7 +107,6 @@ Every method named `with_…` (Python) or `with…` (TypeScript) that returned a
 | `Cell` and every kind of cell | `with_folded` | `set_folded` | `withFolded` | `setFolded` |
 | `Document` | `with_cells` | `set_cells` | `withCells` | `setCells` |
 | `Document` | `with_cell` | `set_cell` | `withCell` | `setCell` |
-| `Document` | `with_suggestion` | `set_suggestion` | `withSuggestion` | `setSuggestion` |
 | `PlotCell` | `with_title` | `set_title` | `withTitle` | `setTitle` |
 | `PlotCell` | `with_overview` | `set_overview` | `withOverview` | `setOverview` |
 | `PlotCell` | `with_nodes` | `set_nodes` | `withNodes` | `setNodes` |
@@ -124,7 +122,7 @@ Every method named `with_…` (Python) or `with…` (TypeScript) that returned a
 | `CharacterCell` | `with_concepts` | `set_concepts` | `withConcepts` | `setConcepts` |
 | `PlaceCell` | `with_parent` | `set_parent` | `withParent` | `setParent` |
 
-Three names that begin the same way did not change: `Document.without_suggestion` (`withoutSuggestion`), the function `with_synchronized_passages` (`withSynchronizedPassages`), and the TypeScript-only `PlotCell.withNodeMovedTo`.
+Two names that begin the same way did not change: the function `with_synchronized_passages` (`withSynchronizedPassages`) and the TypeScript-only `PlotCell.withNodeMovedTo`. `Document.with_suggestion` and `Document.without_suggestion` were removed: see [Suggestions moved onto the cell](#suggestions-moved-onto-the-cell).
 
 ## Document parameters
 
@@ -168,7 +166,7 @@ What follows from this:
 - **`clone()` is new.** `Document`, every kind of cell and `PlotNode` have a `clone()` method that returns an independent copy. A cloned document holds clones of its cells, and a cloned plot holds clones of its events.
 - **A document's cells can now change under it.** A cell taken from `Document.cells` or `Document.cell_with_id` (`cellWithId`) is the document's own cell, so calling a setter on it changes the document. Clone the document first if the original must stay as it was.
 - **`set_cells` and `set_cell` keep the cells you pass.** They used to write the cells out and read them back, so the document held copies. Now the document holds the very objects passed in, and a later change to one of them changes the document.
-- **Operations that are not setters still leave their arguments unchanged.** `AuthorDocDiff.apply`, `Document.without_suggestion` (`withoutSuggestion`), `with_synchronized_passages` (`withSynchronizedPassages`), `move_section_up`, `move_section_down` and `remove_section` return a document and do not change the one passed to them.
+- **Operations that are not setters still leave their arguments unchanged.** `AuthorDocDiff.apply`, `with_synchronized_passages` (`withSynchronizedPassages`), `move_section_up`, `move_section_down` and `remove_section` return a document and do not change the one passed to them.
 
 The README lists every getter and setter under "Changing a document".
 
@@ -249,6 +247,69 @@ This section applies to Python only. Every kind of cell used to be a frozen data
 - **`==` still compares cells by value.** Two cells are equal when they are the same kind and serialize to the same text.
 - **The id parameter of every cell's constructor is named `unique_id`** (was `_unique_id`). This matters only to callers that pass it by keyword.
 - **`PlotNode` is still a dataclass, but no longer frozen.** Its setters change it in place, and it cannot be hashed either.
+
+## Suggestions moved onto the cell
+
+A suggestion used to be an object of its own. A document held it next to its cells and wrote it into the file as a block of change markers. A suggestion is now switched on for a cell, with four methods that every cell has, and everything that belonged to the old way was removed.
+
+Before:
+
+```python
+suggestion_diff = diff.AuthorDocDiff.diff(document, suggested_document)
+suggestion = suggestion_diff.to_suggestion("c1")
+document.set_suggestion(suggestion)
+```
+
+```ts
+const suggestionDiff = AuthorDocDiff.diff(document, suggestedDocument);
+const suggestion = suggestionDiff.toSuggestion("c1");
+document.setSuggestion(suggestion);
+```
+
+Now:
+
+```python
+cell = document.cell_with_id("c1")
+if isinstance(cell, cells.MarkdownCell):
+    cell.start_suggestion()
+    cell.set_markdown_text("She saw the open door.")
+```
+
+```ts
+const cell = document.cellWithId("c1");
+if (cell instanceof MarkdownCell) {
+    cell.startSuggestion();
+    cell.setMarkdownText("She saw the open door.");
+}
+```
+
+While the suggestion is on, the cell's getters return the changed values. `accept_suggestion()` (`acceptSuggestion()`) keeps the changes and `reject_suggestion()` (`rejectSuggestion()`) undoes them. The README describes the four methods under "Suggestions".
+
+What was removed, and what to use in its place:
+
+| Removed (Python) | Removed (TypeScript) | Use instead |
+|---|---|---|
+| `Suggestion`, `ChangeMarker`, and the module `authordoc.storydoc.suggestion` | `Suggestion`, `ChangeMarker`, and `authordoc/storydoc/suggestion` | the four methods on the cell |
+| `Document.suggestions`, `Document.suggestion_for(cell_id)` | `Document.suggestions`, `Document.suggestionFor(cellId)` | `cell.has_suggestion()` (`cell.hasSuggestion()`) |
+| `Document.set_suggestion(suggestion)`, earlier `with_suggestion` | `Document.setSuggestion(suggestion)`, earlier `withSuggestion` | `cell.start_suggestion()` (`cell.startSuggestion()`), then the cell's setters |
+| `Document.without_suggestion(cell_id)` | `Document.withoutSuggestion(cellId)` | `cell.accept_suggestion()` or `cell.reject_suggestion()` (`acceptSuggestion`, `rejectSuggestion`) |
+| the `suggestions` parameter of `Document(...)` and `Document.from_cells(...)` | the `suggestions` parameter of `new Document(...)` and `Document.fromCells(...)` | nothing: leave it out |
+| `AuthorDocDiff.from_suggestion`, `AuthorDocDiff.to_suggestion` | `AuthorDocDiff.fromSuggestion`, `AuthorDocDiff.toSuggestion` | nothing |
+| `CellSuggestionChanged`, `AuthorDocChangeVisitor.visit_cell_suggestion_changed` | `CellSuggestionChanged`, `AuthorDocChangeVisitor.visitCellSuggestionChanged` | nothing: delete that method from a visitor of your own |
+| the `suggestion` field of `CellAdded` and `CellRemoved`, their third constructor argument | the same | nothing: leave it out |
+| `serialize()` and `deserialize(text, cell_id)` on `AuthorDocChange` and on every change | `serialize()` and `deserialize(text, cellId)` on every change | nothing |
+| `CELL_ADDED`, `CELL_REMOVED`, `CELLS_MOVED`, `CELL_HEADER_CHANGED`, `CELL_TEXT_CHANGED`, `CELL_SUGGESTION_CHANGED` | the same | nothing |
+| `parser.SUGGESTION_MARKER`, `parser.CHANGE_MARKER` | `SUGGESTION_MARKER`, `CHANGE_MARKER` | nothing |
+
+What follows from this:
+
+- **A suggestion is written into the marker of its cell.** `Document.serialize()` and `Document.save()` write a cell that has a suggestion on with an attribute named `suggestion`, which holds the cell as it was when the suggestion started. Reading the document back switches the suggestion on again. The README shows the written form under "Suggestions".
+- **`suggestion` is a reserved attribute name.** A cell's marker cannot use it for anything else, and `UnknownCell.attrs` does not list it.
+- **A comment close inside an attribute is written escaped.** An attribute value that contains `-->` is now written with `--\>` in its place, so the marker stays one comment. It is read back as `-->`, and a file that has it unescaped is read as before.
+- **A suggestion block in a file written by an earlier version is read as text.** The `<!-- suggestion: ... -->` line and the `<!-- change: ... -->` lines under it become part of the text of the cell above them, and are written back as they were. They are comments, so they are not counted among the words of the story. To drop them, delete those lines from the file.
+- **A suggestion covers the values of one cell.** The old kind could also carry the removal of a cell or a new order of the cells. The new kind cannot.
+- **A change can no longer be written as text.** `AuthorDocDiff.diff`, `apply` and `invert` work as before. A suggestion that started or ended between two documents is reported as a `CellHeaderChanged` for its cell.
+- **`Cell` implements `serialize` and `deserialize` itself.** A class of your own that extends `Cell` must implement `_serialize_impl` and the class method `_deserialize_impl` in Python, or `serializeImpl` and the static `deserializeImpl` in TypeScript, in place of `serialize` and `deserialize`. They write and read the cell without its suggestion. Callers still use `serialize` and `deserialize`.
 
 ## Not listed
 

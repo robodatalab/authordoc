@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { PlotEdge, PlotNode } from "../../typescript/storydoc/cells/plot_cell";
-import { SalientConceptReference } from "../../typescript/storydoc/cells/salient_concept_cell";
+import {
+    SalientConceptCell,
+    SalientConceptReference,
+} from "../../typescript/storydoc/cells/salient_concept_cell";
 import { StoryWordRange } from "../../typescript/storydoc/cells/story_word_range";
 import { Document } from "../../typescript/storydoc/storydoc";
 import { synchronizePassages } from "../../typescript/passages_synchronizer";
@@ -240,5 +243,31 @@ describe("a change that moves no passage", () => {
         const passagesMoved = synchronizePassages(before, after);
 
         expect(passagesMoved.isEmpty()).toBe(true);
+    });
+});
+
+describe("the suggestion of a salient concept", () => {
+    it("stays on when the passages of the concept are moved", () => {
+        const oldDocument = Document.deserialize(
+            '<!-- cell: markdown id="c2" -->\n\nShe saw the door.\n\n' +
+                '<!-- cell: salient-concept id="k1" title="Door" words="r1:c2:12-16" -->\n',
+        );
+        const newDocument = Document.deserialize(
+            '<!-- cell: markdown id="c2" -->\n\nAt last she saw the door.\n\n' +
+                '<!-- cell: salient-concept id="k1" title="Door" words="r1:c2:12-16" -->\n',
+        );
+        const concept = newDocument.cellWithId("k1") as SalientConceptCell;
+        concept.startSuggestion();
+        const passagesMovedDiff = synchronizePassages(oldDocument, newDocument);
+
+        const synchronizedDocument = passagesMovedDiff.apply(newDocument);
+
+        const synchronizedConcept = synchronizedDocument.cellWithId("k1") as SalientConceptCell;
+        const expectedRange = new StoryWordRange("c2", 20, 24);
+        const expectedReference = new SalientConceptReference("r1", expectedRange);
+        expect([synchronizedConcept.hasSuggestion(), synchronizedConcept.references]).toEqual([
+            true,
+            [expectedReference],
+        ]);
     });
 });

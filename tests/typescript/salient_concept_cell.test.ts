@@ -61,4 +61,16 @@ describe("a salient concept's references", () => {
             '<!-- cell: salient-concept id="k1" title="Door" words="r1:m1:8-17, r2:m1:0-7" -->\n',
         );
     });
+
+    it("are replaced by new ones set in their place", () => {
+        const oldRange = new StoryWordRange("m1", 8, 17);
+        const oldReference = new SalientConceptReference("r1", oldRange);
+        const newRange = new StoryWordRange("m1", 0, 7);
+        const newReference = new SalientConceptReference("r2", newRange);
+        const salientConcept = new SalientConceptCell("Door", [oldReference], "", false, "k1");
+
+        salientConcept.setReferences([newReference]);
+
+        expect(salientConcept.references).toEqual([newReference]);
+    });
 });

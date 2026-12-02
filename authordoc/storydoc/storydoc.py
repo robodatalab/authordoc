@@ -17,7 +17,7 @@ import warnings
 from collections.abc import Sequence
 from pathlib import Path
 
-from authordoc.storydoc import cell, cells, parser, suggestion
+from authordoc.storydoc import cell, cells, parser
 
 EXTENSION = ".author"
 
@@ -29,36 +29,22 @@ class Document:
         self,
         document_cells: Sequence[cell.Cell],
         path: Path | None = None,
-        suggestions: Sequence[suggestion.Suggestion] = (),
     ) -> None:
         self._path = path
         self._cells = list(document_cells)
-        self._suggestions = list(suggestions)
-        orphan_suggestion = next(
-            (suggestion for suggestion in self._suggestions if self.cell_with_id(suggestion.cell_id) is None),
-            None,
-        )
-        if orphan_suggestion is not None:
-            raise ValueError(
-                f"The suggestion is for cell {orphan_suggestion.cell_id}, which the document does not have"
-            )
 
     @classmethod
     def deserialize(cls, text: str, path: Path | None = None) -> Document:
         deserialized_cells = _deserialize_cells(text)
-        deserialized_suggestions = _deserialize_suggestions(text)
-        document = cls(deserialized_cells, path, deserialized_suggestions)
+        document = cls(deserialized_cells, path)
         return document
 
     @classmethod
-    def from_cells(
-        cls, 
-        document_cells: Sequence[cell.Cell], path: Path | None = None, 
-        suggestions: Sequence[suggestion.Suggestion] = ()) -> Document:
+    def from_cells(cls, document_cells: Sequence[cell.Cell], path: Path | None = None) -> Document:
         """A new document made of `document_cells`, in their order. The cells are written
         out and read back, so every cell is as a fresh read of the file gives it,
         with the lines it is written on."""
-        document = cls(document_cells, path, suggestions)
+        document = cls(document_cells, path)
         serialized = document.serialize()
         round_tripped_document = cls.deserialize(serialized, path)
         return round_tripped_document
@@ -89,27 +75,8 @@ class Document:
             cell_text = c.serialize()
             parts.append(cell_text)
             parts.append("")
-            cell_suggestion = self.suggestion_for(c.unique_id)
-            if cell_suggestion is not None:
-                suggestion_text = cell_suggestion.serialize()
-                parts.append(suggestion_text)
-                parts.append("")
-        cell_ids = [c.unique_id for c in self._cells]
-        orphan_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id not in cell_ids]
-        for orphan_suggestion in orphan_suggestions:
-            suggestion_text = orphan_suggestion.serialize()
-            parts.append(suggestion_text)
-            parts.append("")
         serialized = "\n".join(parts)
         return serialized
-
-    @property
-    def suggestions(self) -> list[suggestion.Suggestion]:
-        suggestions = list(self._suggestions)
-        return suggestions
-
-    def suggestion_for(self, cell_id: str) -> suggestion.Suggestion | None:
-        return next((suggestion for suggestion in self._suggestions if suggestion.cell_id == cell_id), None)
 
     @property
     def lines(self) -> list[str]:
@@ -141,31 +108,16 @@ class Document:
         return None
 
     def set_cells(self, document_cells: Sequence[cell.Cell]) -> None:
-        remaining_cell_ids = {c.unique_id for c in document_cells}
-        remaining_suggestions = [suggestion for suggestion in self._suggestions if suggestion.cell_id in remaining_cell_ids]
         self._cells = list(document_cells)
-        self._suggestions = remaining_suggestions
 
     def set_cell(self, c: cell.Cell) -> None:
         updated_cells = [c if existing_cell.unique_id == c.unique_id else existing_cell for existing_cell in self._cells]
         self._cells = updated_cells
 
-    def set_suggestion(self, s: suggestion.Suggestion) -> None:
-        suggested_cell = self.cell_with_id(s.cell_id)
-        if suggested_cell is None:
-            raise ValueError(f"The suggestion is for cell {s.cell_id}, which the document does not have")
-        other_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id != s.cell_id]
-        self._suggestions = [*other_suggestions, s]
-
     def clone(self) -> Document:
         cloned_cells = [c.clone() for c in self._cells]
-        cloned_document = Document(cloned_cells, self._path, self._suggestions)
+        cloned_document = Document(cloned_cells, self._path)
         return cloned_document
-
-    def without_suggestion(self, cell_id: str) -> Document:
-        other_suggestions = [existing_suggestion for existing_suggestion in self._suggestions if existing_suggestion.cell_id != cell_id]
-        updated_document = Document.from_cells(self._cells, self._path, other_suggestions)
-        return updated_document
 
     def __str__(self) -> str:
         return self.serialize()
@@ -202,10 +154,6 @@ def _deserialize_cells(text: str) -> list[cell.Cell]:
             deserialized_cells.append(c)
 
     for line in text.split("\n"):
-        if parser.SUGGESTION_MARKER.match(line):
-            close()
-            cell_lines = []
-            continue
         if not parser.MARKER.match(line):
             if cell_lines:
                 cell_lines.append(line)
@@ -214,28 +162,3 @@ def _deserialize_cells(text: str) -> list[cell.Cell]:
         cell_lines = [line]
     close()
     return deserialized_cells
-
-
-def _deserialize_suggestions(text: str) -> list[suggestion.Suggestion]:
-    deserialized_suggestions: list[suggestion.Suggestion] = []
-    suggestion_lines: list[str] = []
-
-    def close() -> None:
-        if suggestion_lines:
-            suggestion_text = "\n".join(suggestion_lines)
-            s = suggestion.Suggestion.deserialize(suggestion_text)
-            deserialized_suggestions.append(s)
-
-    for line in text.split("\n"):
-        if parser.SUGGESTION_MARKER.match(line):
-            close()
-            suggestion_lines = [line]
-            continue
-        if parser.CHANGE_MARKER.match(line) and suggestion_lines:
-            suggestion_lines.append(line)
-            continue
-        if line.strip():
-            close()
-            suggestion_lines = []
-    close()
-    return deserialized_suggestions

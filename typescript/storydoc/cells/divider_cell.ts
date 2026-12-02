@@ -33,7 +33,7 @@ export class DividerCell extends Cell {
         this._folded = folded;
     }
 
-    serialize(): string {
+    protected serializeImpl(): string {
         const text = serializeCell(
             DIVIDER,
             this.uniqueId,
@@ -44,7 +44,7 @@ export class DividerCell extends Cell {
         return text;
     }
 
-    static deserialize(text: string): DividerCell {
+    protected static deserializeImpl(text: string): DividerCell {
         const dividerText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);
