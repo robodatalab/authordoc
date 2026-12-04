@@ -5,6 +5,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import cells
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
@@ -16,6 +17,7 @@ _TITLE = "title"
 _CONCEPTS = "concepts"
 
 
+@cell_registry.register(CHARACTER)
 class CharacterCell(cell.Cell):
     def __init__(
         self,
@@ -75,6 +77,9 @@ class CharacterCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != CHARACTER:
+            raise ValueError(f'No "{CHARACTER}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         backstory = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

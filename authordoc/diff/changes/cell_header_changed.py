@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_registry
 from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
@@ -19,6 +20,7 @@ _HEADER_AFTER = "header_after"
 _Result = TypeVar("_Result")
 
 
+@author_doc_change_registry.register
 @dataclass(frozen=True)
 class CellHeaderChanged(author_doc_change.AuthorDocChange):
     header_before: cell.Cell
@@ -64,15 +66,24 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
     @classmethod
     def deserialize(cls, text: str) -> CellHeaderChanged:
         fields = json.loads(text)
+        if not isinstance(fields, dict):
+            raise ValueError(f'No "{_CELL_HEADER_CHANGED}" change is written as {text}')
         change_kind = fields.get(_CHANGE)
-        if change_kind != _CELL_HEADER_CHANGED:
-            raise ValueError(f'No "{_CELL_HEADER_CHANGED}" change is written as "{change_kind}"')
-        header_text_before = fields[_HEADER_BEFORE]
-        header_text_after = fields[_HEADER_AFTER]
+        header_text_before = fields.get(_HEADER_BEFORE)
+        header_text_after = fields.get(_HEADER_AFTER)
+        is_cell_header_changed = (
+            change_kind == _CELL_HEADER_CHANGED
+            and isinstance(header_text_before, str)
+            and isinstance(header_text_after, str)
+        )
+        if not is_cell_header_changed:
+            raise ValueError(f'No "{_CELL_HEADER_CHANGED}" change is written as {text}')
         header_document_before = storydoc.Document.deserialize(header_text_before)
         header_document_after = storydoc.Document.deserialize(header_text_after)
         header_cells_before = header_document_before.cells
         header_cells_after = header_document_after.cells
+        if not header_cells_before or not header_cells_after:
+            raise ValueError(f'No "{_CELL_HEADER_CHANGED}" change is written as {text}')
         header_before = header_cells_before[0]
         header_after = header_cells_after[0]
         change = cls(header_before, header_after)

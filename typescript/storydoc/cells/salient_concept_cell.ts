@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -22,6 +24,7 @@ export class SalientConceptReference {
     ) {}
 }
 
+@register(SALIENT_CONCEPT)
 export class SalientConceptCell extends Cell {
     private _references: readonly SalientConceptReference[];
 
@@ -87,6 +90,10 @@ export class SalientConceptCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): SalientConceptCell {
+        const kind = deserializeKind(text);
+        if (kind !== SALIENT_CONCEPT) {
+            throw new Error(`No "${SALIENT_CONCEPT}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const description = deserializeSource(text);
         const folded = deserializeFolded(text);

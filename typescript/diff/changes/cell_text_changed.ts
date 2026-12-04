@@ -1,4 +1,5 @@
 import type { AuthorDocChange } from "../author_doc_change";
+import { register } from "../author_doc_change_registry";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import {
     deserializeAttributes,
@@ -17,6 +18,7 @@ const FROM_CHARACTER = "from_character";
 const TEXT_REMOVED = "text_removed";
 const TEXT_WRITTEN = "text_written";
 
+@register
 export class CellTextChanged implements AuthorDocChange {
     constructor(
         readonly cellId: string,
@@ -121,14 +123,23 @@ export class CellTextChanged implements AuthorDocChange {
 
     static deserialize(text: string): CellTextChanged {
         const fields = JSON.parse(text);
-        const changeKind = fields[CHANGE];
-        if (changeKind !== CELL_TEXT_CHANGED) {
-            throw new Error(`No "${CELL_TEXT_CHANGED}" change is written as "${changeKind}"`);
+        if (fields === null || typeof fields !== "object") {
+            throw new Error(`No "${CELL_TEXT_CHANGED}" change is written as ${text}`);
         }
+        const changeKind = fields[CHANGE];
         const cellId = fields[CELL_ID];
         const fromCharacter = fields[FROM_CHARACTER];
         const textRemoved = fields[TEXT_REMOVED];
         const textWritten = fields[TEXT_WRITTEN];
+        const isCellTextChanged =
+            changeKind === CELL_TEXT_CHANGED &&
+            typeof cellId === "string" &&
+            Number.isInteger(fromCharacter) &&
+            typeof textRemoved === "string" &&
+            typeof textWritten === "string";
+        if (!isCellTextChanged) {
+            throw new Error(`No "${CELL_TEXT_CHANGED}" change is written as ${text}`);
+        }
         const change = new CellTextChanged(cellId, fromCharacter, textRemoved, textWritten);
         return change;
     }

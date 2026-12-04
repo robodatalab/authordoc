@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -14,6 +16,7 @@ const WEBSITE = "website";
 const SUBSTACK = "substack";
 const PORTRAIT = "portrait";
 
+@register(ABOUT)
 export class AboutCell extends Cell {
     constructor(
         readonly kdp: string = "",
@@ -65,6 +68,10 @@ export class AboutCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): AboutCell {
+        const kind = deserializeKind(text);
+        if (kind !== ABOUT) {
+            throw new Error(`No "${ABOUT}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const authorsBio = deserializeSource(text);
         const folded = deserializeFolded(text);

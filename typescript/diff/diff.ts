@@ -9,6 +9,7 @@ import {
 } from "../storydoc/parser";
 import { Document } from "../storydoc/storydoc";
 import type { AuthorDocChange } from "./author_doc_change";
+import { registeredChangeTypes } from "./author_doc_change_registry";
 import { CellAdded } from "./changes/cell_added";
 import { CellHeaderChanged } from "./changes/cell_header_changed";
 import { CellRemoved } from "./changes/cell_removed";
@@ -81,6 +82,27 @@ export class AuthorDocDiff {
         return new AuthorDocDiff(changes);
     }
 
+    serialize(): string {
+        const serializedChanges = this.changes.map((change) => change.serialize());
+        const changesFields = serializedChanges.map((serializedChange) => JSON.parse(serializedChange));
+        const text = JSON.stringify(changesFields);
+        return text;
+    }
+
+    static deserialize(text: string): AuthorDocDiff {
+        const changesFields = JSON.parse(text);
+        if (!Array.isArray(changesFields)) {
+            throw new Error(`No diff is written as ${text}`);
+        }
+        const changes = changesFields.map((changeFields) => {
+            const changeText = JSON.stringify(changeFields);
+            const change = deserializeChange(changeText);
+            return change;
+        });
+        const documentDiff = new AuthorDocDiff(changes);
+        return documentDiff;
+    }
+
     isEmpty(): boolean {
         return this.changes.length === 0;
     }
@@ -122,4 +144,17 @@ function deserializeHeader(cellText: string): Cell {
     const headerDocument = Document.deserialize(headerText);
     const headerCells = headerDocument.cells;
     return headerCells[0];
+}
+
+function deserializeChange(changeText: string): AuthorDocChange {
+    const changeTypes = registeredChangeTypes();
+    for (const changeType of changeTypes) {
+        try {
+            const change = changeType.deserialize(changeText);
+            return change;
+        } catch {
+            continue;
+        }
+    }
+    throw new Error(`No registered change can deserialize ${changeText}`);
 }

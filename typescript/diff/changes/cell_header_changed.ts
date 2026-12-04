@@ -1,4 +1,5 @@
 import type { AuthorDocChange } from "../author_doc_change";
+import { register } from "../author_doc_change_registry";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import type { Cell } from "../../storydoc/cell";
 import {
@@ -16,6 +17,7 @@ const CHANGE = "change";
 const HEADER_BEFORE = "header_before";
 const HEADER_AFTER = "header_after";
 
+@register
 export class CellHeaderChanged implements AuthorDocChange {
     constructor(
         readonly headerBefore: Cell,
@@ -64,16 +66,26 @@ export class CellHeaderChanged implements AuthorDocChange {
 
     static deserialize(text: string): CellHeaderChanged {
         const fields = JSON.parse(text);
-        const changeKind = fields[CHANGE];
-        if (changeKind !== CELL_HEADER_CHANGED) {
-            throw new Error(`No "${CELL_HEADER_CHANGED}" change is written as "${changeKind}"`);
+        if (fields === null || typeof fields !== "object") {
+            throw new Error(`No "${CELL_HEADER_CHANGED}" change is written as ${text}`);
         }
+        const changeKind = fields[CHANGE];
         const headerTextBefore = fields[HEADER_BEFORE];
         const headerTextAfter = fields[HEADER_AFTER];
+        const isCellHeaderChanged =
+            changeKind === CELL_HEADER_CHANGED &&
+            typeof headerTextBefore === "string" &&
+            typeof headerTextAfter === "string";
+        if (!isCellHeaderChanged) {
+            throw new Error(`No "${CELL_HEADER_CHANGED}" change is written as ${text}`);
+        }
         const headerDocumentBefore = Document.deserialize(headerTextBefore);
         const headerDocumentAfter = Document.deserialize(headerTextAfter);
         const headerCellsBefore = headerDocumentBefore.cells;
         const headerCellsAfter = headerDocumentAfter.cells;
+        if (headerCellsBefore.length === 0 || headerCellsAfter.length === 0) {
+            throw new Error(`No "${CELL_HEADER_CHANGED}" change is written as ${text}`);
+        }
         const headerBefore = headerCellsBefore[0];
         const headerAfter = headerCellsAfter[0];
         const change = new CellHeaderChanged(headerBefore, headerAfter);

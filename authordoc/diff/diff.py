@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_registry
 from authordoc.diff import changes
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
@@ -58,6 +60,25 @@ class AuthorDocDiff:
         document_diff = cls(result_diff)
         return document_diff
 
+    def serialize(self) -> str:
+        serialized_changes = [change.serialize() for change in self.changes]
+        changes_fields = [json.loads(serialized_change) for serialized_change in serialized_changes]
+        text = json.dumps(changes_fields, separators=(",", ":"), ensure_ascii=False)
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> AuthorDocDiff:
+        changes_fields = json.loads(text)
+        if not isinstance(changes_fields, list):
+            raise ValueError(f'No diff is written as {text}')
+        deserialized_changes: list[author_doc_change.AuthorDocChange] = []
+        for change_fields in changes_fields:
+            change_text = json.dumps(change_fields, separators=(",", ":"), ensure_ascii=False)
+            change = _deserialize_change(change_text)
+            deserialized_changes.append(change)
+        document_diff = cls(deserialized_changes)
+        return document_diff
+
     def is_empty(self) -> bool:
         return not self.changes
 
@@ -88,3 +109,14 @@ def _deserialize_header(cell_text: str) -> cell.Cell:
     header_document = storydoc.Document.deserialize(header_text)
     header_cells = header_document.cells
     return header_cells[0]
+
+
+def _deserialize_change(change_text: str) -> author_doc_change.AuthorDocChange:
+    change_types = author_doc_change_registry.registered_change_types()
+    for change_type in change_types:
+        try:
+            change = change_type.deserialize(change_text)
+        except ValueError:
+            continue
+        return change
+    raise ValueError(f"No registered change can deserialize {change_text}")

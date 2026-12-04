@@ -17,7 +17,7 @@ import warnings
 from collections.abc import Sequence
 from pathlib import Path
 
-from authordoc.storydoc import cell, cells, parser
+from authordoc.storydoc import cell, cell_registry, parser
 
 EXTENSION = ".author"
 
@@ -124,33 +124,13 @@ class Document:
 
 
 def _deserialize_cells(text: str) -> list[cell.Cell]:
-    cell_types: dict[str, type[cell.Cell]] = {
-        cells.MARKDOWN: cells.MarkdownCell,
-        cells.CHAPTER: cells.ChapterCell,
-        cells.PART: cells.PartCell,
-        cells.DIVIDER: cells.DividerCell,
-        cells.TITLE_PAGE: cells.TitlePageCell,
-        cells.IMAGE: cells.ImageCell,
-        cells.TABLE_OF_CONTENTS: cells.TableOfContentsCell,
-        cells.DISCLAIMER: cells.DisclaimerCell,
-        cells.ABOUT: cells.AboutCell,
-        cells.BLURB: cells.BlurbCell,
-        cells.NOTE: cells.NoteCell,
-        cells.RECAP: cells.RecapCell,
-        cells.SALIENT_CONCEPT: cells.SalientConceptCell,
-        cells.PLOT: cells.PlotCell,
-        cells.CHARACTER: cells.CharacterCell,
-        cells.PLACE: cells.PlaceCell,
-    }
     deserialized_cells: list[cell.Cell] = []
     cell_lines: list[str] = []
 
     def close() -> None:
         if cell_lines:
             cell_text = "\n".join(cell_lines)
-            kind = parser.deserialize_kind(cell_text)
-            cell_type = cell_types.get(kind, cells.UnknownCell)
-            c = cell_type.deserialize(cell_text)
+            c = _deserialize_cell(cell_text)
             deserialized_cells.append(c)
 
     for line in text.split("\n"):
@@ -162,3 +142,12 @@ def _deserialize_cells(text: str) -> list[cell.Cell]:
         cell_lines = [line]
     close()
     return deserialized_cells
+
+
+def _deserialize_cell(cell_text: str) -> cell.Cell:
+    kind = parser.deserialize_kind(cell_text)
+    cell_type = cell_registry.registered_cell_type(kind)
+    if cell_type is None:
+        raise ValueError(f'No registered cell is written as "{kind}"')
+    deserialized_cell = cell_type.deserialize(cell_text)
+    return deserialized_cell

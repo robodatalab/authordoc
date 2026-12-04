@@ -1,9 +1,11 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     parseAttributes,
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -126,6 +128,7 @@ export class PlotEdge {
     ) {}
 }
 
+@register(PLOT)
 export class PlotCell extends Cell {
     private _nodes: readonly PlotNode[];
     private _edges: readonly PlotEdge[];
@@ -336,6 +339,10 @@ export class PlotCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): PlotCell {
+        const kind = deserializeKind(text);
+        if (kind !== PLOT) {
+            throw new Error(`No "${PLOT}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const source = deserializeSource(text);
         const folded = deserializeFolded(text);

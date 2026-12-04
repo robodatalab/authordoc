@@ -66,6 +66,69 @@ describe("a serialized change", () => {
         expect(() => changeType.deserialize('{"change":"cell_split"}')).toThrow();
     });
 
+    it.each(EVERY_KIND_OF_CHANGE)("is not read from text that is not json: %s", (_, changeType) => {
+        expect(() => changeType.deserialize("She saw the door.")).toThrow();
+    });
+
+    it.each(EVERY_KIND_OF_CHANGE)("is not read from json that is not an object: %s", (_, changeType) => {
+        expect(() => changeType.deserialize("null")).toThrow();
+    });
+
+    it.each<[string, { deserialize(text: string): AuthorDocChange }, string]>([
+        ["cell added without its fields", CellAdded, '{"change":"cell_added"}'],
+        ["cell removed without its fields", CellRemoved, '{"change":"cell_removed"}'],
+        ["cells moved without its fields", CellsMoved, '{"change":"cells_moved"}'],
+        ["cell header changed without its fields", CellHeaderChanged, '{"change":"cell_header_changed"}'],
+        ["cell text changed without its fields", CellTextChanged, '{"change":"cell_text_changed"}'],
+        [
+            "cell added at an index that is not a number",
+            CellAdded,
+            '{"change":"cell_added","cell_index":"1","cell":"<!-- cell: markdown id=\\"c1\\" -->"}',
+        ],
+        [
+            "cell added with a cell that is not written as a cell",
+            CellAdded,
+            '{"change":"cell_added","cell_index":1,"cell":"She saw the door."}',
+        ],
+        [
+            "cell removed at an index that is not a number",
+            CellRemoved,
+            '{"change":"cell_removed","cell_index":"1","cell":"<!-- cell: markdown id=\\"c1\\" -->"}',
+        ],
+        [
+            "cell removed with a cell that is not written as a cell",
+            CellRemoved,
+            '{"change":"cell_removed","cell_index":1,"cell":"She saw the door."}',
+        ],
+        [
+            "cells moved with cell ids that are not a list",
+            CellsMoved,
+            '{"change":"cells_moved","cell_ids_before":"c1","cell_ids_after":"c1"}',
+        ],
+        [
+            "cells moved with cell ids that are not text",
+            CellsMoved,
+            '{"change":"cells_moved","cell_ids_before":[1],"cell_ids_after":[1]}',
+        ],
+        [
+            "cell header changed with headers that are not written as cells",
+            CellHeaderChanged,
+            '{"change":"cell_header_changed","header_before":"One","header_after":"Two"}',
+        ],
+        [
+            "cell text changed from a character that is not a number",
+            CellTextChanged,
+            '{"change":"cell_text_changed","cell_id":"c1","from_character":"four","text_removed":"saw","text_written":"opened"}',
+        ],
+        [
+            "cell text changed with text that is not text",
+            CellTextChanged,
+            '{"change":"cell_text_changed","cell_id":"c1","from_character":4,"text_removed":null,"text_written":[]}',
+        ],
+    ])("is not read from text that does not define it: %s", (_, changeType, text) => {
+        expect(() => changeType.deserialize(text)).toThrow();
+    });
+
     it("writes characters outside ascii as they are", () => {
         const cellTextChanged = new CellTextChanged("c1", 0, "", "“Zażółć” — 雪");
 

@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -11,6 +13,7 @@ export const DISCLAIMER = "disclaimer";
 
 const TITLE = "title";
 
+@register(DISCLAIMER)
 export class DisclaimerCell extends Cell {
     constructor(
         readonly title: string = "",
@@ -54,6 +57,10 @@ export class DisclaimerCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): DisclaimerCell {
+        const kind = deserializeKind(text);
+        if (kind !== DISCLAIMER) {
+            throw new Error(`No "${DISCLAIMER}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const disclaimerText = deserializeSource(text);
         const folded = deserializeFolded(text);

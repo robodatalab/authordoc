@@ -1,8 +1,10 @@
 import type { Document } from "../storydoc";
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -14,6 +16,7 @@ export const CHARACTER = "character";
 const TITLE = "title";
 const CONCEPTS = "concepts";
 
+@register(CHARACTER)
 export class CharacterCell extends Cell {
     private _conceptIds: readonly string[];
 
@@ -81,6 +84,10 @@ export class CharacterCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): CharacterCell {
+        const kind = deserializeKind(text);
+        if (kind !== CHARACTER) {
+            throw new Error(`No "${CHARACTER}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const backstory = deserializeSource(text);
         const folded = deserializeFolded(text);

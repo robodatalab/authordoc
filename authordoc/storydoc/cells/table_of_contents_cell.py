@@ -4,12 +4,14 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
 TABLE_OF_CONTENTS = "contents"
 
 
+@cell_registry.register(TABLE_OF_CONTENTS)
 class TableOfContentsCell(cell.Cell):
     def __init__(
         self,
@@ -45,6 +47,9 @@ class TableOfContentsCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != TABLE_OF_CONTENTS:
+            raise ValueError(f'No "{TABLE_OF_CONTENTS}" cell is written as "{kind}"')
         table_of_contents_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)

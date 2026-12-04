@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
@@ -12,6 +13,7 @@ DISCLAIMER = "disclaimer"
 _TITLE = "title"
 
 
+@cell_registry.register(DISCLAIMER)
 class DisclaimerCell(cell.Cell):
     def __init__(
         self,
@@ -55,6 +57,9 @@ class DisclaimerCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != DISCLAIMER:
+            raise ValueError(f'No "{DISCLAIMER}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         disclaimer_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

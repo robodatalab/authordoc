@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_registry
 from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import storydoc
 
@@ -17,6 +18,7 @@ _CELL_IDS_AFTER = "cell_ids_after"
 _Result = TypeVar("_Result")
 
 
+@author_doc_change_registry.register
 @dataclass(frozen=True)
 class CellsMoved(author_doc_change.AuthorDocChange):
     cell_ids_before: list[str]
@@ -47,10 +49,18 @@ class CellsMoved(author_doc_change.AuthorDocChange):
     @classmethod
     def deserialize(cls, text: str) -> CellsMoved:
         fields = json.loads(text)
+        if not isinstance(fields, dict):
+            raise ValueError(f'No "{_CELLS_MOVED}" change is written as {text}')
         change_kind = fields.get(_CHANGE)
-        if change_kind != _CELLS_MOVED:
-            raise ValueError(f'No "{_CELLS_MOVED}" change is written as "{change_kind}"')
-        cell_ids_before = fields[_CELL_IDS_BEFORE]
-        cell_ids_after = fields[_CELL_IDS_AFTER]
+        cell_ids_before = fields.get(_CELL_IDS_BEFORE)
+        cell_ids_after = fields.get(_CELL_IDS_AFTER)
+        is_cells_moved = (
+            change_kind == _CELLS_MOVED
+            and isinstance(cell_ids_before, list)
+            and isinstance(cell_ids_after, list)
+            and all(isinstance(cell_id, str) for cell_id in [*cell_ids_before, *cell_ids_after])
+        )
+        if not is_cells_moved:
+            raise ValueError(f'No "{_CELLS_MOVED}" change is written as {text}')
         change = cls(cell_ids_before, cell_ids_after)
         return change
