@@ -22,6 +22,7 @@ import { StoryWordRange } from "../../typescript/storydoc/cells/story_word_range
 import { TableOfContentsCell } from "../../typescript/storydoc/cells/table_of_contents_cell";
 import { TitlePageCell } from "../../typescript/storydoc/cells/title_page_cell";
 import { UnknownCell } from "../../typescript/storydoc/cells/unknown_cell";
+import { Document } from "../../typescript/storydoc/storydoc";
 
 const EVERY_KIND_OF_CELL: [string, () => Cell][] = [
     ["about", () => new AboutCell("kdp.example", "site.example", "sub.example", "me.jpg", "About me.", false, "a1")],
@@ -112,5 +113,37 @@ describe("every kind of cell", () => {
         foldedCell.setFolded(true);
 
         expect(clonedCell.getFolded()).toBe(false);
+    });
+
+    it.each(EVERY_KIND_OF_CELL)("is read by a document as its own kind of cell: %s", (_, newCell) => {
+        const writtenCell = newCell();
+        const text = writtenCell.serialize();
+
+        const document = Document.deserialize(text);
+
+        const [readCell] = document.cells;
+        expect([readCell.constructor, readCell.serialize()]).toEqual([writtenCell.constructor, text]);
+    });
+
+    it.each<[string, { deserialize(text: string): Cell }, string]>([
+        ["about", AboutCell, '<!-- cell: markdown id="c1" -->'],
+        ["blurb", BlurbCell, '<!-- cell: markdown id="c1" -->'],
+        ["chapter", ChapterCell, '<!-- cell: markdown id="c1" -->'],
+        ["character", CharacterCell, '<!-- cell: markdown id="c1" -->'],
+        ["disclaimer", DisclaimerCell, '<!-- cell: markdown id="c1" -->'],
+        ["divider", DividerCell, '<!-- cell: markdown id="c1" -->'],
+        ["image", ImageCell, '<!-- cell: markdown id="c1" -->'],
+        ["markdown", MarkdownCell, '<!-- cell: note id="c1" -->'],
+        ["note", NoteCell, '<!-- cell: markdown id="c1" -->'],
+        ["part", PartCell, '<!-- cell: markdown id="c1" -->'],
+        ["place", PlaceCell, '<!-- cell: markdown id="c1" -->'],
+        ["plot", PlotCell, '<!-- cell: markdown id="c1" -->'],
+        ["recap", RecapCell, '<!-- cell: markdown id="c1" -->'],
+        ["salient concept", SalientConceptCell, '<!-- cell: markdown id="c1" -->'],
+        ["table of contents", TableOfContentsCell, '<!-- cell: markdown id="c1" -->'],
+        ["title page", TitlePageCell, '<!-- cell: markdown id="c1" -->'],
+        ["unknown", UnknownCell, '<!-- cell: markdown id="c1" -->'],
+    ])("is not read from the text of another kind of cell: %s", (_, cellType, text) => {
+        expect(() => cellType.deserialize(text)).toThrow();
     });
 });

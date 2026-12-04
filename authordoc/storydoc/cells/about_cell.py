@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
@@ -15,6 +16,7 @@ _SUBSTACK = "substack"
 _PORTRAIT = "portrait"
 
 
+@cell_registry.register(ABOUT)
 class AboutCell(cell.Cell):
     def __init__(
         self,
@@ -81,6 +83,9 @@ class AboutCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != ABOUT:
+            raise ValueError(f'No "{ABOUT}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         authors_bio = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

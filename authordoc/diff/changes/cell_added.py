@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_registry
 from authordoc.diff import author_doc_change_visitor
 from authordoc.diff.changes import cell_removed
 from authordoc.storydoc import cell
@@ -19,6 +20,7 @@ _CELL = "cell"
 _Result = TypeVar("_Result")
 
 
+@author_doc_change_registry.register
 @dataclass(frozen=True)
 class CellAdded(author_doc_change.AuthorDocChange):
     cell_index: int
@@ -48,13 +50,22 @@ class CellAdded(author_doc_change.AuthorDocChange):
     @classmethod
     def deserialize(cls, text: str) -> CellAdded:
         fields = json.loads(text)
+        if not isinstance(fields, dict):
+            raise ValueError(f'No "{_CELL_ADDED}" change is written as {text}')
         change_kind = fields.get(_CHANGE)
-        if change_kind != _CELL_ADDED:
-            raise ValueError(f'No "{_CELL_ADDED}" change is written as "{change_kind}"')
-        cell_index = fields[_CELL_INDEX]
-        cell_text = fields[_CELL]
+        cell_index = fields.get(_CELL_INDEX)
+        cell_text = fields.get(_CELL)
+        is_cell_added = (
+            change_kind == _CELL_ADDED
+            and type(cell_index) is int
+            and isinstance(cell_text, str)
+        )
+        if not is_cell_added:
+            raise ValueError(f'No "{_CELL_ADDED}" change is written as {text}')
         cell_document = storydoc.Document.deserialize(cell_text)
         cell_document_cells = cell_document.cells
+        if not cell_document_cells:
+            raise ValueError(f'No "{_CELL_ADDED}" change is written as {text}')
         added_cell = cell_document_cells[0]
         change = cls(cell_index, added_cell)
         return change

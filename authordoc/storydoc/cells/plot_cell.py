@@ -7,6 +7,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import cells
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
@@ -103,6 +104,7 @@ class PlotEdge:
     to_node_id: str
 
 
+@cell_registry.register(PLOT)
 class PlotCell(cell.Cell):
     def __init__(
         self,
@@ -246,6 +248,9 @@ class PlotCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != PLOT:
+            raise ValueError(f'No "{PLOT}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         source = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

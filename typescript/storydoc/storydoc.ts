@@ -33,29 +33,8 @@
 
 import { MARKER, deserializeKind } from "./parser";
 import { Cell, splitlines } from "./cell";
-import { ABOUT, AboutCell } from "./cells/about_cell";
-import { BLURB, BlurbCell } from "./cells/blurb_cell";
-import { CHAPTER, ChapterCell } from "./cells/chapter_cell";
-import { CHARACTER, CharacterCell } from "./cells/character_cell";
-import { DISCLAIMER, DisclaimerCell } from "./cells/disclaimer_cell";
-import { DIVIDER, DividerCell } from "./cells/divider_cell";
-import { IMAGE, ImageCell } from "./cells/image_cell";
-import { MARKDOWN, MarkdownCell } from "./cells/markdown_cell";
-import { NOTE, NoteCell } from "./cells/note_cell";
-import { PART, PartCell } from "./cells/part_cell";
-import { PLACE, PlaceCell } from "./cells/place_cell";
-import { PLOT, PlotCell } from "./cells/plot_cell";
-import { RECAP, RecapCell } from "./cells/recap_cell";
-import {
-    SALIENT_CONCEPT,
-    SalientConceptCell,
-} from "./cells/salient_concept_cell";
-import {
-    TABLE_OF_CONTENTS,
-    TableOfContentsCell,
-} from "./cells/table_of_contents_cell";
-import { TITLE_PAGE, TitlePageCell } from "./cells/title_page_cell";
-import { UnknownCell } from "./cells/unknown_cell";
+import { registeredCellType } from "./cell_registry";
+import "./cells";
 
 export const EXTENSION = ".author";
 
@@ -168,33 +147,13 @@ export class Document {
 }
 
 function deserializeCells(text: string): Cell[] {
-    const cellTypes = new Map<string, { deserialize(text: string): Cell }>([
-        [MARKDOWN, MarkdownCell],
-        [CHAPTER, ChapterCell],
-        [PART, PartCell],
-        [DIVIDER, DividerCell],
-        [TITLE_PAGE, TitlePageCell],
-        [IMAGE, ImageCell],
-        [TABLE_OF_CONTENTS, TableOfContentsCell],
-        [DISCLAIMER, DisclaimerCell],
-        [ABOUT, AboutCell],
-        [BLURB, BlurbCell],
-        [NOTE, NoteCell],
-        [RECAP, RecapCell],
-        [SALIENT_CONCEPT, SalientConceptCell],
-        [PLOT, PlotCell],
-        [CHARACTER, CharacterCell],
-        [PLACE, PlaceCell],
-    ]);
     const deserializedCells: Cell[] = [];
     let cellLines: string[] = [];
 
     function close(): void {
         if (cellLines.length > 0) {
             const cellText = cellLines.join("\n");
-            const kind = deserializeKind(cellText);
-            const cellType = cellTypes.get(kind) ?? UnknownCell;
-            const cell = cellType.deserialize(cellText);
+            const cell = deserializeCell(cellText);
             deserializedCells.push(cell);
         }
     }
@@ -211,4 +170,14 @@ function deserializeCells(text: string): Cell[] {
     }
     close();
     return deserializedCells;
+}
+
+function deserializeCell(cellText: string): Cell {
+    const kind = deserializeKind(cellText);
+    const cellType = registeredCellType(kind);
+    if (cellType === undefined) {
+        throw new Error(`No registered cell is written as "${kind}"`);
+    }
+    const deserializedCell = cellType.deserialize(cellText);
+    return deserializedCell;
 }

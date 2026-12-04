@@ -1,6 +1,8 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -8,6 +10,7 @@ import {
 
 export const DIVIDER = "divider";
 
+@register(DIVIDER)
 export class DividerCell extends Cell {
     constructor(
         private _dividerText: string = "",
@@ -45,6 +48,10 @@ export class DividerCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): DividerCell {
+        const kind = deserializeKind(text);
+        if (kind !== DIVIDER) {
+            throw new Error(`No "${DIVIDER}" cell is written as "${kind}"`);
+        }
         const dividerText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from authordoc.diff import author_doc_change
+from authordoc.diff import author_doc_change_registry
 from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
@@ -21,6 +22,7 @@ _TEXT_WRITTEN = "text_written"
 _Result = TypeVar("_Result")
 
 
+@author_doc_change_registry.register
 @dataclass(frozen=True)
 class CellTextChanged(author_doc_change.AuthorDocChange):
     cell_id: str
@@ -95,12 +97,21 @@ class CellTextChanged(author_doc_change.AuthorDocChange):
     @classmethod
     def deserialize(cls, text: str) -> CellTextChanged:
         fields = json.loads(text)
+        if not isinstance(fields, dict):
+            raise ValueError(f'No "{_CELL_TEXT_CHANGED}" change is written as {text}')
         change_kind = fields.get(_CHANGE)
-        if change_kind != _CELL_TEXT_CHANGED:
-            raise ValueError(f'No "{_CELL_TEXT_CHANGED}" change is written as "{change_kind}"')
-        cell_id = fields[_CELL_ID]
-        from_character = fields[_FROM_CHARACTER]
-        text_removed = fields[_TEXT_REMOVED]
-        text_written = fields[_TEXT_WRITTEN]
+        cell_id = fields.get(_CELL_ID)
+        from_character = fields.get(_FROM_CHARACTER)
+        text_removed = fields.get(_TEXT_REMOVED)
+        text_written = fields.get(_TEXT_WRITTEN)
+        is_cell_text_changed = (
+            change_kind == _CELL_TEXT_CHANGED
+            and isinstance(cell_id, str)
+            and type(from_character) is int
+            and isinstance(text_removed, str)
+            and isinstance(text_written, str)
+        )
+        if not is_cell_text_changed:
+            raise ValueError(f'No "{_CELL_TEXT_CHANGED}" change is written as {text}')
         change = cls(cell_id, from_character, text_removed, text_written)
         return change

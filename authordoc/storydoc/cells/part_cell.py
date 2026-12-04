@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
@@ -12,6 +13,7 @@ PART = "part"
 _TITLE = "title"
 
 
+@cell_registry.register(PART)
 class PartCell(cell.Cell):
     def __init__(
         self,
@@ -55,6 +57,9 @@ class PartCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != PART:
+            raise ValueError(f'No "{PART}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         part_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
@@ -14,6 +15,7 @@ _FULL_PAGE = "full-page"
 _NO = "no"
 
 
+@cell_registry.register(IMAGE)
 class ImageCell(cell.Cell):
     def __init__(
         self,
@@ -64,6 +66,9 @@ class ImageCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != IMAGE:
+            raise ValueError(f'No "{IMAGE}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         image_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

@@ -1,6 +1,8 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -8,6 +10,7 @@ import {
 
 export const MARKDOWN = "markdown";
 
+@register(MARKDOWN)
 export class MarkdownCell extends Cell {
     constructor(
         private _markdownText: string = "",
@@ -45,6 +48,10 @@ export class MarkdownCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): MarkdownCell {
+        const kind = deserializeKind(text);
+        if (kind !== MARKDOWN) {
+            throw new Error(`No "${MARKDOWN}" cell is written as "${kind}"`);
+        }
         const markdownText = deserializeSource(text);
         const folded = deserializeFolded(text);
         const uniqueId = deserializeUniqueId(text);

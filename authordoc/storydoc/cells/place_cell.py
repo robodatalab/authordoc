@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
 
@@ -14,6 +15,7 @@ _TITLE = "title"
 _PARENT = "parent"
 
 
+@cell_registry.register(PLACE)
 class PlaceCell(cell.Cell):
     def __init__(
         self,
@@ -95,6 +97,9 @@ class PlaceCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != PLACE:
+            raise ValueError(f'No "{PLACE}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         description = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

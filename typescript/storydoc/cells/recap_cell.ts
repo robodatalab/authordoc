@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -11,6 +13,7 @@ export const RECAP = "recap";
 
 const DOCUMENTS = "documents";
 
+@register(RECAP)
 export class RecapCell extends Cell {
     constructor(
         readonly documents: string = "",
@@ -54,6 +57,10 @@ export class RecapCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): RecapCell {
+        const kind = deserializeKind(text);
+        if (kind !== RECAP) {
+            throw new Error(`No "${RECAP}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const recapText = deserializeSource(text);
         const folded = deserializeFolded(text);

@@ -6,9 +6,11 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
+@cell_registry.register(cell_registry.ANY_KIND)
 class UnknownCell(cell.Cell):
     def __init__(
         self,
@@ -59,6 +61,9 @@ class UnknownCell(cell.Cell):
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
         kind = parser.deserialize_kind(text)
+        registered_cell_type = cell_registry.registered_cell_type(kind)
+        if registered_cell_type is not cls:
+            raise ValueError(f'No unknown cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         body_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

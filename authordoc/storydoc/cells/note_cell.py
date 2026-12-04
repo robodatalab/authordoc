@@ -4,12 +4,14 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
 NOTE = "note"
 
 
+@cell_registry.register(NOTE)
 class NoteCell(cell.Cell):
     def __init__(
         self,
@@ -45,6 +47,9 @@ class NoteCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != NOTE:
+            raise ValueError(f'No "{NOTE}" cell is written as "{kind}"')
         note_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)

@@ -7,6 +7,7 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import cells
 from authordoc.storydoc import parser
 
@@ -25,6 +26,7 @@ class SalientConceptReference:
     story_word_range: cells.StoryWordRange
 
 
+@cell_registry.register(SALIENT_CONCEPT)
 class SalientConceptCell(cell.Cell):
     def __init__(
         self,
@@ -83,6 +85,9 @@ class SalientConceptCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != SALIENT_CONCEPT:
+            raise ValueError(f'No "{SALIENT_CONCEPT}" cell is written as "{kind}"')
         attributes = parser.deserialize_attributes(text)
         description = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)

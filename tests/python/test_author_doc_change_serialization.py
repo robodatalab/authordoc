@@ -65,6 +65,80 @@ class SerializedChange(unittest.TestCase):
         with self.assertRaises(ValueError):
             change_type.deserialize('{"change":"cell_split"}')
 
+    @parameterized.expand(EVERY_KIND_OF_CHANGE)
+    def test_is_not_read_from_text_that_is_not_json(
+        self, _, change_type: type[diff.AuthorDocChange], _change: diff.AuthorDocChange, _text: str
+    ) -> None:
+        with self.assertRaises(ValueError):
+            change_type.deserialize("She saw the door.")
+
+    @parameterized.expand(EVERY_KIND_OF_CHANGE)
+    def test_is_not_read_from_json_that_is_not_an_object(
+        self, _, change_type: type[diff.AuthorDocChange], _change: diff.AuthorDocChange, _text: str
+    ) -> None:
+        with self.assertRaises(ValueError):
+            change_type.deserialize("null")
+
+    @parameterized.expand(
+        [
+            ("cell_added_without_its_fields", diff.CellAdded, '{"change":"cell_added"}'),
+            ("cell_removed_without_its_fields", diff.CellRemoved, '{"change":"cell_removed"}'),
+            ("cells_moved_without_its_fields", diff.CellsMoved, '{"change":"cells_moved"}'),
+            ("cell_header_changed_without_its_fields", diff.CellHeaderChanged, '{"change":"cell_header_changed"}'),
+            ("cell_text_changed_without_its_fields", diff.CellTextChanged, '{"change":"cell_text_changed"}'),
+            (
+                "cell_added_at_an_index_that_is_not_a_number",
+                diff.CellAdded,
+                '{"change":"cell_added","cell_index":"1","cell":"<!-- cell: markdown id=\\"c1\\" -->"}',
+            ),
+            (
+                "cell_added_with_a_cell_that_is_not_written_as_a_cell",
+                diff.CellAdded,
+                '{"change":"cell_added","cell_index":1,"cell":"She saw the door."}',
+            ),
+            (
+                "cell_removed_at_an_index_that_is_not_a_number",
+                diff.CellRemoved,
+                '{"change":"cell_removed","cell_index":"1","cell":"<!-- cell: markdown id=\\"c1\\" -->"}',
+            ),
+            (
+                "cell_removed_with_a_cell_that_is_not_written_as_a_cell",
+                diff.CellRemoved,
+                '{"change":"cell_removed","cell_index":1,"cell":"She saw the door."}',
+            ),
+            (
+                "cells_moved_with_cell_ids_that_are_not_a_list",
+                diff.CellsMoved,
+                '{"change":"cells_moved","cell_ids_before":"c1","cell_ids_after":"c1"}',
+            ),
+            (
+                "cells_moved_with_cell_ids_that_are_not_text",
+                diff.CellsMoved,
+                '{"change":"cells_moved","cell_ids_before":[1],"cell_ids_after":[1]}',
+            ),
+            (
+                "cell_header_changed_with_headers_that_are_not_written_as_cells",
+                diff.CellHeaderChanged,
+                '{"change":"cell_header_changed","header_before":"One","header_after":"Two"}',
+            ),
+            (
+                "cell_text_changed_from_a_character_that_is_not_a_number",
+                diff.CellTextChanged,
+                '{"change":"cell_text_changed","cell_id":"c1","from_character":"four","text_removed":"saw","text_written":"opened"}',
+            ),
+            (
+                "cell_text_changed_with_text_that_is_not_text",
+                diff.CellTextChanged,
+                '{"change":"cell_text_changed","cell_id":"c1","from_character":4,"text_removed":null,"text_written":[]}',
+            ),
+        ]
+    )
+    def test_is_not_read_from_text_that_does_not_define_it(
+        self, _, change_type: type[diff.AuthorDocChange], text: str
+    ) -> None:
+        with self.assertRaises(ValueError):
+            change_type.deserialize(text)
+
     def test_writes_characters_outside_ascii_as_they_are(self) -> None:
         cell_text_changed = diff.CellTextChanged("c1", 0, "", "“Zażółć” — 雪")
 

@@ -1,4 +1,5 @@
 import { Cell } from "../cell";
+import { ANY_KIND, register, registeredCellType } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
@@ -8,6 +9,7 @@ import {
     serializeCell,
 } from "../parser";
 
+@register(ANY_KIND)
 export class UnknownCell extends Cell {
     readonly attrs: Readonly<Record<string, string>>;
 
@@ -54,6 +56,10 @@ export class UnknownCell extends Cell {
 
     protected static deserializeImpl(text: string): UnknownCell {
         const kind = deserializeKind(text);
+        const cellType = registeredCellType(kind);
+        if (cellType !== UnknownCell) {
+            throw new Error(`No unknown cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const bodyText = deserializeSource(text);
         const folded = deserializeFolded(text);

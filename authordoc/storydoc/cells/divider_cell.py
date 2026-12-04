@@ -4,12 +4,14 @@ from typing import Self
 from uuid import uuid4
 
 from authordoc.storydoc import cell
+from authordoc.storydoc import cell_registry
 from authordoc.storydoc import parser
 
 
 DIVIDER = "divider"
 
 
+@cell_registry.register(DIVIDER)
 class DividerCell(cell.Cell):
     def __init__(
         self,
@@ -45,6 +47,9 @@ class DividerCell(cell.Cell):
 
     @classmethod
     def _deserialize_impl(cls, text: str) -> Self:
+        kind = parser.deserialize_kind(text)
+        if kind != DIVIDER:
+            raise ValueError(f'No "{DIVIDER}" cell is written as "{kind}"')
         divider_text = parser.deserialize_source(text)
         folded = parser.deserialize_folded(text)
         unique_id = parser.deserialize_unique_id(text)

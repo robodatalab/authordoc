@@ -1,4 +1,5 @@
 import type { AuthorDocChange } from "../author_doc_change";
+import { register } from "../author_doc_change_registry";
 import type { AuthorDocChangeVisitor } from "../author_doc_change_visitor";
 import { Document } from "../../storydoc/storydoc";
 
@@ -8,6 +9,7 @@ const CHANGE = "change";
 const CELL_IDS_BEFORE = "cell_ids_before";
 const CELL_IDS_AFTER = "cell_ids_after";
 
+@register
 export class CellsMoved implements AuthorDocChange {
     constructor(
         readonly cellIdsBefore: readonly string[],
@@ -47,12 +49,20 @@ export class CellsMoved implements AuthorDocChange {
 
     static deserialize(text: string): CellsMoved {
         const fields = JSON.parse(text);
-        const changeKind = fields[CHANGE];
-        if (changeKind !== CELLS_MOVED) {
-            throw new Error(`No "${CELLS_MOVED}" change is written as "${changeKind}"`);
+        if (fields === null || typeof fields !== "object") {
+            throw new Error(`No "${CELLS_MOVED}" change is written as ${text}`);
         }
+        const changeKind = fields[CHANGE];
         const cellIdsBefore = fields[CELL_IDS_BEFORE];
         const cellIdsAfter = fields[CELL_IDS_AFTER];
+        const isCellsMoved =
+            changeKind === CELLS_MOVED &&
+            Array.isArray(cellIdsBefore) &&
+            Array.isArray(cellIdsAfter) &&
+            [...cellIdsBefore, ...cellIdsAfter].every((cellId) => typeof cellId === "string");
+        if (!isCellsMoved) {
+            throw new Error(`No "${CELLS_MOVED}" change is written as ${text}`);
+        }
         const change = new CellsMoved(cellIdsBefore, cellIdsAfter);
         return change;
     }

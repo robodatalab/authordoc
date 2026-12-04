@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -13,6 +15,7 @@ const SRC = "src";
 const FULL_PAGE = "full-page";
 const NO = "no";
 
+@register(IMAGE)
 export class ImageCell extends Cell {
     constructor(
         readonly src: string = "",
@@ -58,6 +61,10 @@ export class ImageCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): ImageCell {
+        const kind = deserializeKind(text);
+        if (kind !== IMAGE) {
+            throw new Error(`No "${IMAGE}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const imageText = deserializeSource(text);
         const folded = deserializeFolded(text);

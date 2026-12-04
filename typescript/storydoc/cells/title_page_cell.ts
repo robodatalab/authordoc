@@ -1,7 +1,9 @@
 import { Cell } from "../cell";
+import { register } from "../cell_registry";
 import {
     deserializeAttributes,
     deserializeFolded,
+    deserializeKind,
     deserializeSource,
     deserializeUniqueId,
     serializeCell,
@@ -19,6 +21,7 @@ const ISBN = "isbn";
 const COVER_DESIGNER = "cover-designer";
 const LANGUAGE = "language";
 
+@register(TITLE_PAGE)
 export class TitlePageCell extends Cell {
     constructor(
         readonly title: string = "",
@@ -80,6 +83,10 @@ export class TitlePageCell extends Cell {
     }
 
     protected static deserializeImpl(text: string): TitlePageCell {
+        const kind = deserializeKind(text);
+        if (kind !== TITLE_PAGE) {
+            throw new Error(`No "${TITLE_PAGE}" cell is written as "${kind}"`);
+        }
         const attributes = deserializeAttributes(text);
         const titlePageText = deserializeSource(text);
         const folded = deserializeFolded(text);
