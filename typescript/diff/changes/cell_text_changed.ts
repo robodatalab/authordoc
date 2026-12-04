@@ -9,6 +9,14 @@ import {
 } from "../../storydoc/parser";
 import { Document } from "../../storydoc/storydoc";
 
+const CELL_TEXT_CHANGED = "cell_text_changed";
+
+const CHANGE = "change";
+const CELL_ID = "cell_id";
+const FROM_CHARACTER = "from_character";
+const TEXT_REMOVED = "text_removed";
+const TEXT_WRITTEN = "text_written";
+
 export class CellTextChanged implements AuthorDocChange {
     constructor(
         readonly cellId: string,
@@ -97,5 +105,31 @@ export class CellTextChanged implements AuthorDocChange {
         });
         const updatedDocument = Document.fromCells(cells, doc.path);
         return updatedDocument;
+    }
+
+    serialize(): string {
+        const fields = {
+            [CHANGE]: CELL_TEXT_CHANGED,
+            [CELL_ID]: this.cellId,
+            [FROM_CHARACTER]: this.fromCharacter,
+            [TEXT_REMOVED]: this.textRemoved,
+            [TEXT_WRITTEN]: this.textWritten,
+        };
+        const text = JSON.stringify(fields);
+        return text;
+    }
+
+    static deserialize(text: string): CellTextChanged {
+        const fields = JSON.parse(text);
+        const changeKind = fields[CHANGE];
+        if (changeKind !== CELL_TEXT_CHANGED) {
+            throw new Error(`No "${CELL_TEXT_CHANGED}" change is written as "${changeKind}"`);
+        }
+        const cellId = fields[CELL_ID];
+        const fromCharacter = fields[FROM_CHARACTER];
+        const textRemoved = fields[TEXT_REMOVED];
+        const textWritten = fields[TEXT_WRITTEN];
+        const change = new CellTextChanged(cellId, fromCharacter, textRemoved, textWritten);
+        return change;
     }
 }
