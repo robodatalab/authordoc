@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TypeVar
 
 from authordoc.diff import author_doc_change
 from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import storydoc
+
+_CELLS_MOVED = "cells_moved"
+
+_CHANGE = "change"
+_CELL_IDS_BEFORE = "cell_ids_before"
+_CELL_IDS_AFTER = "cell_ids_after"
 
 _Result = TypeVar("_Result")
 
@@ -27,3 +34,23 @@ class CellsMoved(author_doc_change.AuthorDocChange):
         cells = [cells_by_id[cell_id] for cell_id in self.cell_ids_after]
         updated_document = storydoc.Document.from_cells(cells, doc.path)
         return updated_document
+
+    def serialize(self) -> str:
+        fields = {
+            _CHANGE: _CELLS_MOVED,
+            _CELL_IDS_BEFORE: self.cell_ids_before,
+            _CELL_IDS_AFTER: self.cell_ids_after,
+        }
+        text = json.dumps(fields, separators=(",", ":"), ensure_ascii=False)
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> CellsMoved:
+        fields = json.loads(text)
+        change_kind = fields.get(_CHANGE)
+        if change_kind != _CELLS_MOVED:
+            raise ValueError(f'No "{_CELLS_MOVED}" change is written as "{change_kind}"')
+        cell_ids_before = fields[_CELL_IDS_BEFORE]
+        cell_ids_after = fields[_CELL_IDS_AFTER]
+        change = cls(cell_ids_before, cell_ids_after)
+        return change

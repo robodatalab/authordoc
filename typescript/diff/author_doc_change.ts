@@ -5,4 +5,5 @@ export interface AuthorDocChange {
     accept<Result>(visitor: AuthorDocChangeVisitor<Result>): Result;
     invert(): AuthorDocChange;
     apply(doc: Document): Document;
+    serialize(): string;
 }

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -8,6 +9,12 @@ from authordoc.diff import author_doc_change_visitor
 from authordoc.diff.changes import cell_added
 from authordoc.storydoc import cell
 from authordoc.storydoc import storydoc
+
+_CELL_REMOVED = "cell_removed"
+
+_CHANGE = "change"
+_CELL_INDEX = "cell_index"
+_CELL = "cell"
 
 _Result = TypeVar("_Result")
 
@@ -31,3 +38,23 @@ class CellRemoved(author_doc_change.AuthorDocChange):
         cells_after = [*leading_cells, *trailing_cells]
         updated_document = storydoc.Document.from_cells(cells_after, doc.path)
         return updated_document
+
+    def serialize(self) -> str:
+        cell_text = self.cell.serialize()
+        fields = {_CHANGE: _CELL_REMOVED, _CELL_INDEX: self.cell_index, _CELL: cell_text}
+        text = json.dumps(fields, separators=(",", ":"), ensure_ascii=False)
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> CellRemoved:
+        fields = json.loads(text)
+        change_kind = fields.get(_CHANGE)
+        if change_kind != _CELL_REMOVED:
+            raise ValueError(f'No "{_CELL_REMOVED}" change is written as "{change_kind}"')
+        cell_index = fields[_CELL_INDEX]
+        cell_text = fields[_CELL]
+        cell_document = storydoc.Document.deserialize(cell_text)
+        cell_document_cells = cell_document.cells
+        removed_cell = cell_document_cells[0]
+        change = cls(cell_index, removed_cell)
+        return change

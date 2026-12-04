@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -8,6 +9,12 @@ from authordoc.diff import author_doc_change_visitor
 from authordoc.storydoc import cell
 from authordoc.storydoc import parser
 from authordoc.storydoc import storydoc
+
+_CELL_HEADER_CHANGED = "cell_header_changed"
+
+_CHANGE = "change"
+_HEADER_BEFORE = "header_before"
+_HEADER_AFTER = "header_after"
 
 _Result = TypeVar("_Result")
 
@@ -42,3 +49,31 @@ class CellHeaderChanged(author_doc_change.AuthorDocChange):
             cells_after.extend(updated_cells)
         updated_document = storydoc.Document.from_cells(cells_after, doc.path)
         return updated_document
+
+    def serialize(self) -> str:
+        header_text_before = self.header_before.serialize()
+        header_text_after = self.header_after.serialize()
+        fields = {
+            _CHANGE: _CELL_HEADER_CHANGED,
+            _HEADER_BEFORE: header_text_before,
+            _HEADER_AFTER: header_text_after,
+        }
+        text = json.dumps(fields, separators=(",", ":"), ensure_ascii=False)
+        return text
+
+    @classmethod
+    def deserialize(cls, text: str) -> CellHeaderChanged:
+        fields = json.loads(text)
+        change_kind = fields.get(_CHANGE)
+        if change_kind != _CELL_HEADER_CHANGED:
+            raise ValueError(f'No "{_CELL_HEADER_CHANGED}" change is written as "{change_kind}"')
+        header_text_before = fields[_HEADER_BEFORE]
+        header_text_after = fields[_HEADER_AFTER]
+        header_document_before = storydoc.Document.deserialize(header_text_before)
+        header_document_after = storydoc.Document.deserialize(header_text_after)
+        header_cells_before = header_document_before.cells
+        header_cells_after = header_document_after.cells
+        header_before = header_cells_before[0]
+        header_after = header_cells_after[0]
+        change = cls(header_before, header_after)
+        return change

@@ -10,6 +10,12 @@ import {
 } from "../../storydoc/parser";
 import { Document } from "../../storydoc/storydoc";
 
+const CELL_HEADER_CHANGED = "cell_header_changed";
+
+const CHANGE = "change";
+const HEADER_BEFORE = "header_before";
+const HEADER_AFTER = "header_after";
+
 export class CellHeaderChanged implements AuthorDocChange {
     constructor(
         readonly headerBefore: Cell,
@@ -42,5 +48,35 @@ export class CellHeaderChanged implements AuthorDocChange {
         });
         const updatedDocument = Document.fromCells(cells, doc.path);
         return updatedDocument;
+    }
+
+    serialize(): string {
+        const headerTextBefore = this.headerBefore.serialize();
+        const headerTextAfter = this.headerAfter.serialize();
+        const fields = {
+            [CHANGE]: CELL_HEADER_CHANGED,
+            [HEADER_BEFORE]: headerTextBefore,
+            [HEADER_AFTER]: headerTextAfter,
+        };
+        const text = JSON.stringify(fields);
+        return text;
+    }
+
+    static deserialize(text: string): CellHeaderChanged {
+        const fields = JSON.parse(text);
+        const changeKind = fields[CHANGE];
+        if (changeKind !== CELL_HEADER_CHANGED) {
+            throw new Error(`No "${CELL_HEADER_CHANGED}" change is written as "${changeKind}"`);
+        }
+        const headerTextBefore = fields[HEADER_BEFORE];
+        const headerTextAfter = fields[HEADER_AFTER];
+        const headerDocumentBefore = Document.deserialize(headerTextBefore);
+        const headerDocumentAfter = Document.deserialize(headerTextAfter);
+        const headerCellsBefore = headerDocumentBefore.cells;
+        const headerCellsAfter = headerDocumentAfter.cells;
+        const headerBefore = headerCellsBefore[0];
+        const headerAfter = headerCellsAfter[0];
+        const change = new CellHeaderChanged(headerBefore, headerAfter);
+        return change;
     }
 }
